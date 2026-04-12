@@ -1,75 +1,116 @@
 import json
 import os
+import random
 from openai import OpenAI
 from dotenv import load_dotenv
 
-# 加载当前目录下的 .env 文件
+# 1. 加载环境变量 (确保本地文件夹中有 .env 文件且包含 API KEY)
 load_dotenv()
 
-# 1. 初始化客户端
-# 使用 os.getenv 安全地从环境变量中读取 API Key
-# 这样即使你分享代码，只要不分享 .env 文件，你的 Key 就是安全的
+# 2. 初始化 DeepSeek 客户端
 api_key = os.getenv("DEEPSEEK_API_KEY")
-
 client = OpenAI(
     api_key=api_key,
     base_url="https://api.deepseek.com"
 )
 
-def get_korean_typing_content(difficulty="medium"):
+# 3. 本地保底数据库 (当 API 无法连接或余额不足时，根据题材随机返回)
+# 这一部分也展示了项目对“题材”的预设分类
+LOCAL_FALLBACK_DATA = {
+    "lyrics": [
+        {"content": "보고 싶다 이렇게 말하니까 더 보고 싶다", "translation": "说出想你，反而更想你。", "intensity": 3.0}
+    ],
+    "coffee": [
+        {"content": "아이스 아메리카노 한 잔 주세요.", "translation": "请给我一杯冰美式。", "intensity": 2.0}
+    ],
+    "news": [
+        {"content": "최근 인공지능 기술이 급격히 발전하고 있습니다.", "translation": "最近人工智能技术正在飞速发展。", "intensity": 4.5}
+    ],
+    "daily": [
+        {"content": "오늘 날씨가 정말 좋네요.", "translation": "今天天气真好。", "intensity": 1.5}
+    ]
+}
+
+def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """
-    根据难度从 AI 获取韩语打字素材
-    difficulty: "easy" (短句), "medium" (日常对话), "hard" (文学或专业术语)
+    根据用户选择的题材、长度、难度生成韩语练习语句。
+    :param difficulty: 难度等级 (easy: 1.0-2.0, medium: 2.1-3.5, hard: 3.6-5.0)
+    :param topic: 题材选择 (lyrics: 歌词, drama: 韩剧台词, coffee: 咖啡文化, news: 时事新闻, daily: 日常生活)
+    :param length: 长度控制 (short: 15字以内短句, long: 30字以上长句)
     """
     
-    if not api_key:
-        print("错误：未找到 API Key。请检查 .env 文件设置。")
-        return None
-
-    # 2. 编写针对项目的 System Prompt (系统指令)
-    # 这里的设定直接关系到立项书里的“咖啡浓度”概念
+    # 构建精准的 Prompt 系统提示词
     system_prompt = (
-        #Role
-        "你是一名专业的韩语老师，风格像亲切的咖啡师。"
-        
-        #Task
-        "你的任务是为韩语打字网站“아아”提供练习素材。"
-
-        # Constraints
-        "请根据要求的难度，提供3个韩语句子。要求：\n"
-        "1. 严格以 JSON 格式输出，不要有任何多余的解释文字。"
-        "2. 必须包含韩文原文和中文翻译。\n"
-        "3. 必须给出每个句子的‘浓度’（即难度分数，1.0-5.0）。\n"
-        "4. 根据用户要求的浓度（Easy/Medium/Hard）调整句子长度和语法复杂度。"
-        "5. 融入韩国咖啡文化、影视台词或日常韩语。"    
+        "你是一名专业的韩语老师。请根据用户要求的【难度】、【题材】和【长度】提供3个不同的韩语练习句子。\n"
+        "要求：\n"
+        "1. 严格匹配难度系数(intensity)：easy(1.0-2.0), medium(2.1-3.5), hard(3.6-5.0)。\n"
+        "2. 严格匹配长度：short(短句), long(包含从句或多个分句的长句)。\n"
+        "3. 题材必须符合用户选择：如'lyrics'必须是真实感或风格化的歌词。\n"
+        "4. 必须返回纯 JSON 格式，不得包含任何额外说明文字。\n"
+        "JSON 格式范例：{\"sentences\": [{\"content\": \"...\", \"translation\": \"...\", \"intensity\": 2.5}]}"
     )
     
-    user_prompt = f"请提供 3 个难度为 {difficulty} 的韩语练习句子。"
-
+    user_prompt = f"请生成难度为: {difficulty}, 题材为: {topic}, 长度为: {length} 的韩语素材。"
+    
     try:
-        # 3. 调用 API
         response = client.chat.completions.create(
             model="deepseek-chat",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            response_format={'type': 'json_object'}, # 强制返回 JSON 格式
-            stream=False
+            response_format={'type': 'json_object'}
         )
-        
-        # 4. 解析结果
-        result_text = response.choices[0].message.content
-        return json.loads(result_text)
-
+        return json.loads(response.choices[0].message.content)
     except Exception as e:
-        print(f"调用失败: {e}")
-        return None
+        print(f"API 调用受限，已自动切换至本地保底数据。错误详情: {e}")
+        # 降级逻辑：尝试匹配题材，匹配不到则返回日常题材
+        fallback_list = LOCAL_FALLBACK_DATA.get(topic, LOCAL_FALLBACK_DATA["daily"])
+        return {"sentences": fallback_list}
 
-# --- 测试代码 ---
+def analyze_typing_error(target_text, user_input):
+    """
+    智能语法纠错分析：对比原文和用户输入，识别韩语特有错误。
+    """
+    if target_text == user_input:
+        return {"is_correct": True, "error_type": "None", "explanation": "完美匹配，韩语水平很棒！"}
+
+    system_prompt = (
+        "你是一名资深的韩语教授。请对比【原文】和【用户输入】，精准指出错误并给出中文解释。\n"
+        "特别注意韩语特有的：助词错误(은/는 vs 이/가)、语尾敬语错误、连音化导致的拼写错误。\n"
+        "请返回 JSON 格式，包含字段：is_correct(false), error_type(错误类型), suggestion(正确写法), explanation(中文解释)。"
+    )
+    
+    user_prompt = f"原文：{target_text}\n用户输入：{user_input}"
+    
+    try:
+        response = client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            response_format={'type': 'json_object'}
+        )
+        return json.loads(response.choices[0].message.content)
+    except Exception as e:
+        return {
+            "is_correct": False, 
+            "error_type": "分析失败", 
+            "explanation": "暂时无法进行 AI 深度分析，请手动检查拼写。"
+        }
+
 if __name__ == "__main__":
-    print("正在连接 DeepSeek 获取‘今日特调’内容...")
-    data = get_korean_typing_content("medium")
-    if data:
-        print("获取成功！格式如下：")
-        print(json.dumps(data, indent=4, ensure_ascii=False))
+    # --- 开发者自测逻辑 ---
+    print("=== [测试1] 自定义题材生成 (歌词/长句/中等难度) ===")
+    test_data = get_korean_typing_content(difficulty="medium", topic="lyrics", length="long")
+    print(json.dumps(test_data, indent=4, ensure_ascii=False))
+
+    print("\n=== [测试2] 智能语法纠错分析 (模拟助词错误) ===")
+    # 原文使用 저는 (添意助词)，输入错用 저가 (主格助词)
+    correct_text = "저는 한국어를 공부합니다."
+    wrong_input = "저가 한국어를 공부합니다."
+    
+    err_result = analyze_typing_error(correct_text, wrong_input)
+    print(f"检测到错误: {err_result.get('error_type')}")
+    print(f"专家解释: {err_result.get('explanation')}")
