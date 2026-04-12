@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아아 - 韩语打字练习</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* 在原样式基础上微调，增加选择器的美观度 */
+        .config-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            background: rgba(255,255,255,0.7);
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .config-area select {
+            padding: 5px;
+            border-radius: 5px;
+            border: 1px solid #81b29a;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-container">
+        <div class="logo">아아 - 韩语打字练习</div>
+        <nav>
+            <ul>
+                <li><a href="#">今日特调</a></li>
+                <li><a href="#">我的咖啡杯</a></li>
+                <li><a href="#">AI咖啡师</a></li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar-left">
+        <h3>☕ 내 커피잔 (我的咖啡杯)</h3>
+        <div class="cup-progress">
+            <div class="cup-level">
+                <span>🥤</span>
+                <div class="cup-bar"><div class="cup-fill" id="cup1" style="width:0%"></div></div>
+                <span id="cup1-text">0%</span>
+            </div>
+            <div class="cup-level">
+                <span>🍹</span>
+                <div class="cup-bar"><div class="cup-fill" id="cup2" style="width:0%"></div></div>
+                <span id="cup2-text">0%</span>
+            </div>
+            <div class="cup-level">
+                <span>☕</span>
+                <div class="cup-bar"><div class="cup-fill" id="cup3" style="width:0%"></div></div>
+                <span id="cup3-text">0%</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="content-area">
+        <!-- 新增：对接 V3.1 逻辑的选择器 -->
+        <div class="config-area">
+            <select id="topic-select">
+                <option value="daily">日常话题</option>
+                <option value="lyrics">K-Pop歌词</option>
+                <option value="drama">韩剧台词</option>
+                <option value="coffee">咖啡文化</option>
+                <option value="news">新闻时事</option>
+            </select>
+            <select id="diff-select">
+                <option value="easy">Easy (浅烘)</option>
+                <option value="medium" selected>Medium (中烘)</option>
+                <option value="hard">Hard (深烘)</option>
+            </select>
+            <select id="len-select">
+                <option value="short">短句</option>
+                <option value="long">长句</option>
+            </select>
+        </div>
+
+        <div class="practice-box">
+            <div class="target-text" id="target">点击下方按钮开始“特调”素材...</div>
+            <div class="translation" id="trans"></div>
+            
+            <div class="stats">
+                <span>速度: <span class="stat-value" id="cpm">0</span> WPM</span>
+                <span>准确率: <span class="stat-value" id="acc">100</span>%</span>
+                <span>时长: <span class="stat-value" id="time">00:00</span></span>
+            </div>
+
+            <textarea class="input-area" id="input" placeholder="请在这里开始打字..." disabled></textarea>
+            
+            <div class="control-buttons">
+                <button class="control-btn start-btn" onclick="fetchContent()">开始特调 (Start)</button>
+                <button class="control-btn reset-btn" onclick="reset()">重置 (Reset)</button>
+            </div>
+        </div>
+    </main>
+
+    <aside class="sidebar-right">
+        <div class="ai-coach">
+            <strong>🧑‍🍳 AI 咖啡师提示：</strong>
+            <p id="ai-msg">欢迎！请选择你喜欢的题材和浓度，我将为你即时生成韩语素材。</p>
+        </div>
+    </aside>
+</div>
+
+<!-- 结果弹窗 -->
+<div id="overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;"></div>
+<div id="modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:12px; z-index:1001; text-align:center;">
+    <h3>练习完成！</h3>
+    <p>最终速度: <span id="m_speed">0</span> WPM</p>
+    <p>最终准确率: <span id="m_acc">0</span>%</p>
+    <div id="ai-analysis" style="font-size:0.9rem; color:#666; margin:10px 0; padding:10px; background:#f0f7f4;">正在进行AI深度分析...</div>
+    <button onclick="closeModal()" class="control-btn start-btn">关闭</button>
+</div>
+
+<script>
+    let currentText = "";
+    let startTime, timer;
+    let started = false;
+
+    // 对接 V3.1 逻辑：获取内容
+    async function fetchContent() {
+        const topic = document.getElementById('topic-select').value;
+        const difficulty = document.getElementById('diff-select').value;
+        const length = document.getElementById('len-select').value;
+
+        document.getElementById('ai-msg').innerText = "正在为您“研磨”韩语素材...";
+        
+        try {
+            // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ topic, difficulty, length })
+            });
+            const data = await response.json();
+            
+            // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
+            const item = data.sentences[0];
+            currentText = item.content;
+            document.getElementById('target').innerText = item.content;
+            document.getElementById('trans').innerText = item.translation;
+            
+            // 激活输入框
+            document.getElementById('input').disabled = false;
+            document.getElementById('input').value = "";
+            document.getElementById('input').focus();
+            document.getElementById('ai-msg').innerText = "素材准备就绪，请开始。";
+            
+            resetStats();
+        } catch (e) {
+            document.getElementById('ai-msg').innerText = "连接服务器失败，请检查后端是否运行。";
+        }
+    }
+
+    // 对接 V3.1 逻辑：纠错分析
+    async function analyzeError(userInput) {
+        try {
+            const response = await fetch('/api/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ target: currentText, user_input: userInput })
+            });
+            const result = await response.json();
+            document.getElementById('ai-analysis').innerText = result.explanation;
+        } catch (e) {
+            document.getElementById('ai-analysis').innerText = "分析暂时不可用。";
+        }
+    }
+
+    // 打字逻辑
+    document.getElementById('input').addEventListener('input', function(e) {
+        if (!started) {
+            startTime = Date.now();
+            timer = setInterval(updateStats, 1000);
+            started = true;
+        }
+        
+        const val = e.target.value;
+        updateProgress(val);
+
+        if (val === currentText) {
+            finish();
+        }
+    });
+
+    function updateStats() {
+        let sec = Math.floor((Date.now() - startTime) / 1000);
+        let m = String(Math.floor(sec/60)).padStart(2,'0');
+        let s = String(sec%60).padStart(2,'0');
+        document.getElementById('time').innerText = `${m}:${s}`;
+    }
+
+    function updateProgress(val) {
+        // 计算准确率
+        let correct = 0;
+        for(let i=0; i<val.length; i++) {
+            if(val[i] === currentText[i]) correct++;
+        }
+        let acc = val.length > 0 ? Math.floor((correct/val.length)*100) : 100;
+        document.getElementById('acc').innerText = acc;
+
+        // 咖啡杯进度条
+        let per = Math.floor((val.length / currentText.length) * 100);
+        document.getElementById('cup1').style.width = Math.min(per, 100) + '%';
+        document.getElementById('cup1-text').innerText = Math.min(per, 100) + '%';
+        // ...以此类推更新 cup2, cup3 ...
+    }
+
+    function finish() {
+        clearInterval(timer);
+        started = false;
+        document.getElementById('m_speed').innerText = document.getElementById('cpm').innerText;
+        document.getElementById('m_acc').innerText = document.getElementById('acc').innerText + '%';
+        document.getElementById('modal').style.display = 'block';
+        document.getElementById('overlay').style.display = 'block';
+        
+        // 调用 AI 纠错接口进行深度评价
+        analyzeError(document.getElementById('input').value);
+    }
+
+    function resetStats() {
+        clearInterval(timer);
+        document.getElementById('time').innerText = "00:00";
+        document.getElementById('acc').innerText = "100";
+        started = false;
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+        document.getElementById('overlay').style.display = 'none';
+    }
+
+    function reset() {
+        location.reload();
+    }
+</script>
+
+</body>
+</html>
