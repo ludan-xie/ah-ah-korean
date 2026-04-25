@@ -133,7 +133,7 @@
         
         try {
             // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
-            const response = await fetch('/api/generate', {
+            const response = await fetch('http://127.0.0.1:5000/api/generate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ topic, difficulty, length })
@@ -161,7 +161,7 @@
     // 对接 V3.1 逻辑：纠错分析
     async function analyzeError(userInput) {
         try {
-            const response = await fetch('/api/analyze', {
+            const response = await fetch('http://127.0.0.1:5000/api/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ target: currentText, user_input: userInput })
@@ -184,6 +184,23 @@
         const val = e.target.value;
         updateProgress(val);
 
+        // 高亮对错
+        let targetDom = document.getElementById('target');
+        let html = '';
+        for (let i = 0; i < currentText.length; i++) {
+          let char = currentText[i];
+          if (i < val.length) {
+            if (val[i] === char) {
+              html += `<span class="correct">${char}</span>`;
+            } else {
+              html += `<span class="incorrect">${char}</span>`;
+            }
+          } else {
+            html += char;
+          }
+        }
+        targetDom.innerHTML = html;
+
         if (val === currentText) {
             finish();
         }
@@ -204,6 +221,11 @@
         }
         let acc = val.length > 0 ? Math.floor((correct/val.length)*100) : 100;
         document.getElementById('acc').innerText = acc;
+
+        // CPM 计算 
+        let elapsedSeconds = (Date.now() - startTime) / 1000;
+        let cpm = elapsedSeconds > 0 ? Math.round((correct / elapsedSeconds) * 60) : 0;
+        document.getElementById('cpm').innerText = cpm;
 
         // 咖啡杯进度条
         let per = Math.floor((val.length / currentText.length) * 100);
@@ -240,6 +262,5 @@
         location.reload();
     }
 </script>
-
 </body>
 </html>
