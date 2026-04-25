@@ -21,6 +21,9 @@
             border: 1px solid #81b29a;
             outline: none;
         }
+         .hidden-during-practice {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
@@ -76,8 +79,8 @@
                 <option value="hard">Hard (深烘)</option>
             </select>
             <select id="len-select">
-                <option value="short">短句</option>
-                <option value="long">长句</option>
+                <option value="short">短句（10-50字）</option>
+                <option value="long">长句（50-150字）</option>
             </select>
         </div>
 
@@ -85,16 +88,17 @@
             <div class="target-text" id="target">点击下方按钮开始“特调”素材...</div>
             <div class="translation" id="trans"></div>
             
-            <div class="stats">
-                <span>速度: <span class="stat-value" id="cpm">0</span> WPM</span>
-                <span>准确率: <span class="stat-value" id="acc">100</span>%</span>
-                <span>时长: <span class="stat-value" id="time">00:00</span></span>
+
+            <div class="stats" id="stats-box" style="display:none">
+                <span id="speed-display" style="display:none">速度: <span class="stat-value" id="cpm">0</span> CPM</span>
+                <span id="acc-display" style="display:none">准确率: <span class="stat-value" id="acc">100</span>%</span>
+                <span id="time-display">时长: <span class="stat-value" id="time">00:00</span></span>
             </div>
 
             <textarea class="input-area" id="input" placeholder="请在这里开始打字..." disabled></textarea>
-            
             <div class="control-buttons">
                 <button class="control-btn start-btn" onclick="fetchContent()">开始特调 (Start)</button>
+                <button class="control-btn submit-btn" id="submit-btn" onclick="finish()" disabled>提交 (Submit)</button>
                 <button class="control-btn reset-btn" onclick="reset()">重置 (Reset)</button>
             </div>
         </div>
@@ -113,7 +117,7 @@
 <div id="modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:12px; z-index:1001; text-align:center;">
     <h3>练习完成！</h3>
     <p>最终速度: <span id="m_speed">0</span> WPM</p>
-    <p>最终准确率: <span id="m_acc">0</span>%</p>
+    <p>最终准确率: <span id="m_acc">0</span></p>
     <div id="ai-analysis" style="font-size:0.9rem; color:#666; margin:10px 0; padding:10px; background:#f0f7f4;">正在进行AI深度分析...</div>
     <button onclick="closeModal()" class="control-btn start-btn">关闭</button>
 </div>
@@ -122,6 +126,8 @@
     let currentText = "";
     let startTime, timer;
     let started = false;
+    let totalTyped = 0;
+    let totalErrors = 0;
 
     // 对接 V3.1 逻辑：获取内容
     async function fetchContent() {
@@ -131,6 +137,11 @@
 
         document.getElementById('ai-msg').innerText = "正在为您“研磨”韩语素材...";
         
+        // 重置统计
+        totalTyped = 0;
+        totalErrors = 0;
+        document.getElementById('stats-box').style.display = 'none';
+        document.getElementById('submit-btn').disabled = true;
         try {
             // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
             const response = await fetch('http://127.0.0.1:5000/api/generate', {
@@ -151,11 +162,12 @@
             document.getElementById('input').value = "";
             document.getElementById('input').focus();
             document.getElementById('ai-msg').innerText = "素材准备就绪，请开始。";
-            
             resetStats();
         } catch (e) {
             document.getElementById('ai-msg').innerText = "连接服务器失败，请检查后端是否运行。";
         }
+
+        document.getElementById('stats-box').style.display = 'none';
     }
 
     // 对接 V3.1 逻辑：纠错分析
@@ -179,31 +191,32 @@
             startTime = Date.now();
             timer = setInterval(updateStats, 1000);
             started = true;
+            // 练习开始时显示时长
+            document.getElementById('stats-box').style.display = '';
+            document.getElementById('time-display').style.display = '';
+            document.getElementById('speed-display').style.display = 'none';
+            document.getElementById('acc-display').style.display = 'none';
         }
-        
         const val = e.target.value;
-        updateProgress(val);
-
-        // 高亮对错
+        // 允许提交
+        document.getElementById('submit-btn').disabled = false;
+        // 高亮对错并统计错误（不累计，finish时再统计）
         let targetDom = document.getElementById('target');
         let html = '';
         for (let i = 0; i < currentText.length; i++) {
-          let char = currentText[i];
-          if (i < val.length) {
-            if (val[i] === char) {
-              html += `<span class="correct">${char}</span>`;
+            let char = currentText[i];
+            if (i < val.length) {
+                if (val[i] === char) {
+                    html += `<span class=\"correct\">${char}</span>`;
+                } else {
+                    html += `<span class=\"incorrect\">${char}</span>`;
+                }
             } else {
-              html += `<span class="incorrect">${char}</span>`;
+                html += char;
             }
-          } else {
-            html += char;
-          }
         }
         targetDom.innerHTML = html;
-
-        if (val === currentText) {
-            finish();
-        }
+        updateProgress(val, false);
     });
 
     function updateStats() {
@@ -213,44 +226,64 @@
         document.getElementById('time').innerText = `${m}:${s}`;
     }
 
-    function updateProgress(val) {
-        // 计算准确率
-        let correct = 0;
-        for(let i=0; i<val.length; i++) {
-            if(val[i] === currentText[i]) correct++;
+    function updateProgress(val, isFinal) {
+        // 只在提交时统计准确率和速度
+        if (!isFinal) {
+            // 练习中只更新进度条
+            let per = Math.floor((val.length / currentText.length) * 100);
+            document.getElementById('cup1').style.width = Math.min(per, 100) + '%';
+            document.getElementById('cup1-text').innerText = Math.min(per, 100) + '%';
+            return;
         }
-        let acc = val.length > 0 ? Math.floor((correct/val.length)*100) : 100;
+        // 统计最终准确率和速度
+        let correct = 0, errors = 0;
+        for (let i = 0; i < val.length; i++) {
+            if (val[i] === currentText[i]) correct++;
+            else errors++;
+        }
+        totalTyped = val.length;
+        totalErrors = errors;
+        let acc = totalTyped > 0 ? Math.floor(((totalTyped - totalErrors) / totalTyped) * 100) : 100;
         document.getElementById('acc').innerText = acc;
-
-        // CPM 计算 
         let elapsedSeconds = (Date.now() - startTime) / 1000;
-        let cpm = elapsedSeconds > 0 ? Math.round((correct / elapsedSeconds) * 60) : 0;
+        let cpm = elapsedSeconds > 0 ? Math.round(((totalTyped - totalErrors) / elapsedSeconds) * 60) : 0;
         document.getElementById('cpm').innerText = cpm;
-
         // 咖啡杯进度条
         let per = Math.floor((val.length / currentText.length) * 100);
         document.getElementById('cup1').style.width = Math.min(per, 100) + '%';
         document.getElementById('cup1-text').innerText = Math.min(per, 100) + '%';
-        // ...以此类推更新 cup2, cup3 ...
     }
 
     function finish() {
+        if (!started) return;
         clearInterval(timer);
         started = false;
+        document.getElementById('input').disabled = true;
+        document.getElementById('submit-btn').disabled = true;
+        // 统计最终准确率和速度
+        let val = document.getElementById('input').value;
+        updateProgress(val, true);
+        // 显示数据
+        document.getElementById('stats-box').style.display = '';
+        document.getElementById('speed-display').style.display = '';
+        document.getElementById('acc-display').style.display = '';
+        // 展示最终数据到弹窗
         document.getElementById('m_speed').innerText = document.getElementById('cpm').innerText;
         document.getElementById('m_acc').innerText = document.getElementById('acc').innerText + '%';
         document.getElementById('modal').style.display = 'block';
         document.getElementById('overlay').style.display = 'block';
-        
         // 调用 AI 纠错接口进行深度评价
-        analyzeError(document.getElementById('input').value);
+        analyzeError(val);
     }
 
     function resetStats() {
         clearInterval(timer);
         document.getElementById('time').innerText = "00:00";
         document.getElementById('acc').innerText = "100";
+        document.getElementById('cpm').innerText = "0";
         started = false;
+        totalTyped = 0;
+        totalErrors = 0;
     }
 
     function closeModal() {
