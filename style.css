@@ -365,7 +365,7 @@ nav a {
     font-size:0.9rem;
 }
 
-.stat-value { font-size:1.2rem; font-weight:bold; color:#2d3436; }
+.stat-value { font-size:1.2rem; font-weight:bold; color:#2d3436; display: none;}
 .control-buttons { display:flex; gap:1rem; margin-top:1rem; }
 .control-btn { padding:0.6rem 1.2rem; border:none; border-radius:8px; cursor:pointer; }
 .start-btn { background:#81b29a; color:white; }
