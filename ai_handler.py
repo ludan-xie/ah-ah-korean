@@ -64,7 +64,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         f"2. 难度：{difficulty}\n"
         f"3. 韩文内容必须严格在{min_chars}到{max_chars}个字符之间，不能少于{min_chars}，不能多于{max_chars}。如果不满足，请重新生成，直到满足为止。\n"
         f"4. 素材要求：{extra}\n"
-        f"请返回 JSON 格式：{{ \"sentences\": [ {{ \"content\": \"韩文内容\", \"translation\": \"中文翻译\", \"intensity\": 3.0 }} ] }}\n"
+        f"必须返回 JSON 格式：{{ \"sentences\": [ {{ \"content\": \"韩文内容\", \"translation\": \"中文翻译\", \"intensity\": 3.0 }} ] }}\n"
         f"请严格检查输出长度，若不符合要求请重新生成，直到满足为止。"
     )
 
