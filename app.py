@@ -6,7 +6,7 @@ app = Flask(__name__, static_folder=".")
 
 @app.route("/")
 def index():
-    return send_from_directory(".", "index.html")
+    return send_from_directory(".", "ah-ah.html")
 
 # 尝试导入同学C写好的AI处理脚本
 try:
