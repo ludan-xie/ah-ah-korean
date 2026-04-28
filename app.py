@@ -2,6 +2,12 @@ import sqlite3
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
+app = Flask(__name__, static_folder=".")
+
+@app.route("/")
+def index():
+    return send_from_directory(".", "index.html")
+
 # 尝试导入同学C写好的AI处理脚本
 try:
     import ai_handler
@@ -35,9 +41,9 @@ def init_db():
 # 3. 路由设计 (Routing) - 告诉 Flask 收到什么请求时执行什么代码
 
 # 【第一步建议测试路线】 Hello World 页面
-@app.route('/', methods=['GET'])
-def hello_world():
-    return jsonify({"message": "Hello World! 后端服务器运行正常！"})
+# @app.route('/', methods=['GET'])
+# def hello_world():
+    #return jsonify({"message": "Hello World! 后端服务器运行正常！"})
 
 # 【接口1：保存成绩】 Sprint 1 核心目标：接收B同学发来的JSON数据并存入数据库
 @app.route('/api/save', methods=['POST'])
