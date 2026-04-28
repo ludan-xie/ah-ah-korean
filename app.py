@@ -1,12 +1,19 @@
+import os
 import sqlite3
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 
-app = Flask(__name__, static_folder=".")
+app = Flask(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 @app.route("/")
 def index():
-    return send_from_directory(".", "ah-ah.html")
+    return send_from_directory(BASE_DIR, "ah-ah.html")
+
+@app.route("/<path:path>")
+def static_files(path):
+    return send_from_directory(BASE_DIR, path)
 
 # 尝试导入同学C写好的AI处理脚本
 try:
