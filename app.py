@@ -4,6 +4,7 @@ from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 
 app = Flask(__name__)
+CORS(app)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -20,11 +21,6 @@ try:
     import ai_handler
 except ImportError:
     print("⚠️ 警告: 未找到 ai_handler.py 文件。部分AI功能将无法运行，但服务器仍可启动。")
-
-# 1. 初始化 Flask 应用
-app = Flask(__name__)
-# 开启跨域资源共享 (CORS)。因为前端(Live Server)和后端(Flask)端口不同，必须开启这个，B同学的代码才能连上你。
-CORS(app)
 
 # 2. 初始化 SQLite 数据库 (建立“记忆仓库”)
 def init_db():
