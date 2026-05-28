@@ -1,10 +1,13 @@
 import os
+import json
 import sqlite3
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, session
 from flask_cors import CORS
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-CORS(app)
+app.secret_key = os.getenv("SECRET_KEY", os.urandom(24).hex())
+CORS(app, supports_credentials=True)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -16,118 +19,217 @@ def index():
 def static_files(path):
     return send_from_directory(BASE_DIR, path)
 
-# 尝试导入同学C写好的AI处理脚本
 try:
     import ai_handler
 except ImportError:
     print("⚠️ 警告: 未找到 ai_handler.py 文件。部分AI功能将无法运行，但服务器仍可启动。")
 
-# 2. 初始化 SQLite 数据库 (建立“记忆仓库”)
 def init_db():
-    # 连接到数据库文件 (如果没有则会自动创建 data.db)
     conn = sqlite3.connect('data.db')
     cursor = conn.cursor()
-    # 创建一张名为 records 的表，用来存打字成绩
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS user_progress (
+            user_id INTEGER PRIMARY KEY,
+            best_accuracy INTEGER DEFAULT 0,
+            practice_days TEXT DEFAULT '[]',
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    ''')
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS records (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
             wpm INTEGER,
             accuracy INTEGER,
             time_spent TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id)
         )
     ''')
     conn.commit()
     conn.close()
-    print("✅ 数据库初始化完成: data.db 准备就绪")
+    print("✅ 数据库初始化完成")
 
-# 3. 路由设计 (Routing) - 告诉 Flask 收到什么请求时执行什么代码
+def login_required(f):
+    from functools import wraps
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if 'user_id' not in session:
+            return jsonify({"error": "请先登录"}), 401
+        return f(*args, **kwargs)
+    return decorated
 
-# 【第一步建议测试路线】 Hello World 页面
-# @app.route('/', methods=['GET'])
-# def hello_world():
-    #return jsonify({"message": "Hello World! 后端服务器运行正常！"})
-
-# 【接口1：保存成绩】 Sprint 1 核心目标：接收B同学发来的JSON数据并存入数据库
-@app.route('/api/save', methods=['POST'])
-def save_record():
-    # 获取前端发来的 JSON 数据
+# ---- 注册 ----
+@app.route('/api/register', methods=['POST'])
+def register():
     data = request.json
-    
-    # 本周 KPI: 在控制台打印前端发来的数据
-    print("====== 收到前端发来的打字记录 ======")
-    print(data)
-    print("====================================")
+    username = (data.get('username') or '').strip()
+    password = (data.get('password') or '').strip()
+    if not username or not password:
+        return jsonify({"error": "用户名和密码不能为空"}), 400
+    if len(username) > 20:
+        return jsonify({"error": "用户名不超过20个字符"}), 400
+    conn = sqlite3.connect('data.db')
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
+    if cursor.fetchone():
+        conn.close()
+        return jsonify({"error": "用户名已存在"}), 409
+    pw_hash = generate_password_hash(password)
+    cursor.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)", (username, pw_hash))
+    user_id = cursor.lastrowid
+    cursor.execute("INSERT INTO user_progress (user_id) VALUES (?)", (user_id,))
+    conn.commit()
+    conn.close()
+    session['user_id'] = user_id
+    session['username'] = username
+    return jsonify({"status": "success", "username": username})
 
-    # 提取数据
+# ---- 登录 ----
+@app.route('/api/login', methods=['POST'])
+def login():
+    data = request.json
+    username = (data.get('username') or '').strip()
+    password = (data.get('password') or '').strip()
+    if not username or not password:
+        return jsonify({"error": "用户名和密码不能为空"}), 400
+    conn = sqlite3.connect('data.db')
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, password_hash FROM users WHERE username = ?", (username,))
+    row = cursor.fetchone()
+    conn.close()
+    if not row or not check_password_hash(row[1], password):
+        return jsonify({"error": "用户名或密码错误"}), 401
+    session['user_id'] = row[0]
+    session['username'] = username
+    return jsonify({"status": "success", "username": username})
+
+# ---- 登出 ----
+@app.route('/api/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return jsonify({"status": "success"})
+
+# ---- 获取当前登录状态 ----
+@app.route('/api/me', methods=['GET'])
+def me():
+    if 'user_id' in session:
+        return jsonify({"logged_in": True, "username": session.get('username')})
+    return jsonify({"logged_in": False})
+
+# ---- 保存成绩 ----
+@app.route('/api/save', methods=['POST'])
+@login_required
+def save_record():
+    data = request.json
     wpm = data.get('wpm', 0)
     accuracy = data.get('accuracy', 0)
     time_spent = data.get('time_spent', "00:00")
-
-    # 存入数据库
+    user_id = session['user_id']
     try:
         conn = sqlite3.connect('data.db')
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO records (wpm, accuracy, time_spent) VALUES (?, ?, ?)",
-            (wpm, accuracy, time_spent)
+            "INSERT INTO records (user_id, wpm, accuracy, time_spent) VALUES (?, ?, ?, ?)",
+            (user_id, wpm, accuracy, time_spent)
         )
         conn.commit()
         conn.close()
-        return jsonify({"status": "success", "message": "成绩已成功存入数据库！"})
+        return jsonify({"status": "success", "message": "成绩已保存"})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-# 【接口2：生成素材】 对接前端的“开始特调”按钮，调用C同学的代码
+# ---- 生成素材 ----
 @app.route('/api/generate', methods=['POST'])
 def generate_text():
     data = request.json
     topic = data.get('topic', 'daily')
     difficulty = data.get('difficulty', 'medium')
     length = data.get('length', 'short')
-    
     try:
-        # 调用 C 同学的 AI 函数
         result = ai_handler.get_korean_typing_content(difficulty, topic, length)
         return jsonify(result)
     except Exception as e:
         print(f"生成文本时出错: {e}")
         return jsonify({"error": "AI生成失败"}), 500
 
-# 【接口3：AI纠错分析】 对接前端打字结束后的深度评价
+# ---- AI纠错 ----
 @app.route('/api/analyze', methods=['POST'])
 def analyze_error():
     data = request.json
     target = data.get('target', '')
     user_input = data.get('user_input', '')
-    
     try:
-        # 调用 C 同学的 AI 函数
         result = ai_handler.analyze_typing_error(target, user_input)
         return jsonify(result)
     except Exception as e:
         print(f"分析错误时出错: {e}")
         return jsonify({"error": "分析失败"}), 500
-    
-# 必须有这个路由，浏览器才能看到数据
+
+# ---- 历史记录 ----
 @app.route('/api/history', methods=['GET'])
+@login_required
 def get_history():
+    user_id = session['user_id']
     try:
         conn = sqlite3.connect('data.db')
-        conn.row_factory = sqlite3.Row # 这行很重要，决定了能不能显示成 JSON
+        conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM records ORDER BY created_at DESC")
+        cursor.execute("SELECT * FROM records WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
         rows = cursor.fetchall()
-        data_list = [dict(row) for row in rows] # 转换成列表
         conn.close()
-        return jsonify(data_list)
+        return jsonify([dict(row) for row in rows])
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-# 4. 启动服务器
+# ---- 获取进度 ----
+@app.route('/api/progress', methods=['GET'])
+@login_required
+def get_progress():
+    user_id = session['user_id']
+    try:
+        conn = sqlite3.connect('data.db')
+        cursor = conn.cursor()
+        cursor.execute("SELECT best_accuracy, practice_days FROM user_progress WHERE user_id = ?", (user_id,))
+        row = cursor.fetchone()
+        conn.close()
+        if row:
+            return jsonify({"best_accuracy": row[0], "practice_days": json.loads(row[1])})
+        return jsonify({"best_accuracy": 0, "practice_days": []})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+# ---- 保存进度 ----
+@app.route('/api/progress', methods=['POST'])
+@login_required
+def save_progress():
+    user_id = session['user_id']
+    data = request.json
+    best_accuracy = data.get('best_accuracy', 0)
+    practice_days = json.dumps(data.get('practice_days', []))
+    try:
+        conn = sqlite3.connect('data.db')
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO user_progress (user_id, best_accuracy, practice_days) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET best_accuracy=excluded.best_accuracy, practice_days=excluded.practice_days",
+            (user_id, best_accuracy, practice_days)
+        )
+        conn.commit()
+        conn.close()
+        return jsonify({"status": "success"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 if __name__ == '__main__':
-    # 每次启动时确保数据库存在
     init_db()
-    # 运行在 5000 端口，开启 debug 模式方便修改代码后自动重启
-    print("🚀 Flask 服务器正在启动... 请确保前端请求的地址是 http://127.0.0.1:5000")
+    print("🚀 Flask 服务器正在启动... http://127.0.0.1:5000")
     app.run(debug=True, port=5000)

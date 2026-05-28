@@ -11,19 +11,49 @@
             display: flex;
             gap: 10px;
             margin-bottom: 15px;
-            background: rgba(255,255,255,0.7);
-            padding: 10px;
-            border-radius: 8px;
+            background: white;
+            padding: 12px;
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(74,55,40,0.08), 0 0 0 1px rgba(122,157,139,0.08);
         }
         .config-area select {
-            padding: 5px;
-            border-radius: 5px;
-            border: 1px solid #81b29a;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid #d4cdc5;
             outline: none;
+            font-size: 0.9rem;
+            color: #4a3728;
+            background: white;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .config-area select:focus {
+            border-color: #7a9d8b;
+            box-shadow: 0 0 0 3px rgba(122,157,139,0.12);
         }
          .hidden-during-practice {
             display: none !important;
         }
+        .history-panel {
+            background: rgba(255,255,255,0.9);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .history-panel h3 { color: #81b29a; margin-bottom: 1rem; }
+        .history-table { width:100%; border-collapse:collapse; }
+        .history-table th, .history-table td {
+            padding: 0.7rem; text-align: center; border-bottom:1px solid #e0e0e0;
+        }
+        .history-table th { color: #81b29a; font-size:0.9rem; }
+        .history-empty { text-align:center; color:#999; padding:2rem; }
+        .cup-label { font-size:0.75rem; color:#888; margin-bottom:0.8rem; padding-left:2rem; }
+        .nav-active { border-bottom: 2px solid white; }
+        .auth-btn { padding:0.35rem 1rem; border:1px solid rgba(255,255,255,0.7); border-radius:8px; background:transparent; color:white; cursor:pointer; font-size:0.85rem; transition:all 0.2s ease; }
+        .auth-btn:hover { background:rgba(255,255,255,0.2); border-color:white; }
+        .auth-tab { flex:1; padding:0.5rem; border:none; background:#e8e3df; color:#8b7355; cursor:pointer; font-size:0.9rem; transition:all 0.2s ease; }
+        .auth-tab:first-child { border-radius:8px 0 0 8px; }
+        .auth-tab:last-child { border-radius:0 8px 8px 0; }
+        .auth-tab.active { background:#7a9d8b; color:white; }
     </style>
 </head>
 <body>
@@ -33,11 +63,16 @@
         <div class="logo">아아 - 韩语打字练习</div>
         <nav>
             <ul>
-                <li><a href="#">今日特调</a></li>
-                <li><a href="#">我的咖啡杯</a></li>
-                <li><a href="#">AI咖啡师</a></li>
+                <li><a href="#" onclick="switchTab('practice');return false;">今日特调</a></li>
+                <li><a href="#" onclick="switchTab('history');return false;">我的咖啡杯</a></li>
+                <li><a href="#" onclick="switchTab('coach');return false;">AI咖啡师</a></li>
             </ul>
         </nav>
+        <div class="user-area">
+            <span id="user-greeting" style="display:none; color:white; margin-right:10px;"></span>
+            <button id="login-btn" class="auth-btn" onclick="showAuthModal('login')">登录 / 注册</button>
+            <button id="logout-btn" class="auth-btn" style="display:none;" onclick="logout()">退出</button>
+        </div>
     </div>
 </header>
 
@@ -50,16 +85,19 @@
                 <div class="cup-bar"><div class="cup-fill" id="cup1" style="width:0%"></div></div>
                 <span id="cup1-text">0%</span>
             </div>
+            <div class="cup-label">浅烘杯 · 单次完成度</div>
             <div class="cup-level">
                 <span>🍹</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup2" style="width:0%"></div></div>
                 <span id="cup2-text">0%</span>
             </div>
+            <div class="cup-label">中烘杯 · 历史最佳准确率</div>
             <div class="cup-level">
                 <span>☕</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup3" style="width:0%"></div></div>
-                <span id="cup3-text">0%</span>
+                <span id="cup3-text">0天</span>
             </div>
+            <div class="cup-label">深烘杯 · 年度练习天数</div>
         </div>
     </aside>
 
@@ -96,6 +134,7 @@
             </div>
 
             <textarea class="input-area" id="input" placeholder="请在这里开始打字..." disabled></textarea>
+            <div id="ime-hint" style="font-size:0.8rem; color:#8b7355; margin-top:0.4rem;">💡 请切换到韩语输入法（Windows: 右侧 Alt | Mac: Cmd+Space）</div>
             <div class="control-buttons">
                 <button class="control-btn start-btn" onclick="fetchContent()">开始特调 (Start)</button>
                 <button class="control-btn submit-btn" id="submit-btn" onclick="finish()" disabled>提交 (Submit)</button>
@@ -104,17 +143,42 @@
         </div>
     </main>
 
-    <aside class="sidebar-right">
+    <aside class="sidebar-right" id="sidebar-right">
         <div class="ai-coach">
             <strong>🧑‍🍳 AI 咖啡师提示：</strong>
             <p id="ai-msg">欢迎！请选择你喜欢的题材和浓度，我将为你即时生成韩语素材。</p>
         </div>
     </aside>
+
+    <!-- 历史记录面板 -->
+    <div class="history-panel" id="history-panel" style="display:none; grid-column:1/-1;">
+        <h3>📊 我的打字记录</h3>
+        <div id="history-list">
+            <p style="color:#999;">加载中...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Toast 通知 -->
+<div id="toast" style="display:none; position:fixed; bottom:2rem; left:50%; transform:translateX(-50%); background:#e53e3e; color:white; padding:0.8rem 1.5rem; border-radius:12px; z-index:2000; font-size:0.9rem; box-shadow:0 8px 24px rgba(0,0,0,0.2); transition:opacity 0.3s ease;"></div>
+
+<!-- 登录/注册弹窗 -->
+<div id="auth-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:2000;"></div>
+<div id="auth-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:16px; z-index:2001; width:360px; text-align:center; box-shadow:0 16px 48px rgba(74,55,40,0.2); animation:fadeIn 0.25s ease;">
+    <div style="display:flex; margin-bottom:1rem;">
+        <button id="tab-login" class="auth-tab active" onclick="showAuthModal('login')">登录</button>
+        <button id="tab-register" class="auth-tab" onclick="showAuthModal('register')">注册</button>
+    </div>
+    <input id="auth-username" type="text" placeholder="用户名" style="width:100%; padding:0.6rem; margin-bottom:0.8rem; border:1px solid #d4cdc5; border-radius:8px; outline:none; transition:border-color 0.2s ease, box-shadow 0.2s ease;" onfocus="this.style.borderColor='#7a9d8b';this.style.boxShadow='0 0 0 3px rgba(122,157,139,0.12)'" onblur="this.style.borderColor='#d4cdc5';this.style.boxShadow='none'">
+    <input id="auth-password" type="password" placeholder="密码" style="width:100%; padding:0.6rem; margin-bottom:1rem; border:1px solid #d4cdc5; border-radius:8px; outline:none; transition:border-color 0.2s ease, box-shadow 0.2s ease;" onfocus="this.style.borderColor='#7a9d8b';this.style.boxShadow='0 0 0 3px rgba(122,157,139,0.12)'" onblur="this.style.borderColor='#d4cdc5';this.style.boxShadow='none'">
+    <div id="auth-error" style="color:#e53e3e; font-size:0.85rem; margin-bottom:0.8rem; display:none;"></div>
+    <button id="auth-submit" class="control-btn start-btn" style="width:100%;">登录</button>
+    <button onclick="closeAuthModal()" style="width:100%; padding:0.4rem; margin-top:0.5rem; background:none; border:none; color:#999; cursor:pointer;">取消</button>
 </div>
 
 <!-- 结果弹窗 -->
-<div id="overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;"></div>
-<div id="modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:12px; z-index:1001; text-align:center;">
+<div id="overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1000;"></div>
+<div id="modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:16px; z-index:1001; text-align:center; box-shadow:0 16px 48px rgba(74,55,40,0.2); animation:fadeIn 0.25s ease;"
     <h3>练习完成！</h3>
     <p>最终速度: <span id="m_speed">0</span> WPM</p>
     <p>最终准确率: <span id="m_acc">0</span></p>
@@ -165,6 +229,7 @@
             resetStats();
         } catch (e) {
             document.getElementById('ai-msg').innerText = "连接服务器失败，请检查后端是否运行。";
+            showToast('连接服务器失败，请确认后端已启动', 'error');
         }
 
         document.getElementById('stats-box').style.display = 'none';
@@ -182,11 +247,13 @@
             document.getElementById('ai-analysis').innerText = result.explanation;
         } catch (e) {
             document.getElementById('ai-analysis').innerText = "分析暂时不可用。";
+            showToast('AI分析请求失败', 'error');
         }
     }
 
     // 打字逻辑
     document.getElementById('input').addEventListener('input', function(e) {
+        document.getElementById('ime-hint').style.display = 'none';
         if (!started) {
             startTime = Date.now();
             timer = setInterval(updateStats, 1000);
@@ -227,15 +294,12 @@
     }
 
     function updateProgress(val, isFinal) {
-        // 只在提交时统计准确率和速度
         if (!isFinal) {
-            // 练习中只更新进度条
             let per = Math.floor((val.length / currentText.length) * 100);
             document.getElementById('cup1').style.width = Math.min(per, 100) + '%';
             document.getElementById('cup1-text').innerText = Math.min(per, 100) + '%';
             return;
         }
-        // 统计最终准确率和速度
         let correct = 0, errors = 0;
         for (let i = 0; i < val.length; i++) {
             if (val[i] === currentText[i]) correct++;
@@ -248,10 +312,213 @@
         let elapsedSeconds = (Date.now() - startTime) / 1000;
         let cpm = elapsedSeconds > 0 ? Math.round(((totalTyped - totalErrors) / elapsedSeconds) * 60) : 0;
         document.getElementById('cpm').innerText = cpm;
-        // 咖啡杯进度条
+        // 浅烘杯：单次完成度
         let per = Math.floor((val.length / currentText.length) * 100);
         document.getElementById('cup1').style.width = Math.min(per, 100) + '%';
         document.getElementById('cup1-text').innerText = Math.min(per, 100) + '%';
+        // 中烘杯：历史最佳准确率
+        updateCup2(acc);
+        // 深烘杯：年度练习天数
+        updateCup3();
+    }
+
+    function updateCup2(acc) {
+        let best = parseInt(localStorage.getItem('bestAccuracy') || '0');
+        if (acc > best) {
+            best = acc;
+            localStorage.setItem('bestAccuracy', best);
+        }
+        document.getElementById('cup2').style.width = best + '%';
+        document.getElementById('cup2-text').innerText = best + '%';
+    }
+
+    function updateCup3(acc) {
+        let today = new Date().toISOString().slice(0, 10);
+        let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
+        if (acc === 100 && !days.includes(today)) {
+            days.push(today);
+            localStorage.setItem('practiceDays', JSON.stringify(days));
+        }
+        let count = days.length;
+        let per = Math.min(Math.floor((count / 365) * 100), 100);
+        document.getElementById('cup3').style.width = per + '%';
+        document.getElementById('cup3-text').innerText = count + '天';
+    }
+
+    function loadCups() {
+        let best = localStorage.getItem('bestAccuracy') || '0';
+        document.getElementById('cup2').style.width = best + '%';
+        document.getElementById('cup2-text').innerText = best + '%';
+        let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
+        let per = Math.min(Math.floor((days.length / 365) * 100), 100);
+        document.getElementById('cup3').style.width = per + '%';
+        document.getElementById('cup3-text').innerText = days.length + '天';
+    }
+    loadCups();
+
+    // ========== 认证相关 ==========
+    let isLoggedIn = false;
+
+    async function checkLogin() {
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/me', { credentials: 'include' });
+            let data = await res.json();
+            if (data.logged_in) {
+                isLoggedIn = true;
+                document.getElementById('login-btn').style.display = 'none';
+                document.getElementById('logout-btn').style.display = '';
+                document.getElementById('user-greeting').style.display = '';
+                document.getElementById('user-greeting').innerText = '欢迎, ' + data.username;
+                await loadServerProgress();
+            }
+        } catch (e) {}
+    }
+    checkLogin();
+
+    async function loadServerProgress() {
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/progress', { credentials: 'include' });
+            if (!res.ok) return;
+            let data = await res.json();
+            // 服务端数据覆盖 localStorage
+            if (data.best_accuracy) {
+                localStorage.setItem('bestAccuracy', data.best_accuracy);
+                document.getElementById('cup2').style.width = data.best_accuracy + '%';
+                document.getElementById('cup2-text').innerText = data.best_accuracy + '%';
+            }
+            if (data.practice_days && data.practice_days.length) {
+                localStorage.setItem('practiceDays', JSON.stringify(data.practice_days));
+                let per = Math.min(Math.floor((data.practice_days.length / 365) * 100), 100);
+                document.getElementById('cup3').style.width = per + '%';
+                document.getElementById('cup3-text').innerText = data.practice_days.length + '天';
+            }
+        } catch (e) {}
+    }
+
+    async function syncProgressToServer() {
+        if (!isLoggedIn) return;
+        let best = parseInt(localStorage.getItem('bestAccuracy') || '0');
+        let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
+        try {
+            await fetch('http://127.0.0.1:5000/api/progress', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ best_accuracy: best, practice_days: days })
+            });
+        } catch (e) {}
+    }
+
+    function showAuthModal(mode) {
+        document.getElementById('auth-overlay').style.display = 'block';
+        document.getElementById('auth-modal').style.display = 'block';
+        document.getElementById('auth-error').style.display = 'none';
+        document.getElementById('auth-username').value = '';
+        document.getElementById('auth-password').value = '';
+        if (mode === 'login') {
+            document.getElementById('tab-login').classList.add('active');
+            document.getElementById('tab-register').classList.remove('active');
+            document.getElementById('auth-submit').innerText = '登录';
+            document.getElementById('auth-submit').onclick = login;
+        } else {
+            document.getElementById('tab-login').classList.remove('active');
+            document.getElementById('tab-register').classList.add('active');
+            document.getElementById('auth-submit').innerText = '注册';
+            document.getElementById('auth-submit').onclick = register;
+        }
+    }
+
+    function closeAuthModal() {
+        document.getElementById('auth-overlay').style.display = 'none';
+        document.getElementById('auth-modal').style.display = 'none';
+    }
+
+    async function login() {
+        let username = document.getElementById('auth-username').value.trim();
+        let password = document.getElementById('auth-password').value.trim();
+        if (!username || !password) {
+            document.getElementById('auth-error').style.display = 'block';
+            document.getElementById('auth-error').innerText = '用户名和密码不能为空';
+            return;
+        }
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ username, password })
+            });
+            let data = await res.json();
+            if (res.ok) {
+                isLoggedIn = true;
+                closeAuthModal();
+                document.getElementById('login-btn').style.display = 'none';
+                document.getElementById('logout-btn').style.display = '';
+                document.getElementById('user-greeting').style.display = '';
+                document.getElementById('user-greeting').innerText = '欢迎, ' + data.username;
+                showToast('登录成功！', 'success');
+                await loadServerProgress();
+            } else {
+                document.getElementById('auth-error').style.display = 'block';
+                document.getElementById('auth-error').innerText = data.error;
+            }
+        } catch (e) {
+            document.getElementById('auth-error').style.display = 'block';
+            document.getElementById('auth-error').innerText = '连接服务器失败';
+        }
+    }
+
+    async function register() {
+        let username = document.getElementById('auth-username').value.trim();
+        let password = document.getElementById('auth-password').value.trim();
+        if (!username || !password) {
+            document.getElementById('auth-error').style.display = 'block';
+            document.getElementById('auth-error').innerText = '用户名和密码不能为空';
+            return;
+        }
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ username, password })
+            });
+            let data = await res.json();
+            if (res.ok) {
+                isLoggedIn = true;
+                closeAuthModal();
+                document.getElementById('login-btn').style.display = 'none';
+                document.getElementById('logout-btn').style.display = '';
+                document.getElementById('user-greeting').style.display = '';
+                document.getElementById('user-greeting').innerText = '欢迎, ' + data.username;
+                showToast('注册成功！', 'success');
+            } else {
+                document.getElementById('auth-error').style.display = 'block';
+                document.getElementById('auth-error').innerText = data.error;
+            }
+        } catch (e) {
+            document.getElementById('auth-error').style.display = 'block';
+            document.getElementById('auth-error').innerText = '连接服务器失败';
+        }
+    }
+
+    async function logout() {
+        try {
+            await fetch('http://127.0.0.1:5000/api/logout', { method: 'POST', credentials: 'include' });
+        } catch (e) {}
+        isLoggedIn = false;
+        document.getElementById('login-btn').style.display = '';
+        document.getElementById('logout-btn').style.display = 'none';
+        document.getElementById('user-greeting').style.display = 'none';
+        showToast('已退出登录', 'success');
+    }
+
+    function showToast(msg, type) {
+        let toast = document.getElementById('toast');
+        toast.style.background = type === 'error' ? '#e53e3e' : '#38a169';
+        toast.innerText = msg;
+        toast.style.display = 'block';
+        setTimeout(function() { toast.style.display = 'none'; }, 3000);
     }
 
     function finish() {
@@ -274,6 +541,31 @@
         document.getElementById('overlay').style.display = 'block';
         // 调用 AI 纠错接口进行深度评价
         analyzeError(val);
+        // 保存成绩到数据库
+        saveRecord();
+    }
+
+    async function saveRecord() {
+        let wpm = parseInt(document.getElementById('cpm').innerText) || 0;
+        let accuracy = parseInt(document.getElementById('acc').innerText) || 100;
+        let timeSpent = document.getElementById('time').innerText;
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ wpm, accuracy, time_spent: timeSpent })
+            });
+            if (res.status === 401) {
+                showToast('请先登录后再保存成绩', 'error');
+                return;
+            }
+            showToast('成绩已保存！', 'success');
+            syncProgressToServer();
+        } catch (e) {
+            console.error('保存成绩失败:', e);
+            showToast('成绩保存失败', 'error');
+        }
     }
 
     function resetStats() {
@@ -293,6 +585,53 @@
 
     function reset() {
         location.reload();
+    }
+
+    // 标签页切换
+    function switchTab(tab) {
+        let practice = document.querySelector('.content-area');
+        let sidebarRight = document.getElementById('sidebar-right');
+        let historyPanel = document.getElementById('history-panel');
+        if (tab === 'practice') {
+            practice.style.display = '';
+            sidebarRight.style.display = '';
+            historyPanel.style.display = 'none';
+        } else if (tab === 'history') {
+            practice.style.display = 'none';
+            sidebarRight.style.display = 'none';
+            historyPanel.style.display = '';
+            loadHistory();
+        } else if (tab === 'coach') {
+            practice.style.display = 'none';
+            sidebarRight.style.display = '';
+            historyPanel.style.display = 'none';
+        }
+    }
+
+    async function loadHistory() {
+        let list = document.getElementById('history-list');
+        list.innerHTML = '<p style="color:#999;">加载中...</p>';
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/history', { credentials: 'include' });
+            if (res.status === 401) {
+                list.innerHTML = '<p class="history-empty">请先<a href="#" onclick="showAuthModal(\'login\');return false;" style="color:#81b29a;">登录</a>后查看历史记录</p>';
+                return;
+            }
+            let data = await res.json();
+            if (!data.length) {
+                list.innerHTML = '<p class="history-empty">还没有打字记录，快去练习吧！☕</p>';
+                return;
+            }
+            let html = '<table class="history-table"><thead><tr><th>速度 (WPM)</th><th>准确率</th><th>用时</th><th>日期</th></tr></thead><tbody>';
+            data.forEach(r => {
+                html += `<tr><td>${r.wpm}</td><td>${r.accuracy}%</td><td>${r.time_spent}</td><td>${r.created_at || '-'}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            list.innerHTML = html;
+        } catch (e) {
+            list.innerHTML = '<p style="color:#e53e3e;">加载失败，请确认服务器已启动。</p>';
+            showToast('加载历史记录失败', 'error');
+        }
     }
 </script>
 </body>
