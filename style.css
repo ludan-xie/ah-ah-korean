@@ -26,7 +26,7 @@ body {
     color: var(--text);
     background-image: url("bg-coffee.jpg");
     background-size: cover;
-    background-position: center;
+    background-position: center 35%;
     background-repeat: no-repeat;
     background-attachment: fixed;
     position: relative;
@@ -56,7 +56,7 @@ header {
 }
 
 .header-container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
     display: flex;
     justify-content: space-between;
@@ -85,23 +85,28 @@ nav ul {
 }
 
 nav a {
-    color: rgba(255,255,255,0.9);
+    color: rgba(255,255,255,0.85);
     text-decoration: none;
-    font-weight: 500;
-    transition: color 0.2s ease;
+    font-weight: 600;
+    font-size: 1.05rem;
+    cursor: pointer;
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    transition: all 0.2s ease;
 }
 
 nav a:hover {
     color: white;
+    background: rgba(255,255,255,0.15);
 }
 
 /* ---- Container ---- */
 .container {
-    max-width: 1200px;
-    margin: 2rem auto;
+    max-width: 1400px;
+    margin: 4rem auto;
     padding: 2rem;
     display: grid;
-    grid-template-columns: 280px 1fr 280px;
+    grid-template-columns: 280px 1fr 370px;
     gap: 2rem;
     background-color: var(--cream);
     border-radius: 20px;
@@ -109,6 +114,10 @@ nav a:hover {
 }
 
 /* ---- Cards ---- */
+.sidebar-left {
+    min-height: 550px;
+}
+
 .sidebar-left, .sidebar-right, .practice-area {
     background: var(--white);
     border-radius: var(--radius);
@@ -201,6 +210,20 @@ nav a:hover {
 }
 
 /* ---- Text Display ---- */
+.target-text {
+    margin-top: 1.2rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    min-height: 3rem;
+}
+
+.translation {
+    margin-bottom: 0.6rem;
+    color: var(--text-light);
+    font-size: 0.95rem;
+}
+
 .text-display {
     background: #f8f9fa;
     padding: 1.5rem;
@@ -224,7 +247,8 @@ nav a:hover {
     border: 2px solid #d4cdc5;
     border-radius: var(--radius-sm);
     font-size: 1rem;
-    height: 100px;
+    height: 130px;
+    font-size: 1.1rem;
     resize: none;
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -336,6 +360,237 @@ nav a:hover {
 @keyframes fadeOut {
     from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     to { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+}
+
+/* ---- Topic Panel (AI 咖啡师左侧) ---- */
+.topic-panel h3 {
+    color: var(--green);
+    margin-bottom: 0.8rem;
+    font-size: 0.95rem;
+}
+
+.topic-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+}
+
+.topic-btn {
+    width: 100%;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid #d4cdc5;
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.85rem;
+    text-align: left;
+    transition: all 0.2s ease;
+}
+
+.topic-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
+    background: #f0f7f4;
+    transform: translateX(2px);
+}
+
+.topic-btn.random {
+    border-style: dashed;
+    color: var(--text-light);
+    text-align: center;
+}
+
+.topic-btn.random:hover {
+    border-style: dashed;
+    color: var(--warm);
+    border-color: var(--warm);
+    background: #fdf0e8;
+}
+
+.daily-tip {
+    margin-top: 1.5rem;
+    background: #fdf8f4;
+    border-radius: 8px;
+    padding: 0.8rem;
+    border-left: 3px solid var(--green);
+}
+
+.daily-tip strong {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--green);
+    margin-bottom: 0.3rem;
+}
+
+.daily-tip p {
+    font-size: 0.82rem;
+    color: var(--text-light);
+    line-height: 1.5;
+}
+
+/* ---- Chat Container (AI 咖啡师) ---- */
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 550px;
+}
+
+.chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid #e8e3df;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--green);
+}
+
+.chat-status {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #e8f0ec;
+    color: var(--green);
+    transition: all 0.3s ease;
+}
+
+.chat-status.loading {
+    background: #fdf0e8;
+    color: var(--warm);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* ---- Chat Messages ---- */
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-bottom: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.chat-messages::-webkit-scrollbar {
+    width: 4px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+    background: #d4cdc5;
+    border-radius: 2px;
+}
+
+.chat-bubble {
+    max-width: 92%;
+    padding: 0.6rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    word-break: break-word;
+    animation: fadeIn 0.25s ease;
+}
+
+.ai-bubble {
+    background: #f0f7f4;
+    border-top-left-radius: 4px;
+    align-self: flex-start;
+    color: var(--text);
+}
+
+.user-bubble {
+    background: var(--green);
+    color: white;
+    border-top-right-radius: 4px;
+    align-self: flex-end;
+}
+
+/* ---- Quick Actions ---- */
+.chat-quick-actions {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.quick-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #d4cdc5;
+    border-radius: 8px;
+    background: white;
+    color: var(--text-light);
+    cursor: pointer;
+    font-size: 0.75rem;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.quick-btn:hover:not(:disabled) {
+    border-color: var(--green);
+    color: var(--green);
+    background: #f0f7f4;
+}
+
+.quick-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ---- Chat Input ---- */
+.chat-input-row {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.chat-input-row input {
+    flex: 1;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #d4cdc5;
+    border-radius: 8px;
+    outline: none;
+    font-size: 0.85rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.chat-input-row input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(122, 157, 139, 0.12);
+}
+
+.chat-input-row input:disabled {
+    background: #f5f0eb;
+}
+
+.chat-input-row button {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--green);
+    color: white;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.chat-input-row button:hover:not(:disabled) {
+    background: var(--green-dark);
+}
+
+.chat-input-row button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* ---- Responsive ---- */

@@ -86,6 +86,60 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         except Exception as e:
             pass
 
+def chat_with_barista(user_message, context_text=None, chat_history=None):
+    """
+    AI 咖啡师对话 —— 韩语学习助手
+    context_text: 当前正在练习的韩语句子（可选，用于针对性解答）
+    chat_history: 历史消息列表 [{"role": "user/assistant", "content": "..."}]
+    """
+    system_prompt = (
+        "你是一名亲切、博学的韩语咖啡师兼韩语导师，名字叫 '바리스타'。\n"
+        "你的咖啡店里弥漫着咖啡香，你一边手冲咖啡一边回答客人关于韩语的任何问题。\n\n"
+        "你的风格：\n"
+        "- 用口语化、温暖的中文回复，偶尔穿插韩语词汇\n"
+        "- 如果客人发来了韩语句子，就针对那句做语法拆解和词汇讲解\n"
+        "- 回答尽量简洁，控制在 5-10 句话以内\n"
+        "- 解释语法时用通俗易懂的比喻（比如用咖啡做类比）\n"
+        "- 结尾可以偶尔加一句鼓励的话或咖啡相关的 emoji ☕\n\n"
+        "你能做什么：\n"
+        "- 拆解韩语句子的语法结构、标注词汇含义\n"
+        "- 解释韩语助词(은/는/이/가/을/를 等)的区别和用法\n"
+        "- 讲解连音化、紧音化等发音规则\n"
+        "- 对比相似语法点的差异\n"
+        "- 回答韩语学习的任何问题\n"
+        "- 推荐适合练习的韩语表达\n"
+        "- 分享韩语中与咖啡相关的有趣表达\n\n"
+        "如果客人问的不是韩语相关问题，礼貌地引导回韩语学习话题。"
+    )
+
+    messages = [{"role": "system", "content": system_prompt}]
+
+    # 加入历史对话（最近 10 轮，控制 token）
+    if chat_history:
+        for msg in chat_history[-20:]:  # 最多 10 轮 = 20 条消息
+            messages.append(msg)
+
+    # 构建用户消息
+    user_content = user_message
+    if context_text:
+        user_content = f"【当前正在练习的韩语句子】\n{context_text}\n\n【用户提问】\n{user_message}"
+
+    messages.append({"role": "user", "content": user_content})
+
+    try:
+        response = client.chat.completions.create(
+            model="deepseek-chat",
+            messages=messages,
+            max_tokens=600,
+            temperature=0.8  # 稍微有创意但不离谱
+        )
+        reply = response.choices[0].message.content
+        return {"reply": reply}
+    except Exception as e:
+        print(f"AI 对话出错: {e}")
+        return {"reply": "抱歉，咖啡机好像出了点故障…请稍后再试 ☕💦", "error": str(e)}
+
+
 def analyze_typing_error(target_text, user_input):
     """
     AI 深度纠错逻辑

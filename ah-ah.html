@@ -37,6 +37,7 @@
             background: rgba(255,255,255,0.9);
             border-radius: 12px;
             padding: 1.5rem;
+            min-height: 550px;
             box-shadow: 0 2px 12px rgba(0,0,0,0.08);
         }
         .history-panel h3 { color: #81b29a; margin-bottom: 1rem; }
@@ -45,7 +46,8 @@
             padding: 0.7rem; text-align: center; border-bottom:1px solid #e0e0e0;
         }
         .history-table th { color: #81b29a; font-size:0.9rem; }
-        .history-empty { text-align:center; color:#999; padding:2rem; }
+        .history-empty { text-align:center; color:#999; padding:2rem; font-size:1.05rem; }
+        #history-list { display:flex; flex-direction:column; justify-content:center; min-height:480px; }
         .cup-label { font-size:0.75rem; color:#888; margin-bottom:0.8rem; padding-left:2rem; }
         .nav-active { border-bottom: 2px solid white; }
         .auth-btn { padding:0.35rem 1rem; border:1px solid rgba(255,255,255,0.7); border-radius:8px; background:transparent; color:white; cursor:pointer; font-size:0.85rem; transition:all 0.2s ease; }
@@ -78,7 +80,7 @@
 
 <div class="container">
     <aside class="sidebar-left">
-        <h3>☕ 내 커피잔 (我的咖啡杯)</h3>
+        <h3 id="sidebar-title">☕ 내 커피잔 (我的咖啡杯)</h3>
         <div class="cup-progress">
             <div class="cup-level">
                 <span>🥤</span>
@@ -98,6 +100,19 @@
                 <span id="cup3-text">0天</span>
             </div>
             <div class="cup-label">深烘杯 · 年度练习天数</div>
+        </div>
+        <div class="topic-panel" id="topic-panel" style="display:none;">
+            <h3>💡 快速提问</h3>
+            <div class="topic-buttons">
+                <button class="topic-btn" onclick="topicAsk('은/는 vs 이/가')">은/는 vs 이/가</button>
+                <button class="topic-btn" onclick="topicAsk('韩语数字体系')">韩语数字体系</button>
+                <button class="topic-btn" onclick="topicAsk('敬语用法')">敬语用法</button>
+                <button class="topic-btn random" id="random-topic" onclick="topicAsk('random')">🎲 随机话题</button>
+            </div>
+            <div class="daily-tip">
+                <strong>📅 今日韩语小知识</strong>
+                <p id="daily-tip-text"></p>
+            </div>
         </div>
     </aside>
 
@@ -144,14 +159,32 @@
     </main>
 
     <aside class="sidebar-right" id="sidebar-right">
-        <div class="ai-coach">
-            <strong>🧑‍🍳 AI 咖啡师提示：</strong>
-            <p id="ai-msg">欢迎！请选择你喜欢的题材和浓度，我将为你即时生成韩语素材。</p>
+        <div class="chat-container">
+            <div class="chat-header">
+                <span>🧑‍🍳 AI 咖啡师</span>
+                <span class="chat-status" id="chat-status">在线</span>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="chat-bubble ai-bubble">
+                    欢迎光临！我是你的韩语导师 바리스타 ☕<br>
+                    练习中遇到不懂的句子，点 <b>"📝 分析当前句子"</b>；<br>
+                    想学语法知识，点 <b>"📖 随机语法小课堂"</b>；<br>
+                    也可以直接在下面自由提问~
+                </div>
+            </div>
+            <div class="chat-quick-actions" id="chat-quick-actions">
+                <button class="quick-btn" onclick="quickAsk('analyze')" id="quick-analyze" disabled>📝 分析当前句子</button>
+                <button class="quick-btn" onclick="quickAsk('grammar')">📖 随机语法小课堂</button>
+            </div>
+            <div class="chat-input-row">
+                <input id="chat-input" type="text" placeholder="输入你的问题..." onkeydown="if(event.key=='Enter')sendChat()">
+                <button id="chat-send-btn" onclick="sendChat()">发送</button>
+            </div>
         </div>
     </aside>
 
     <!-- 历史记录面板 -->
-    <div class="history-panel" id="history-panel" style="display:none; grid-column:1/-1;">
+    <div class="history-panel" id="history-panel" style="display:none; grid-column:2/-1;">
         <h3>📊 我的打字记录</h3>
         <div id="history-list">
             <p style="color:#999;">加载中...</p>
@@ -199,8 +232,8 @@
         const difficulty = document.getElementById('diff-select').value;
         const length = document.getElementById('len-select').value;
 
-        document.getElementById('ai-msg').innerText = "正在为您“研磨”韩语素材...";
-        
+        addChatMessage('ai', '正在为您研磨韩语素材... ☕');
+
         // 重置统计
         totalTyped = 0;
         totalErrors = 0;
@@ -225,10 +258,11 @@
             document.getElementById('input').disabled = false;
             document.getElementById('input').value = "";
             document.getElementById('input').focus();
-            document.getElementById('ai-msg').innerText = "素材准备就绪，请开始。";
+            addChatMessage('ai', '素材准备就绪，请开始练习吧！✍️');
+            document.getElementById('quick-analyze').disabled = false;
             resetStats();
         } catch (e) {
-            document.getElementById('ai-msg').innerText = "连接服务器失败，请检查后端是否运行。";
+            addChatMessage('ai', '连接服务器失败，请检查后端是否运行。');
             showToast('连接服务器失败，请确认后端已启动', 'error');
         }
 
@@ -355,6 +389,152 @@
         document.getElementById('cup3-text').innerText = days.length + '天';
     }
     loadCups();
+
+    // ========== AI 咖啡师对话 ==========
+    let chatHistory = [];  // 对话历史 [{role, content}]
+    let chatLoading = false;
+
+    function addChatMessage(role, text) {
+        let container = document.getElementById('chat-messages');
+        let div = document.createElement('div');
+        div.className = 'chat-bubble ' + (role === 'ai' ? 'ai-bubble' : 'user-bubble');
+        div.innerHTML = text.replace(/\n/g, '<br>');
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function setChatLoading(loading) {
+        chatLoading = loading;
+        let btn = document.getElementById('chat-send-btn');
+        let input = document.getElementById('chat-input');
+        let status = document.getElementById('chat-status');
+        btn.disabled = loading;
+        input.disabled = loading;
+        status.innerText = loading ? '思考中...' : '在线';
+        status.className = 'chat-status' + (loading ? ' loading' : '');
+    }
+
+    async function sendChat() {
+        if (chatLoading) return;
+        let input = document.getElementById('chat-input');
+        let message = input.value.trim();
+        if (!message) return;
+
+        // 显示用户消息
+        addChatMessage('user', message);
+        input.value = '';
+        setChatLoading(true);
+
+        // 构建上下文
+        let context = currentText || '';
+        let payload = {
+            message: message,
+            context: context,
+            history: chatHistory
+        };
+
+        // 保存用户消息到历史
+        chatHistory.push({role: 'user', content: message});
+
+        try {
+            let res = await fetch('http://127.0.0.1:5000/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            let data = await res.json();
+            let reply = data.reply || '抱歉，咖啡师暂时不在~';
+            addChatMessage('ai', reply);
+            chatHistory.push({role: 'assistant', content: reply});
+            // 限制历史长度（最近 10 轮）
+            if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+        } catch (e) {
+            addChatMessage('ai', '抱歉，网络连接失败，请稍后再试 😥');
+        }
+        setChatLoading(false);
+    }
+
+    function quickAsk(type) {
+        let msg = '';
+        if (type === 'analyze') {
+            if (!currentText) {
+                addChatMessage('ai', '请先点击 <b>"开始特调"</b> 获取练习素材，我才能帮你分析哦~ ☕');
+                return;
+            }
+            msg = '请帮我分析这句韩语的语法结构和词汇。';
+        } else if (type === 'grammar') {
+            msg = '请随机讲一个韩语语法点，要有例句和简单解释。';
+        }
+        if (msg) {
+            document.getElementById('chat-input').value = msg;
+            sendChat();
+        }
+    }
+    // ========== AI 咖啡师 · 快捷话题 ==========
+    const topicPool = [
+        { label: '连音化规则', msg: '请讲解韩语连音化(연음)的规则，举个例子说明' },
+        { label: '-는데 用法', msg: '请解释韩语中 -는데 的用法和常见场景' },
+        { label: '을/를 助词', msg: '请讲解韩语宾语助词 을/를 的选择规则' },
+        { label: '-아/어/여 变位', msg: '请讲解韩语动词的 -아/어/여 变位规则' },
+        { label: '-고 连接词尾', msg: '请讲解 -고 连接词尾的用法，带例句' },
+        { label: '-면 条件句', msg: '请讲解韩语中 -(으)면 条件句的用法' },
+        { label: '韩语音变', msg: '请总结韩语常见的音变规则（紧音化、送气化等）' },
+        { label: '-지 않다 否定', msg: '请对比韩语中 안 和 -지 않다 两种否定方式的区别' },
+        { label: '间接引语', msg: '请讲解韩语间接引语 -다고/-라고 的用法' },
+        { label: '使动被动', msg: '请讲解韩语使动和被动形式的构成和区别' },
+        { label: '韩语语序', msg: '请讲解韩语句子的基本语序结构' },
+        { label: '-기 名词化', msg: '请讲解 -기 和 -는 것 名词化的区别和用法' },
+    ];
+
+    const dailyTips = [
+        '커피 한 잔 할래요? — 韩国人约会的经典开场白："要喝杯咖啡吗？"',
+        '韩国人是全球第二大咖啡消费国，人均年消费 367 杯！',
+        '"아아" 是 아이스 아메리카노 的缩写，冰美式的可爱叫法',
+        '韩语中 "손이 크다"（手大）形容一个人做菜/请客特别大方',
+        '韩国人冬天也喝冰美式，有句玩笑话："얼어 죽어도 아이스"',
+        '가시나 和 소녀 都是"女孩"，但 가시나 是庆尚道方言',
+        '韩语 "눈치" 意为察言观色，是韩国社会的重要文化概念',
+        '韩语敬语有 7 个层级，日常最常用的是 -요 和 -습니다',
+        '首尔有超过 7 万家咖啡馆，比全世界任何一个城市都多',
+        '韩语 "대박" 直译"大船"，实际是"太棒了/发大财"的感叹词',
+        '韩语字母 한글 由世宗大王在 1443 年创制，被誉为最科学的文字',
+        '韩语 "사랑"（爱情）和 "사람"（人）只差一个音节，千万别搞混！',
+    ];
+
+    function topicAsk(type) {
+        let msg = '';
+        if (type === 'random') {
+            let item = topicPool[Math.floor(Math.random() * topicPool.length)];
+            msg = item.msg;
+        } else {
+            let mapping = {
+                '은/는 vs 이/가': '请解释韩语中 은/는 和 이/가 的区别和用法，带简单例句',
+                '韩语数字体系': '请讲解韩语的两套数字体系（固有词和汉字词），以及各自的使用场景',
+                '敬语用法': '请讲解韩语敬语的基本用法，包括 -요 体和 -습니다 体',
+            };
+            msg = mapping[type] || '';
+        }
+        if (msg) {
+            document.getElementById('chat-input').value = msg;
+            sendChat();
+        }
+    }
+
+    function refreshRandomTopic() {
+        let item = topicPool[Math.floor(Math.random() * topicPool.length)];
+        let btn = document.getElementById('random-topic');
+        btn.innerText = '🎲 ' + item.label;
+        btn.setAttribute('data-msg', item.msg);
+        btn.onclick = function() {
+            document.getElementById('chat-input').value = item.msg;
+            sendChat();
+        };
+    }
+
+    function showDailyTip() {
+        let tip = dailyTips[Math.floor(Math.random() * dailyTips.length)];
+        document.getElementById('daily-tip-text').innerText = tip;
+    }
 
     // ========== 认证相关 ==========
     let isLoggedIn = false;
@@ -592,19 +772,36 @@
         let practice = document.querySelector('.content-area');
         let sidebarRight = document.getElementById('sidebar-right');
         let historyPanel = document.getElementById('history-panel');
+        let cupProgress = document.querySelector('.cup-progress');
+        let topicPanel = document.getElementById('topic-panel');
+        let title = document.getElementById('sidebar-title');
         if (tab === 'practice') {
             practice.style.display = '';
             sidebarRight.style.display = '';
+            sidebarRight.style.gridColumn = '';
             historyPanel.style.display = 'none';
+            cupProgress.style.display = '';
+            topicPanel.style.display = 'none';
+            title.innerText = '☕ 내 커피잔 (我的咖啡杯)';
         } else if (tab === 'history') {
             practice.style.display = 'none';
             sidebarRight.style.display = 'none';
+            sidebarRight.style.gridColumn = '';
             historyPanel.style.display = '';
             loadHistory();
+            cupProgress.style.display = '';
+            topicPanel.style.display = 'none';
+            title.innerText = '☕ 내 커피잔 (我的咖啡杯)';
         } else if (tab === 'coach') {
             practice.style.display = 'none';
             sidebarRight.style.display = '';
+            sidebarRight.style.gridColumn = '2 / -1';
             historyPanel.style.display = 'none';
+            cupProgress.style.display = 'none';
+            topicPanel.style.display = '';
+            title.innerText = '🧑‍🍳 바리스타 추천 (咖啡师推荐)';
+            refreshRandomTopic();
+            showDailyTip();
         }
     }
 

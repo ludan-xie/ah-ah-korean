@@ -161,6 +161,26 @@ def generate_text():
         print(f"生成文本时出错: {e}")
         return jsonify({"error": "AI生成失败"}), 500
 
+# ---- AI 对话 ----
+@app.route('/api/chat', methods=['POST'])
+def chat():
+    data = request.json
+    message = (data.get('message') or '').strip()
+    context = (data.get('context') or '').strip()
+    history = data.get('history') or []
+
+    if not message:
+        return jsonify({"error": "消息不能为空"}), 400
+    if len(message) > 500:
+        return jsonify({"error": "消息过长，请控制在500字以内"}), 400
+
+    try:
+        result = ai_handler.chat_with_barista(message, context_text=context or None, chat_history=history)
+        return jsonify(result)
+    except Exception as e:
+        print(f"对话接口出错: {e}")
+        return jsonify({"reply": "抱歉，咖啡师暂时不在，请稍后再试~", "error": str(e)}), 500
+
 # ---- AI纠错 ----
 @app.route('/api/analyze', methods=['POST'])
 def analyze_error():
