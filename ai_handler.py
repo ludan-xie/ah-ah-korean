@@ -92,7 +92,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
                     user_message = "生成练习素材"
 
             response = client.chat.completions.create(
-                model="deepseek-chat",
+                model="deepseek-v4-flash",
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
@@ -166,7 +166,7 @@ def chat_with_barista(user_message, context_text=None, chat_history=None):
 
     try:
         response = client.chat.completions.create(
-            model="deepseek-chat",
+            model="deepseek-v4-flash",
             messages=messages,
             max_tokens=600,
             temperature=0.8  # 稍微有创意但不离谱
@@ -191,7 +191,7 @@ def analyze_typing_error(target_text, user_input):
     
     try:
         response = client.chat.completions.create(
-            model="deepseek-chat",
+            model="deepseek-v4-flash",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
