@@ -48,6 +48,19 @@
         .history-table th { color: #81b29a; font-size:0.9rem; }
         .history-empty { text-align:center; color:#999; padding:2rem; font-size:1.05rem; }
         #history-list { display:flex; flex-direction:column; justify-content:center; min-height:480px; }
+        .history-summary { display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap; }
+        .summary-item { flex:1; min-width:80px; background:#f7f4f0; border-radius:10px; padding:0.8rem; text-align:center; }
+        .summary-num { display:block; font-size:1.3rem; font-weight:700; color:#4a3728; }
+        .summary-label { display:block; font-size:0.75rem; color:#999; margin-top:0.2rem; }
+        .history-filters { display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap; }
+        .filter-btn { padding:0.35rem 0.8rem; border:1px solid #d4cdc5; border-radius:20px; background:white; color:#8b7355; cursor:pointer; font-size:0.8rem; transition:all 0.2s ease; }
+        .filter-btn:hover { border-color:#7a9d8b; color:#4a3728; }
+        .filter-active { background:#7a9d8b; color:white; border-color:#7a9d8b; }
+        .history-hint { text-align:center; color:#aaa; font-size:0.78rem; margin-bottom:0.5rem; }
+        .delete-btn { background:none; border:none; cursor:pointer; font-size:1rem; opacity:0.5; transition:opacity 0.2s ease; padding:0.2rem 0.4rem; }
+        .delete-btn:hover { opacity:1; }
+        .clickable-row { cursor:pointer; transition:background 0.15s ease; }
+        .clickable-row:hover { background:#f0f7f4; }
         .cup-label { font-size:0.75rem; color:#888; margin-bottom:0.8rem; padding-left:2rem; }
         .nav-active { border-bottom: 2px solid white; }
         .auth-btn { padding:0.35rem 1rem; border:1px solid rgba(255,255,255,0.7); border-radius:8px; background:transparent; color:white; cursor:pointer; font-size:0.85rem; transition:all 0.2s ease; }
@@ -87,19 +100,19 @@
                 <div class="cup-bar"><div class="cup-fill" id="cup1" style="width:0%"></div></div>
                 <span id="cup1-text">0%</span>
             </div>
-            <div class="cup-label">浅烘杯 · 单次完成度</div>
+            <div class="cup-label">单次完成度</div>
             <div class="cup-level">
                 <span>🍹</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup2" style="width:0%"></div></div>
-                <span id="cup2-text">0%</span>
+                <span id="cup2-text">0 CPM</span>
             </div>
-            <div class="cup-label">中烘杯 · 历史最佳准确率</div>
+            <div class="cup-label">完美速度记录</div>
             <div class="cup-level">
                 <span>☕</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup3" style="width:0%"></div></div>
                 <span id="cup3-text">0天</span>
             </div>
-            <div class="cup-label">深烘杯 · 年度练习天数</div>
+            <div class="cup-label">年度练习天数</div>
         </div>
         <div class="topic-panel" id="topic-panel" style="display:none;">
             <h3>💡 快速提问</h3>
@@ -219,6 +232,15 @@
     <button onclick="closeModal()" class="control-btn start-btn">关闭</button>
 </div>
 
+<!-- 原文查看弹窗 -->
+<div id="content-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1100;" onclick="closeContentModal()"></div>
+<div id="content-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:16px; z-index:1101; max-width:600px; width:90%; box-shadow:0 16px 48px rgba(74,55,40,0.2); animation:fadeIn 0.25s ease;">
+    <h3 style="color:#4a3728; margin-bottom:1rem;">📝 练习原文</h3>
+    <div id="content-text" style="font-size:1.2rem; line-height:1.8; color:#4a3728; background:#f7f4f0; padding:1.2rem; border-radius:10px; word-break:keep-all; max-height:400px; overflow-y:auto;"></div>
+    <div id="content-meta" style="font-size:0.8rem; color:#999; margin-top:0.8rem;"></div>
+    <button onclick="closeContentModal()" class="control-btn start-btn" style="margin-top:1rem; width:100%;">关闭</button>
+</div>
+
 <script>
     let currentText = "";
     let startTime, timer;
@@ -241,7 +263,7 @@
         document.getElementById('submit-btn').disabled = true;
         try {
             // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
-            const response = await fetch('http://127.0.0.1:5000/api/generate', {
+            const response = await fetch('/api/generate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ topic, difficulty, length })
@@ -272,7 +294,7 @@
     // 对接 V3.1 逻辑：纠错分析
     async function analyzeError(userInput) {
         try {
-            const response = await fetch('http://127.0.0.1:5000/api/analyze', {
+            const response = await fetch('/api/analyze', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ target: currentText, user_input: userInput })
@@ -350,20 +372,23 @@
         let per = Math.floor((val.length / currentText.length) * 100);
         document.getElementById('cup1').style.width = Math.min(per, 100) + '%';
         document.getElementById('cup1-text').innerText = Math.min(per, 100) + '%';
-        // 中烘杯：历史最佳准确率
-        updateCup2(acc);
+        // 中烘杯：完美速度记录（仅100%准确率时更新）
+        updateCup2(acc, cpm);
         // 深烘杯：年度练习天数
         updateCup3();
     }
 
-    function updateCup2(acc) {
-        let best = parseInt(localStorage.getItem('bestAccuracy') || '0');
-        if (acc > best) {
-            best = acc;
-            localStorage.setItem('bestAccuracy', best);
+    function updateCup2(acc, cpm) {
+        // 仅当准确率100%时，记录完美速度
+        if (acc !== 100) return;
+        let best = parseInt(localStorage.getItem('bestSpeedAt100') || '0');
+        if (cpm > best) {
+            best = cpm;
+            localStorage.setItem('bestSpeedAt100', best);
         }
-        document.getElementById('cup2').style.width = best + '%';
-        document.getElementById('cup2-text').innerText = best + '%';
+        let barWidth = Math.min(Math.floor((best / 200) * 100), 100);
+        document.getElementById('cup2').style.width = barWidth + '%';
+        document.getElementById('cup2-text').innerText = best + ' CPM';
     }
 
     function updateCup3(acc) {
@@ -380,9 +405,10 @@
     }
 
     function loadCups() {
-        let best = localStorage.getItem('bestAccuracy') || '0';
-        document.getElementById('cup2').style.width = best + '%';
-        document.getElementById('cup2-text').innerText = best + '%';
+        let bestSpeed = localStorage.getItem('bestSpeedAt100') || '0';
+        let barWidth = Math.min(Math.floor((parseInt(bestSpeed) / 200) * 100), 100);
+        document.getElementById('cup2').style.width = barWidth + '%';
+        document.getElementById('cup2-text').innerText = bestSpeed + ' CPM';
         let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
         let per = Math.min(Math.floor((days.length / 365) * 100), 100);
         document.getElementById('cup3').style.width = per + '%';
@@ -437,7 +463,7 @@
         chatHistory.push({role: 'user', content: message});
 
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/chat', {
+            let res = await fetch('/api/chat', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(payload)
@@ -541,7 +567,7 @@
 
     async function checkLogin() {
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/me', { credentials: 'include' });
+            let res = await fetch('/api/me', { credentials: 'include' });
             let data = await res.json();
             if (data.logged_in) {
                 isLoggedIn = true;
@@ -557,14 +583,15 @@
 
     async function loadServerProgress() {
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/progress', { credentials: 'include' });
+            let res = await fetch('/api/progress', { credentials: 'include' });
             if (!res.ok) return;
             let data = await res.json();
             // 服务端数据覆盖 localStorage
-            if (data.best_accuracy) {
-                localStorage.setItem('bestAccuracy', data.best_accuracy);
-                document.getElementById('cup2').style.width = data.best_accuracy + '%';
-                document.getElementById('cup2-text').innerText = data.best_accuracy + '%';
+            if (data.best_speed_at_100) {
+                localStorage.setItem('bestSpeedAt100', data.best_speed_at_100);
+                let barWidth = Math.min(Math.floor((data.best_speed_at_100 / 200) * 100), 100);
+                document.getElementById('cup2').style.width = barWidth + '%';
+                document.getElementById('cup2-text').innerText = data.best_speed_at_100 + ' CPM';
             }
             if (data.practice_days && data.practice_days.length) {
                 localStorage.setItem('practiceDays', JSON.stringify(data.practice_days));
@@ -577,14 +604,14 @@
 
     async function syncProgressToServer() {
         if (!isLoggedIn) return;
-        let best = parseInt(localStorage.getItem('bestAccuracy') || '0');
+        let bestSpeed = parseInt(localStorage.getItem('bestSpeedAt100') || '0');
         let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
         try {
-            await fetch('http://127.0.0.1:5000/api/progress', {
+            await fetch('/api/progress', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ best_accuracy: best, practice_days: days })
+                body: JSON.stringify({ best_speed_at_100: bestSpeed, practice_days: days })
             });
         } catch (e) {}
     }
@@ -622,7 +649,7 @@
             return;
         }
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/login', {
+            let res = await fetch('/api/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -657,7 +684,7 @@
             return;
         }
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/register', {
+            let res = await fetch('/api/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -684,7 +711,7 @@
 
     async function logout() {
         try {
-            await fetch('http://127.0.0.1:5000/api/logout', { method: 'POST', credentials: 'include' });
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
         } catch (e) {}
         isLoggedIn = false;
         document.getElementById('login-btn').style.display = '';
@@ -729,12 +756,15 @@
         let wpm = parseInt(document.getElementById('cpm').innerText) || 0;
         let accuracy = parseInt(document.getElementById('acc').innerText) || 100;
         let timeSpent = document.getElementById('time').innerText;
+        let topic = document.getElementById('topic-select').value;
+        let difficulty = document.getElementById('diff-select').value;
+        let length = document.getElementById('len-select').value;
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/save', {
+            let res = await fetch('/api/save', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ wpm, accuracy, time_spent: timeSpent })
+                body: JSON.stringify({ wpm, accuracy, time_spent: timeSpent, topic, difficulty, length, content: currentText })
             });
             if (res.status === 401) {
                 showToast('请先登录后再保存成绩', 'error');
@@ -805,30 +835,134 @@
         }
     }
 
+    // 题材图标映射
+    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰' };
+    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻' };
+    const DIFF_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+    const LEN_NAMES = { short: '短句', long: '长句' };
+
+    let allRecords = [];  // 缓存全量数据，方便筛选
+    let currentFilter = 'all';
+
     async function loadHistory() {
         let list = document.getElementById('history-list');
         list.innerHTML = '<p style="color:#999;">加载中...</p>';
         try {
-            let res = await fetch('http://127.0.0.1:5000/api/history', { credentials: 'include' });
+            let res = await fetch('/api/history', { credentials: 'include' });
             if (res.status === 401) {
                 list.innerHTML = '<p class="history-empty">请先<a href="#" onclick="showAuthModal(\'login\');return false;" style="color:#81b29a;">登录</a>后查看历史记录</p>';
                 return;
             }
-            let data = await res.json();
-            if (!data.length) {
-                list.innerHTML = '<p class="history-empty">还没有打字记录，快去练习吧！☕</p>';
-                return;
-            }
-            let html = '<table class="history-table"><thead><tr><th>速度 (WPM)</th><th>准确率</th><th>用时</th><th>日期</th></tr></thead><tbody>';
-            data.forEach(r => {
-                html += `<tr><td>${r.wpm}</td><td>${r.accuracy}%</td><td>${r.time_spent}</td><td>${r.created_at || '-'}</td></tr>`;
-            });
-            html += '</tbody></table>';
-            list.innerHTML = html;
+            allRecords = await res.json();
+            currentFilter = 'all';
+            renderHistory(allRecords);
         } catch (e) {
             list.innerHTML = '<p style="color:#e53e3e;">加载失败，请确认服务器已启动。</p>';
             showToast('加载历史记录失败', 'error');
         }
+    }
+
+    function renderHistory(records) {
+        let list = document.getElementById('history-list');
+        if (!records.length) {
+            if (currentFilter !== 'all') {
+                let topicName = TOPIC_NAMES[currentFilter] || currentFilter;
+                list.innerHTML = `<p class="history-empty">暂无「${topicName}」题材的记录<br><br><button class="filter-btn filter-active" onclick="filterRecords('all')">← 返回全部记录</button></p>`;
+            } else {
+                list.innerHTML = '<p class="history-empty">还没有打字记录，快去练习吧！☕</p>';
+            }
+            return;
+        }
+
+        // 统计摘要
+        let total = records.length;
+        let avgWpm = Math.round(records.reduce((s, r) => s + r.wpm, 0) / total);
+        let bestAcc = Math.max(...records.map(r => r.accuracy));
+        let bestSpeed = Math.max(...records.map(r => r.wpm));
+        let summaryHtml = `
+            <div class="history-summary">
+                <div class="summary-item"><span class="summary-num">${total}</span><span class="summary-label">总记录</span></div>
+                <div class="summary-item"><span class="summary-num">${avgWpm}</span><span class="summary-label">平均 CPM</span></div>
+                <div class="summary-item"><span class="summary-num">${bestSpeed}</span><span class="summary-label">最高 CPM</span></div>
+                <div class="summary-item"><span class="summary-num">${bestAcc}%</span><span class="summary-label">最佳准确率</span></div>
+            </div>`;
+
+        // 筛选按钮
+        let filterHtml = '<div class="history-filters">';
+        filterHtml += `<button class="filter-btn ${currentFilter === 'all' ? 'filter-active' : ''}" onclick="filterRecords('all')">全部</button>`;
+        for (let [key, name] of Object.entries(TOPIC_NAMES)) {
+            filterHtml += `<button class="filter-btn ${currentFilter === key ? 'filter-active' : ''}" onclick="filterRecords('${key}')">${TOPIC_ICONS[key]} ${name}</button>`;
+        }
+        filterHtml += '</div>';
+
+        // 表格
+        let hasContentRows = records.some(r => r.content);
+        let hintHtml = hasContentRows ? '<p class="history-hint">💡 点击行可查看练习原文</p>' : '';
+        let tableHtml = hintHtml + '<table class="history-table"><thead><tr><th>速度</th><th>准确率</th><th>用时</th><th>题材</th><th>难度</th><th>长短</th><th>日期</th><th>操作</th></tr></thead><tbody>';
+        records.forEach(r => {
+            let topicIcon = TOPIC_ICONS[r.topic] || '';
+            let topicName = TOPIC_NAMES[r.topic] || r.topic || '-';
+            let diffName = DIFF_NAMES[r.difficulty] || r.difficulty || '-';
+            let lenName = LEN_NAMES[r.length] || r.length || '-';
+            let hasContent = r.content ? ' clickable-row' : '';
+            let rowClick = r.content ? ` onclick="showContentModal(event, '${escapeHtml(r.content)}', '${topicIcon} ${topicName} · ${diffName} · ${lenName} · ${r.created_at || ''}')"` : '';
+            tableHtml += `<tr class="${hasContent}"${rowClick}>
+                <td>${r.wpm} CPM</td>
+                <td>${r.accuracy}%</td>
+                <td>${r.time_spent}</td>
+                <td>${topicIcon} ${topicName}</td>
+                <td>${diffName}</td>
+                <td>${lenName}</td>
+                <td>${r.created_at || '-'}</td>
+                <td><button class="delete-btn" onclick="event.stopPropagation(); deleteRecord(${r.id})" title="删除此记录">🗑️</button></td>
+            </tr>`;
+        });
+        tableHtml += '</tbody></table>';
+
+        list.innerHTML = summaryHtml + filterHtml + tableHtml;
+    }
+
+    function filterRecords(topic) {
+        currentFilter = topic;
+        let filtered = topic === 'all' ? allRecords : allRecords.filter(r => r.topic === topic);
+        renderHistory(filtered);
+    }
+
+    async function deleteRecord(id) {
+        if (!confirm('确定要删除这条记录吗？此操作不可撤销。')) return;
+        try {
+            let res = await fetch('/api/history/' + id, { method: 'DELETE', credentials: 'include' });
+            if (res.ok) {
+                allRecords = allRecords.filter(r => r.id !== id);
+                renderHistory(currentFilter === 'all' ? allRecords : allRecords.filter(r => r.topic === currentFilter));
+                showToast('记录已删除', 'success');
+            } else {
+                let data = await res.json();
+                showToast(data.error || '删除失败', 'error');
+            }
+        } catch (e) {
+            showToast('删除失败，请检查网络', 'error');
+        }
+    }
+
+    function escapeHtml(text) {
+        let div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showContentModal(event, content, meta) {
+        // 如果点的是删除按钮，不弹原文
+        if (event.target.classList.contains('delete-btn')) return;
+        document.getElementById('content-text').innerText = content;
+        document.getElementById('content-meta').innerText = meta;
+        document.getElementById('content-overlay').style.display = 'block';
+        document.getElementById('content-modal').style.display = 'block';
+    }
+
+    function closeContentModal() {
+        document.getElementById('content-overlay').style.display = 'none';
+        document.getElementById('content-modal').style.display = 'none';
     }
 </script>
 </body>
