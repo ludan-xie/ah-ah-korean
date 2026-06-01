@@ -39,10 +39,16 @@ def init_db():
         CREATE TABLE IF NOT EXISTS user_progress (
             user_id INTEGER PRIMARY KEY,
             best_accuracy INTEGER DEFAULT 0,
+            best_speed_at_100 INTEGER DEFAULT 0,
             practice_days TEXT DEFAULT '[]',
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     ''')
+    # 为已有数据库迁移：如果旧表没有 best_speed_at_100 列则添加
+    try:
+        cursor.execute("ALTER TABLE user_progress ADD COLUMN best_speed_at_100 INTEGER DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass  # 列已存在
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS records (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -50,10 +56,23 @@ def init_db():
             wpm INTEGER,
             accuracy INTEGER,
             time_spent TEXT,
+            topic TEXT DEFAULT 'daily',
+            difficulty TEXT DEFAULT 'medium',
+            length TEXT DEFAULT 'short',
+            content TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     ''')
+    # 为已有数据库迁移
+    for col, col_def in [('topic', "TEXT DEFAULT 'daily'"),
+                          ('difficulty', "TEXT DEFAULT 'medium'"),
+                          ('length', "TEXT DEFAULT 'short'"),
+                          ('content', "TEXT DEFAULT ''")]:
+        try:
+            cursor.execute(f"ALTER TABLE records ADD COLUMN {col} {col_def}")
+        except sqlite3.OperationalError:
+            pass
     conn.commit()
     conn.close()
     print("✅ 数据库初始化完成")
@@ -133,13 +152,17 @@ def save_record():
     wpm = data.get('wpm', 0)
     accuracy = data.get('accuracy', 0)
     time_spent = data.get('time_spent', "00:00")
+    topic = data.get('topic', 'daily')
+    difficulty = data.get('difficulty', 'medium')
+    length = data.get('length', 'short')
+    content = data.get('content', '')
     user_id = session['user_id']
     try:
         conn = sqlite3.connect('data.db')
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO records (user_id, wpm, accuracy, time_spent) VALUES (?, ?, ?, ?)",
-            (user_id, wpm, accuracy, time_spent)
+            "INSERT INTO records (user_id, wpm, accuracy, time_spent, topic, difficulty, length, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (user_id, wpm, accuracy, time_spent, topic, difficulty, length, content)
         )
         conn.commit()
         conn.close()
@@ -156,6 +179,8 @@ def generate_text():
     length = data.get('length', 'short')
     try:
         result = ai_handler.get_korean_typing_content(difficulty, topic, length)
+        if result is None:
+            result = {"sentences": [{"content": "안녕하세요! 커피 한 잔 하면서 한국어를 즐겁게 연습해 보세요.", "translation": "你好！喝杯咖啡愉快地练习韩语吧。", "intensity": 2.0}]}
         return jsonify(result)
     except Exception as e:
         print(f"生成文本时出错: {e}")
@@ -210,6 +235,24 @@ def get_history():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+# ---- 删除记录 ----
+@app.route('/api/history/<int:record_id>', methods=['DELETE'])
+@login_required
+def delete_record(record_id):
+    user_id = session['user_id']
+    try:
+        conn = sqlite3.connect('data.db')
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM records WHERE id = ? AND user_id = ?", (record_id, user_id))
+        deleted = cursor.rowcount
+        conn.commit()
+        conn.close()
+        if deleted:
+            return jsonify({"status": "success", "message": "记录已删除"})
+        return jsonify({"error": "记录不存在或无权删除"}), 404
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 # ---- 获取进度 ----
 @app.route('/api/progress', methods=['GET'])
 @login_required
@@ -218,12 +261,12 @@ def get_progress():
     try:
         conn = sqlite3.connect('data.db')
         cursor = conn.cursor()
-        cursor.execute("SELECT best_accuracy, practice_days FROM user_progress WHERE user_id = ?", (user_id,))
+        cursor.execute("SELECT best_accuracy, best_speed_at_100, practice_days FROM user_progress WHERE user_id = ?", (user_id,))
         row = cursor.fetchone()
         conn.close()
         if row:
-            return jsonify({"best_accuracy": row[0], "practice_days": json.loads(row[1])})
-        return jsonify({"best_accuracy": 0, "practice_days": []})
+            return jsonify({"best_accuracy": row[0], "best_speed_at_100": row[1], "practice_days": json.loads(row[2])})
+        return jsonify({"best_accuracy": 0, "best_speed_at_100": 0, "practice_days": []})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -234,14 +277,15 @@ def save_progress():
     user_id = session['user_id']
     data = request.json
     best_accuracy = data.get('best_accuracy', 0)
+    best_speed_at_100 = data.get('best_speed_at_100', 0)
     practice_days = json.dumps(data.get('practice_days', []))
     try:
         conn = sqlite3.connect('data.db')
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO user_progress (user_id, best_accuracy, practice_days) VALUES (?, ?, ?) "
-            "ON CONFLICT(user_id) DO UPDATE SET best_accuracy=excluded.best_accuracy, practice_days=excluded.practice_days",
-            (user_id, best_accuracy, practice_days)
+            "INSERT INTO user_progress (user_id, best_accuracy, best_speed_at_100, practice_days) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET best_accuracy=excluded.best_accuracy, best_speed_at_100=excluded.best_speed_at_100, practice_days=excluded.practice_days",
+            (user_id, best_accuracy, best_speed_at_100, practice_days)
         )
         conn.commit()
         conn.close()
