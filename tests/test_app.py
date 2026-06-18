@@ -28,7 +28,7 @@ def manage_db(monkeypatch):
     orig_connect = sqlite3.connect
 
     def _connect(db_name, *args, **kwargs):
-        if db_name == 'data.db':
+        if db_name == 'instance/data.db':
             db_name = TEST_DB
         return orig_connect(db_name, *args, **kwargs)
 
@@ -51,7 +51,7 @@ class TestBasicRoutes:
         assert b'<!DOCTYPE html>' in r.data
 
     def test_static_file(self, client):
-        r = client.get('/style.css')
+        r = client.get('/static/css/style.css')
         assert r.status_code == 200
         assert b'font-family' in r.data
 
@@ -113,7 +113,7 @@ class TestGenerateAPI:
         assert 'sentences' in data
 
     def test_generate_ai_topic(self, client, monkeypatch):
-        import ai_handler
+        from src import ai_handler
         mock_result = {
             'sentences': [{'content': '안녕하세요', 'translation': '你好', 'intensity': 3.0}]
         }
@@ -129,7 +129,7 @@ class TestGenerateAPI:
 
 class TestAnalyzeAPI:
     def test_analyze(self, client, monkeypatch):
-        import ai_handler
+        from src import ai_handler
         mock_result = {
             'is_correct': True, 'error_type': 'none',
             'suggestion': '', 'explanation': '完全正确'

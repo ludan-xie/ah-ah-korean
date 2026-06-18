@@ -1,3 +1,21 @@
+# 环境变量
 .env
+
+# Python
 __pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+
+# IDE
 .vscode/
+
+# 数据库（运行产生，不提交）
+*.db
+instance/
+
+# 系统文件
+.DS_Store
+Thumbs.db
