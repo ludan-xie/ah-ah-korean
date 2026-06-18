@@ -19,8 +19,8 @@ def load_local_materials(filename):
     with open(filename, 'r', encoding='utf-8') as f:
         return json.load(f)
     
-REAL_LYRICS = load_local_materials('lyrics.json')
-REAL_DRAMA = load_local_materials('drama.json')
+REAL_LYRICS = load_local_materials('data/lyrics.json')
+REAL_DRAMA = load_local_materials('data/drama.json')
 
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """

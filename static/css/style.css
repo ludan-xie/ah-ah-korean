@@ -24,7 +24,7 @@
 body {
     background-color: #f0f7f4;
     color: var(--text);
-    background-image: url("bg-coffee.jpg");
+    background-image: url("/static/images/bg-coffee.jpg");
     background-size: cover;
     background-position: center 35%;
     background-repeat: no-repeat;
