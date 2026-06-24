@@ -19,3 +19,6 @@ instance/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# DOCX 文件
+*.docx
