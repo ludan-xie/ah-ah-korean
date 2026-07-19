@@ -10,6 +10,7 @@ app.secret_key = os.getenv("SECRET_KEY", os.urandom(24).hex())
 CORS(app, supports_credentials=True)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, 'instance', 'data.db')
 
 @app.route("/")
 def index():
@@ -25,8 +26,8 @@ except ImportError:
     print("⚠️ 警告: 未找到 ai_handler.py 文件。部分AI功能将无法运行，但服务器仍可启动。")
 
 def init_db():
-    os.makedirs('instance', exist_ok=True)
-    conn = sqlite3.connect('instance/data.db')
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS users (
@@ -97,7 +98,7 @@ def register():
         return jsonify({"error": "用户名和密码不能为空"}), 400
     if len(username) > 20:
         return jsonify({"error": "用户名不超过20个字符"}), 400
-    conn = sqlite3.connect('instance/data.db')
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("SELECT id FROM users WHERE username = ?", (username,))
     if cursor.fetchone():
@@ -121,7 +122,7 @@ def login():
     password = (data.get('password') or '').strip()
     if not username or not password:
         return jsonify({"error": "用户名和密码不能为空"}), 400
-    conn = sqlite3.connect('instance/data.db')
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("SELECT id, password_hash FROM users WHERE username = ?", (username,))
     row = cursor.fetchone()
@@ -159,7 +160,7 @@ def save_record():
     content = data.get('content', '')
     user_id = session['user_id']
     try:
-        conn = sqlite3.connect('instance/data.db')
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO records (user_id, wpm, accuracy, time_spent, topic, difficulty, length, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -226,7 +227,7 @@ def analyze_error():
 def get_history():
     user_id = session['user_id']
     try:
-        conn = sqlite3.connect('instance/data.db')
+        conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM records WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
@@ -242,7 +243,7 @@ def get_history():
 def delete_record(record_id):
     user_id = session['user_id']
     try:
-        conn = sqlite3.connect('instance/data.db')
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         cursor.execute("DELETE FROM records WHERE id = ? AND user_id = ?", (record_id, user_id))
         deleted = cursor.rowcount
@@ -260,7 +261,7 @@ def delete_record(record_id):
 def get_progress():
     user_id = session['user_id']
     try:
-        conn = sqlite3.connect('instance/data.db')
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         cursor.execute("SELECT best_accuracy, best_speed_at_100, practice_days FROM user_progress WHERE user_id = ?", (user_id,))
         row = cursor.fetchone()
@@ -281,7 +282,7 @@ def save_progress():
     best_speed_at_100 = data.get('best_speed_at_100', 0)
     practice_days = json.dumps(data.get('practice_days', []))
     try:
-        conn = sqlite3.connect('instance/data.db')
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO user_progress (user_id, best_accuracy, best_speed_at_100, practice_days) VALUES (?, ?, ?, ?) "

@@ -14,13 +14,18 @@ client = OpenAI(
     base_url="https://api.deepseek.com"
 )
 
-# 3. 本地保底数据库
+# 3. 项目根目录（src/ 的上级目录）
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 4. 本地保底数据库
 def load_local_materials(filename):
-    with open(filename, 'r', encoding='utf-8') as f:
+    filepath = os.path.join(BASE_DIR, filename)
+    with open(filepath, 'r', encoding='utf-8') as f:
         return json.load(f)
-    
+
 REAL_LYRICS = load_local_materials('data/lyrics.json')
 REAL_DRAMA = load_local_materials('data/drama.json')
+REAL_TOPIK = load_local_materials('data/topik.json')
 
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """
@@ -53,7 +58,14 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         "coffee": "内容要体现咖啡文化、咖啡馆日常。",
         "news": "内容要紧跟时事、准确、客观。",
         "daily": "内容要贴近日常生活、口语化。",
-        "drama": "内容要从经典韩剧或当前热门韩剧中提取，符合原台词。"
+        "drama": "内容要从经典韩剧或当前热门韩剧中提取，符合原台词。",
+        "topik": (
+            "内容必须严格模拟TOPIK韩国语能力考试阅读真题风格，不要自由发挥。"
+            "场景限定为：职场日常、校园生活、社会文化现象、短篇议论文，不得生成歌词、台词、广告等其他体裁。"
+            "必须使用TOPIK考试高频词汇和语法，严禁使用生僻词或方言。"
+            "难度严格对应：easy=TOPIK初级(1-2급)仅用简单句和基础词汇，medium=TOPIK中级(3-4급)可用复合句和中级语法如 -는 편이다/-기 때문에/-도록，hard=TOPIK高级(5-6급)必须使用复杂句式和高阶语法如 -기 마련이다/-더라도/-(으)ㄹ 뻔했다/-는 셈이다。"
+            "不得包含任何非韩语字符（除标点外），翻译必须准确对应韩文原意。"
+        )
     }
     extra = topic_requirements.get(topic, "")
 
@@ -105,7 +117,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
             if min_chars <= len(content) <= max_chars:
                 return data
         except Exception as e:
-            pass
+            print(f"⚠️ 素材生成重试 {attempt + 1}/{max_retry} 失败: {e}")
 
     # 兜底：重试耗尽后用最后生成的内容（比什么都不返回好）
     if last_content:
