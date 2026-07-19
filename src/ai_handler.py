@@ -25,6 +25,7 @@ def load_local_materials(filename):
 
 REAL_LYRICS = load_local_materials('data/lyrics.json')
 REAL_DRAMA = load_local_materials('data/drama.json')
+REAL_TOPIK = load_local_materials('data/topik.json')
 
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """
@@ -42,6 +43,13 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         if filtered:
             return {"sentences": [random.choice(filtered)]}
         return {"sentences": [random.choice(REAL_LYRICS)]}
+    if topic == "topik":
+        filtered = [item for item in REAL_TOPIK if item.get('difficulty') == difficulty and item.get('length') == length]
+        if filtered:
+            return {"sentences": [random.choice(filtered)]}
+        if REAL_TOPIK:
+            return {"sentences": [random.choice(REAL_TOPIK)]}
+        # 若 topik.json 为空，继续走 AI 生成流程
 
     # 映射字数要求
     if length == "short":
@@ -59,11 +67,20 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         "daily": "内容要贴近日常生活、口语化。",
         "drama": "内容要从经典韩剧或当前热门韩剧中提取，符合原台词。",
         "topik": (
-            "内容必须严格模拟TOPIK韩国语能力考试阅读真题风格，不要自由发挥。"
-            "场景限定为：职场日常、校园生活、社会文化现象、短篇议论文，不得生成歌词、台词、广告等其他体裁。"
-            "必须使用TOPIK考试高频词汇和语法，严禁使用生僻词或方言。"
-            "难度严格对应：easy=TOPIK初级(1-2급)仅用简单句和基础词汇，medium=TOPIK中级(3-4급)可用复合句和中级语法如 -는 편이다/-기 때문에/-도록，hard=TOPIK高级(5-6급)必须使用复杂句式和高阶语法如 -기 마련이다/-더라도/-(으)ㄹ 뻔했다/-는 셈이다。"
-            "不得包含任何非韩语字符（除标点外），翻译必须准确对应韩文原意。"
+            # 核心指令：写什么场景 —— 明确给出随机方向，避免 AI 自由发挥到“学韩语”上
+            "生成一段真实生活场景的韩语短文，内容必须从以下方向随机挑选一个展开，不要总是重复同一个方向："
+            "①职场日常（회사 회의, 업무 보고, 신입사원 입사 첫날, 거래처 미팅, 야근 후 퇴근길）；"
+            "②校园生活（학교 축제 안내, 동아리 모집 공고, 수강 신청 팁, 기숙사 생활 에피소드, 캠퍼스 새내기 이야기）；"
+            "③日常生活（주말 나들이 계획, 요리법 설명, 병원 진료 후기, 대중교통 이용기, 물건 구매 후기, 이사 온 동네 소개）；"
+            "④社会文化观察（환경 보호 실천법, 건강한 식습관의 중요성, 자원봉사 경험담, 인터넷 예절, 도서관 이용 문화）。"
+            # 严禁主题 —— 这是防止 AI 生成元话题的关键约束
+            "【엄격히 금지되는 주제】韩语学习、外语习得、语言能力、背单词、学语法、考试技巧、한국어 교육、TOPIK备考、어학당 수업。"
+            "文中 절대 不得出现以下词语：'한국어' 'TOPIK' '공부' '시험' '외국어' '학습' '어학당' '문법' '단어'。"
+            # 语法难度 —— 与之前一致但更简洁
+            "难度对应：easy=初级(1-2급)仅简单句和基础词汇，句子短小直白；"
+            "medium=中级(3-4급)可用复合句和 -(으)ㄴ/는 편이다, -기 때문에, -도록 等中级语法；"
+            "hard=高级(5-6급)复杂句式，使用 -기 마련이다, -더라도, -(으)ㄹ 뻔했다, -는 셈이다 等高阶语法。"
+            "不得包含任何非韩语字符（除标点外），中文翻译必须逐句准确对应韩文原意。"
         )
     }
     extra = topic_requirements.get(topic, "")
@@ -122,7 +139,12 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     if last_content:
         return {"sentences": [{"content": last_content, "translation": "(自动生成)", "intensity": 3.0}]}
 
-    # 终极兜底：硬编码一条长句，确保永远有内容返回
+    # 终极兜底：根据题材返回不同的硬编码文本
+    if topic == "topik":
+        fallback_long = "지난 주말에 가족과 함께 오랜만에 근교 산에 다녀왔습니다. 정상에 올라가서 바라본 풍경이 정말 아름다웠고, 가족들과 도시락을 먹으며 즐거운 시간을 보냈습니다. 평소에는 회사 일로 바빠서 가족과 시간을 내기 어려웠는데, 이번 기회에 가족의 소중함을 다시 한번 느꼈습니다."
+        fallback_short = "주말에 친구와 함께 근처 공원에서 산책을 하며 오랜만에 즐거운 대화를 나누었다."
+        fallback_trans = "上周末和家人久违地去近郊的山上游玩。登上山顶后看到的景色非常美，和家人一起吃着便当度过了愉快的时光。平时因为公司事务繁忙很难抽出时间陪家人，借这次机会再次感受到了家人的珍贵。" if length == "long" else "周末和朋友一起在附近公园散步，聊了很久没聊的开心话题。"
+        return {"sentences": [{"content": fallback_long if length == "long" else fallback_short, "translation": fallback_trans, "intensity": 3.0}]}
     fallback_long = "오늘 아침에 일어나서 창문을 열었더니 따뜻한 햇살이 방 안으로 들어왔어요. 그래서 기분 좋게 커피 한 잔을 내려 마시면서 하루를 시작했답니다."
     fallback_short = "안녕하세요! 오늘도 커피 한 잔 하면서 한국어 공부 열심히 합시다."
     fallback_content = fallback_long if length == "long" else fallback_short
