@@ -105,7 +105,7 @@
             <div class="cup-level">
                 <span>🍹</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup2" style="width:0%"></div></div>
-                <span id="cup2-text">0 CPM</span>
+                <span id="cup2-text">0 CPM（字符/分钟）</span>
             </div>
             <div class="cup-label">完美速度记录</div>
             <div class="cup-level">
@@ -139,6 +139,7 @@
                 <option value="drama">韩剧台词</option>
                 <option value="coffee">咖啡文化</option>
                 <option value="news">新闻时事</option>
+                <option value="topik">TOPIK真题</option>
             </select>
             <select id="diff-select">
                 <option value="easy">Easy (浅烘)</option>
@@ -157,7 +158,7 @@
             
 
             <div class="stats" id="stats-box" style="display:none">
-                <span id="speed-display" style="display:none">速度: <span class="stat-value" id="cpm">0</span> CPM</span>
+                <span id="speed-display" style="display:none">速度: <span class="stat-value" id="cpm">0</span> CPM（字符/分钟）</span>
                 <span id="acc-display" style="display:none">准确率: <span class="stat-value" id="acc">100</span>%</span>
                 <span id="time-display">时长: <span class="stat-value" id="time">00:00</span></span>
             </div>
@@ -225,9 +226,9 @@
 
 <!-- 结果弹窗 -->
 <div id="overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:1000;"></div>
-<div id="modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:16px; z-index:1001; text-align:center; box-shadow:0 16px 48px rgba(74,55,40,0.2); animation:fadeIn 0.25s ease;"
+<div id="modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:white; padding:2rem; border-radius:16px; z-index:1001; text-align:center; box-shadow:0 16px 48px rgba(74,55,40,0.2); animation:fadeIn 0.25s ease;">
     <h3>练习完成！</h3>
-    <p>最终速度: <span id="m_speed">0</span> WPM</p>
+    <p>最终速度: <span id="m_speed">0</span> CPM（字符/分钟）</p>
     <p>最终准确率: <span id="m_acc">0</span></p>
     <div id="ai-analysis" style="font-size:0.9rem; color:#666; margin:10px 0; padding:10px; background:#f0f7f4;">正在进行AI深度分析...</div>
     <button onclick="closeModal()" class="control-btn start-btn">关闭</button>
@@ -399,7 +400,7 @@
         }
         let barWidth = Math.min(Math.floor((best / 200) * 100), 100);
         document.getElementById('cup2').style.width = barWidth + '%';
-        document.getElementById('cup2-text').innerText = best + ' CPM';
+        document.getElementById('cup2-text').innerText = best + ' CPM（字符/分钟）';
     }
 
     function updateCup3(acc) {
@@ -419,7 +420,7 @@
         let bestSpeed = localStorage.getItem('bestSpeedAt100') || '0';
         let barWidth = Math.min(Math.floor((parseInt(bestSpeed) / 200) * 100), 100);
         document.getElementById('cup2').style.width = barWidth + '%';
-        document.getElementById('cup2-text').innerText = bestSpeed + ' CPM';
+        document.getElementById('cup2-text').innerText = bestSpeed + ' CPM（字符/分钟）';
         let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
         let per = Math.min(Math.floor((days.length / 365) * 100), 100);
         document.getElementById('cup3').style.width = per + '%';
@@ -602,7 +603,7 @@
                 localStorage.setItem('bestSpeedAt100', data.best_speed_at_100);
                 let barWidth = Math.min(Math.floor((data.best_speed_at_100 / 200) * 100), 100);
                 document.getElementById('cup2').style.width = barWidth + '%';
-                document.getElementById('cup2-text').innerText = data.best_speed_at_100 + ' CPM';
+                document.getElementById('cup2-text').innerText = data.best_speed_at_100 + ' CPM（字符/分钟）';
             }
             if (data.practice_days && data.practice_days.length) {
                 localStorage.setItem('practiceDays', JSON.stringify(data.practice_days));
@@ -847,8 +848,8 @@
     }
 
     // 题材图标映射
-    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰' };
-    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻' };
+    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰', topik: '📝' };
+    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻', topik: 'TOPIK' };
     const DIFF_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
     const LEN_NAMES = { short: '短句', long: '长句' };
 
