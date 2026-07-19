@@ -1,0 +1,4 @@
+.claude/settings.local.json
+app.py
+src/ai_handler.py
+templates/ah-ah.html
