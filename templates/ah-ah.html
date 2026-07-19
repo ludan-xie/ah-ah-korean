@@ -105,9 +105,9 @@
             <div class="cup-level">
                 <span>🍹</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup2" style="width:0%"></div></div>
-                <span id="cup2-text">0 CPM（字符/分钟）</span>
+                <span id="cup2-text">0 CPM</span>
             </div>
-            <div class="cup-label">完美速度记录</div>
+            <div class="cup-label">完美速度记录 · 字符/分钟</div>
             <div class="cup-level">
                 <span>☕</span>
                 <div class="cup-bar"><div class="cup-fill" id="cup3" style="width:0%"></div></div>
@@ -400,7 +400,7 @@
         }
         let barWidth = Math.min(Math.floor((best / 200) * 100), 100);
         document.getElementById('cup2').style.width = barWidth + '%';
-        document.getElementById('cup2-text').innerText = best + ' CPM（字符/分钟）';
+        document.getElementById('cup2-text').innerText = best + ' CPM';
     }
 
     function updateCup3(acc) {
@@ -420,7 +420,7 @@
         let bestSpeed = localStorage.getItem('bestSpeedAt100') || '0';
         let barWidth = Math.min(Math.floor((parseInt(bestSpeed) / 200) * 100), 100);
         document.getElementById('cup2').style.width = barWidth + '%';
-        document.getElementById('cup2-text').innerText = bestSpeed + ' CPM（字符/分钟）';
+        document.getElementById('cup2-text').innerText = bestSpeed + ' CPM';
         let days = JSON.parse(localStorage.getItem('practiceDays') || '[]');
         let per = Math.min(Math.floor((days.length / 365) * 100), 100);
         document.getElementById('cup3').style.width = per + '%';
@@ -603,7 +603,7 @@
                 localStorage.setItem('bestSpeedAt100', data.best_speed_at_100);
                 let barWidth = Math.min(Math.floor((data.best_speed_at_100 / 200) * 100), 100);
                 document.getElementById('cup2').style.width = barWidth + '%';
-                document.getElementById('cup2-text').innerText = data.best_speed_at_100 + ' CPM（字符/分钟）';
+                document.getElementById('cup2-text').innerText = data.best_speed_at_100 + ' CPM';
             }
             if (data.practice_days && data.practice_days.length) {
                 localStorage.setItem('practiceDays', JSON.stringify(data.practice_days));
