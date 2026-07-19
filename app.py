@@ -25,6 +25,7 @@ except ImportError:
     print("⚠️ 警告: 未找到 ai_handler.py 文件。部分AI功能将无法运行，但服务器仍可启动。")
 
 def init_db():
+    os.makedirs('instance', exist_ok=True)
     conn = sqlite3.connect('instance/data.db')
     cursor = conn.cursor()
     cursor.execute('''
@@ -293,7 +294,9 @@ def save_progress():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+# 无论是直接运行还是 WSGI 导入，都自动初始化数据库
+init_db()
+
 if __name__ == '__main__':
-    init_db()
     print("🚀 Flask 服务器正在启动... http://127.0.0.1:5000")
     app.run(debug=True, port=5000)
