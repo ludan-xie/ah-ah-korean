@@ -25,7 +25,6 @@ def load_local_materials(filename):
 
 REAL_LYRICS = load_local_materials('data/lyrics.json')
 REAL_DRAMA = load_local_materials('data/drama.json')
-REAL_TOPIK = load_local_materials('data/topik.json')
 
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """
