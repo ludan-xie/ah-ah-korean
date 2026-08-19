@@ -320,21 +320,6 @@ nav a:hover {
     transform: translateY(0);
 }
 
-.reset-btn {
-    background: #f5f0eb;
-    color: var(--text-light);
-}
-
-.reset-btn:hover {
-    background: #e8e3df;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(74, 55, 40, 0.12);
-}
-
-.reset-btn:active {
-    transform: translateY(0);
-}
-
 .control-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -593,13 +578,81 @@ nav a:hover {
     cursor: not-allowed;
 }
 
-/* ---- Responsive ---- */
+/* ---- Responsive（手机/平板；桌面 >1024px 不受影响） ---- */
 @media (max-width: 1024px) {
-    .container { grid-template-columns: 1fr; }
+    .container {
+        grid-template-columns: 1fr;
+        margin: 1rem auto;
+        padding: 1rem;
+        gap: 1rem;
+    }
     .text-config { grid-template-columns: 1fr; }
+
+    /* 修复 JS 内联 grid-column 在单列网格下的错位 */
+    .content-area, .sidebar-right, .history-panel { grid-column: auto !important; }
+
+    /* 内容顺序：打字/聊天优先，咖啡杯/话题面板垫底 */
+    .content-area { order: 1; }
+    .sidebar-right, .history-panel { order: 2; }
+    .sidebar-left { order: 3; }
+
+    /* 头部：取消固定，随页面一起滚动 */
+    header { position: static; padding: 0.8rem 1rem; }
+    nav ul { gap: 0.9rem; }
+    nav a { font-size: 0.9rem; padding: 0.2rem 0.3rem; }
+
+    /* 防 iOS 聚焦缩放：输入元素字号 >= 16px */
+    .config-area select,
+    .input-area,
+    .chat-input-row input,
+    #auth-username,
+    #auth-password,
+    #auth-password2 { font-size: 16px; }
+
+    /* 历史表格可横向滚动 */
+    #history-list { overflow-x: auto; }
+    .history-table { min-width: 560px; }
+
+    /* 背景图：随内容滚动（修复手机 Chrome 冻结），对齐居中 */
+    body { background-attachment: scroll; background-size: cover; background-position: center; }
+
+    /* 高度自适应小屏 */
+    .sidebar-left { min-height: 0; }
+    .chat-container { height: 65vh; }
+
+    /* 句子完整显示：所有展示句子的位置自动换行 */
+    .target-text, .translation, .chat-bubble { word-break: break-word; overflow-wrap: anywhere; }
+    #content-text { word-break: break-word !important; overflow-wrap: anywhere; }
+
+    /* 原文跟随打字进度：固定三行可视高度，框内自动滚动（当前字符超出视窗才滚） */
+    .target-text {
+        max-height: 5.3rem;
+        overflow-y: auto;
+        scrollbar-width: none;
+    }
+    .target-text::-webkit-scrollbar { display: none; }
+
+    /* 结果弹窗按钮纵向堆叠全宽，文字完整显示 */
+    #modal button { display: block; width: 100%; margin: 0 0 0.5rem 0 !important; }
+    #modal button:last-child { margin-bottom: 0 !important; }
 }
 
 @media (max-width: 640px) {
-    .header-container { flex-direction: column; gap: 0.5rem; }
-    .container { padding: 1rem; margin: 1rem; }
+    /* 头部：单行 + 允许换行（不再竖排占屏） */
+    .header-container { flex-wrap: wrap; gap: 0.4rem; }
+    .logo { font-size: 1.2rem; }
+    .container { padding: 0.75rem; margin: 0.75rem; }
+
+    /* 选择器重排：题材全宽一行，难度/长短各半行 */
+    .config-area { flex-wrap: wrap; }
+    .config-area select { flex: 1 1 calc(50% - 5px); }
+    #topic-select { flex: 1 1 100%; }
+
+    .control-buttons { flex-wrap: wrap; }
+    .stats { flex-wrap: wrap; gap: 0.8rem; }
+}
+
+/* 触屏设备：隐藏键盘切换提示（触屏没有 Alt 键） */
+@media (pointer: coarse) {
+    #ime-hint { display: none; }
 }

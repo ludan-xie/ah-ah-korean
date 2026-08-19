@@ -1,16 +1,42 @@
 import os
 import json
 import sqlite3
+from datetime import timedelta
 from flask import Flask, request, jsonify, send_from_directory, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 
-app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", os.urandom(24).hex())
-CORS(app, supports_credentials=True)
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, 'instance', 'data.db')
+SECRET_KEY_PATH = os.path.join(BASE_DIR, 'instance', 'secret_key')
+
+
+def _load_secret_key():
+    """secret_key 必须跨重启保持稳定，否则服务器一重启所有用户登录态失效。
+    优先使用环境变量 SECRET_KEY；否则从 instance/secret_key 文件读取；
+    首次运行时自动生成并写入该文件。"""
+    env_key = os.getenv("SECRET_KEY")
+    if env_key:
+        return env_key
+    try:
+        with open(SECRET_KEY_PATH, 'r', encoding='utf-8') as f:
+            saved = f.read().strip()
+            if saved:
+                return saved
+    except FileNotFoundError:
+        pass
+    key = os.urandom(24).hex()
+    os.makedirs(os.path.dirname(SECRET_KEY_PATH), exist_ok=True)
+    with open(SECRET_KEY_PATH, 'w', encoding='utf-8') as f:
+        f.write(key)
+    return key
+
+
+app = Flask(__name__)
+app.secret_key = _load_secret_key()
+# 登录态保持 30 天（关闭浏览器后 cookie 依然有效）
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+CORS(app, supports_credentials=True)
 
 @app.route("/")
 def index():
@@ -112,6 +138,7 @@ def register():
     conn.close()
     session['user_id'] = user_id
     session['username'] = username
+    session.permanent = True
     return jsonify({"status": "success", "username": username})
 
 # ---- 登录 ----
@@ -131,6 +158,7 @@ def login():
         return jsonify({"error": "用户名或密码错误"}), 401
     session['user_id'] = row[0]
     session['username'] = username
+    session.permanent = True
     return jsonify({"status": "success", "username": username})
 
 # ---- 登出 ----
@@ -182,7 +210,10 @@ def generate_text():
     try:
         result = ai_handler.get_korean_typing_content(difficulty, topic, length)
         if result is None:
-            result = {"sentences": [{"content": "안녕하세요! 커피 한 잔 하면서 한국어를 즐겁게 연습해 보세요.", "translation": "你好！喝杯咖啡愉快地练习韩语吧。", "intensity": 2.0}]}
+            short_fallback = "커피 한 잔 하면서 즐겁게 연습해요."
+            long_fallback = "아침에 커피 한 잔을 내려 마시면서 하루를 시작했습니다. 따뜻한 햇살이 좋았어요."
+            content = long_fallback if length == "long" else short_fallback
+            result = {"sentences": [{"content": content, "translation": "喝杯咖啡愉快地练习韩语吧！", "intensity": 2.0}]}
         return jsonify(result)
     except Exception as e:
         print(f"生成文本时出错: {e}")

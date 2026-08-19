@@ -31,33 +31,35 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     """
     根据用户选择生成素材。优化点：严格提示 AI 控制字数。
     """
-    # 特殊：如果题材是歌词或韩剧台词，优先从本地素材库筛选匹配难度和长度
-    if topic == "drama":
-        filtered = [item for item in REAL_DRAMA if item.get('difficulty') == difficulty and item.get('length') == length]
-        if filtered:
-            return {"sentences": [random.choice(filtered)]}
-        # 若无完全匹配，随机返回一条
-        return {"sentences": [random.choice(REAL_DRAMA)]}
-    if topic == "lyrics":
-        filtered = [item for item in REAL_LYRICS if item.get('difficulty') == difficulty and item.get('length') == length]
-        if filtered:
-            return {"sentences": [random.choice(filtered)]}
-        return {"sentences": [random.choice(REAL_LYRICS)]}
-    if topic == "topik":
-        filtered = [item for item in REAL_TOPIK if item.get('difficulty') == difficulty and item.get('length') == length]
-        if filtered:
-            return {"sentences": [random.choice(filtered)]}
-        if REAL_TOPIK:
-            return {"sentences": [random.choice(REAL_TOPIK)]}
-        # 若 topik.json 为空，继续走 AI 生成流程
-
-    # 映射字数要求
+    # 字数标准（与前端标签一致：短句 5-25 字 / 长句 25-50 字）
     if length == "short":
-        word_limit = "10到50个字符"
-        min_chars, max_chars = 10, 50
+        min_chars, max_chars = 5, 25
+    elif length == "long":
+        min_chars, max_chars = 25, 50
     else:
-        word_limit = "50到150个字符"
-        min_chars, max_chars = 50, 150
+        min_chars, max_chars = 5, 50
+
+    def match_local(items):
+        # 本地素材：难度、长度标注匹配，且实际字数在范围内才算匹配
+        return [item for item in items
+                if item.get('difficulty') == difficulty
+                and item.get('length') == length
+                and min_chars <= len(item.get('content', '')) <= max_chars]
+
+    # 如果题材是歌词/韩剧台词/TOPIK，优先从本地素材库筛选匹配的素材。
+    # 无匹配时不再随机返回不符条目，继续走 AI 生成流程。
+    if topic == "drama":
+        filtered = match_local(REAL_DRAMA)
+        if filtered:
+            return {"sentences": [random.choice(filtered)]}
+    elif topic == "lyrics":
+        filtered = match_local(REAL_LYRICS)
+        if filtered:
+            return {"sentences": [random.choice(filtered)]}
+    elif topic == "topik":
+        filtered = match_local(REAL_TOPIK)
+        if filtered:
+            return {"sentences": [random.choice(filtered)]}
 
     # 生成素材要求
     topic_requirements = {
@@ -141,14 +143,14 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
 
     # 终极兜底：根据题材返回不同的硬编码文本
     if topic == "topik":
-        fallback_long = "지난 주말에 가족과 함께 오랜만에 근교 산에 다녀왔습니다. 정상에 올라가서 바라본 풍경이 정말 아름다웠고, 가족들과 도시락을 먹으며 즐거운 시간을 보냈습니다. 평소에는 회사 일로 바빠서 가족과 시간을 내기 어려웠는데, 이번 기회에 가족의 소중함을 다시 한번 느꼈습니다."
-        fallback_short = "주말에 친구와 함께 근처 공원에서 산책을 하며 오랜만에 즐거운 대화를 나누었다."
-        fallback_trans = "上周末和家人久违地去近郊的山上游玩。登上山顶后看到的景色非常美，和家人一起吃着便当度过了愉快的时光。平时因为公司事务繁忙很难抽出时间陪家人，借这次机会再次感受到了家人的珍贵。" if length == "long" else "周末和朋友一起在附近公园散步，聊了很久没聊的开心话题。"
+        fallback_long = "지난 주말 가족과 함께 근교 산에 다녀왔습니다. 정상에서 본 풍경이 아름다웠습니다."
+        fallback_short = "주말에 친구와 공원에서 산책을 했습니다."
+        fallback_trans = "上周末和家人一起去近郊的山上游玩。在山顶看到的景色非常美丽。" if length == "long" else "周末和朋友在公园里散步了。"
         return {"sentences": [{"content": fallback_long if length == "long" else fallback_short, "translation": fallback_trans, "intensity": 3.0}]}
-    fallback_long = "오늘 아침에 일어나서 창문을 열었더니 따뜻한 햇살이 방 안으로 들어왔어요. 그래서 기분 좋게 커피 한 잔을 내려 마시면서 하루를 시작했답니다."
-    fallback_short = "안녕하세요! 오늘도 커피 한 잔 하면서 한국어 공부 열심히 합시다."
+    fallback_long = "아침에 창문을 열었더니 따뜻한 햇살이 들어왔어요. 커피를 마시며 하루를 시작했습니다."
+    fallback_short = "오늘도 커피 한 잔 하면서 즐겁게 연습해요!"
     fallback_content = fallback_long if length == "long" else fallback_short
-    return {"sentences": [{"content": fallback_content, "translation": "今天也一起喝杯咖啡学习韩语吧！", "intensity": 3.0}]}
+    return {"sentences": [{"content": fallback_content, "translation": "今天也喝杯咖啡愉快地练习韩语吧！", "intensity": 3.0}]}
 
 def chat_with_barista(user_message, context_text=None, chat_history=None):
     """
