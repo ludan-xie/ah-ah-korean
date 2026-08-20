@@ -1,0 +1,208 @@
+# 🚀 部署指南
+
+线上环境的更新流程与故障排查。本地开发看 [README.md](README.md)。
+
+## 线上环境
+
+| 项 | 值 |
+|---|---|
+| 云厂商 | 腾讯云（Ubuntu） |
+| 主机名 | `VM-0-3-ubuntu` |
+| 登录用户 | `ubuntu` |
+| 项目路径 | `/home/ubuntu/ah-ah-korean` |
+| 虚拟环境 | `/home/ubuntu/ah-ah-korean/venv` |
+| 进程管理 | systemd 服务 `ahah.service`（`Restart=always`，挂掉 5 秒后自动重启） |
+| WSGI 服务器 | gunicorn 26.0.0，2 个 sync worker，timeout 120s |
+| 监听方式 | unix socket `/home/ubuntu/ah-ah-korean/gunicorn.sock` —— **不是 TCP 端口** |
+| 反向代理 | nginx（服务以 `Group=www-data` 运行，让 nginx 能读该 socket） |
+| 日志 | `logs/gunicorn_access.log`、`logs/gunicorn_error.log` |
+
+配置存档：[deploy/gunicorn.conf.py](deploy/gunicorn.conf.py)、[deploy/ahah.service](deploy/ahah.service)
+
+> ⚠️ 这两份是**存档副本**。服务器上用的是它自己那两份（`~/ah-ah-korean/gunicorn.conf.py` 和 `/etc/systemd/system/ahah.service`，均未纳入 git）。在服务器上改了配置，记得同步回仓库，否则换机器时就丢了。
+
+---
+
+## 日常更新
+
+代码 push 到 `origin/main` 之后，登上服务器执行：
+
+```bash
+cd ~/ah-ah-korean && git pull origin main && sudo systemctl restart ahah
+```
+
+用 `&&` 串起来的好处是**前一条失败就自动停下**，不会出现「代码没拉下来却把服务重启了」这种假成功。
+
+### 必须重启，不能只 pull
+
+`src/ai_handler.py` 等模块在**进程启动时**被 import 进内存。只 `git pull` 不重启，跑的还是旧代码。
+
+### 验证
+
+```bash
+systemctl status ahah
+```
+
+看到 `active (running)` 且 `since` 是刚才的时间即可（按 `q` 退出）。
+
+想直接测后端（绕过 nginx，直接打 socket）：
+
+```bash
+curl -s --unix-socket ~/ah-ah-korean/gunicorn.sock -X POST http://localhost/api/chat -H 'Content-Type: application/json' -d '{"message":"介绍一下韩语助词"}' | head -c 300
+```
+
+返回一大段中韩对照的讲解 = 正常。返回空 `reply` 或报错 = 看下面的排查。
+
+---
+
+## ⛔ 一条铁律：绝不手动执行 gunicorn
+
+**只用 `sudo systemctl restart ahah`。**
+
+如果手动敲 `gunicorn -c gunicorn.conf.py wsgi:application`，会出现**两套 gunicorn 抢同一个 unix socket**：后启动的那套会把先启动的 socket 文件 unlink 掉再建自己的，于是 systemd 那套虽然 `active (running)`，却一个请求都收不到。
+
+症状是**「重启成功了但改动就是不生效」**，不知道内情几乎查不出来。2026-08-20 踩过一次。
+
+---
+
+## 故障排查
+
+### 先看日志
+
+```bash
+tail -30 ~/ah-ah-korean/logs/gunicorn_error.log
+```
+
+绝大部分启动失败和 500 错误都在这里面。
+
+### 502 Bad Gateway
+
+nginx 连不上 socket。依次检查：
+
+```bash
+systemctl status ahah                          # 服务是不是挂了
+ls -l ~/ah-ah-korean/gunicorn.sock             # socket 文件还在不在
+sudo ss -lxp | grep gunicorn.sock              # 谁在监听
+```
+
+### 怀疑跑了多套实例
+
+```bash
+sudo ss -lxp | grep gunicorn.sock
+```
+
+**正常只有一行。** 出现两行（inode 号不同）就是抢 socket 了：
+
+```
+u_str LISTEN 0 2048 .../gunicorn.sock 106316427 * 0 users:(("gunicorn",pid=3903705,...))
+u_str LISTEN 0 2048 .../gunicorn.sock 106316195 * 0 users:(("gunicorn",pid=3903610,...))
+```
+
+排查哪个是 systemd 管的：
+
+```bash
+systemctl show ahah -p MainPID
+```
+
+清理时**必须对多余的那套用 `kill -9`**：普通 `kill` 会让 gunicorn 退出时执行清理逻辑，把**正在服役的那个 socket 文件**一起 unlink 掉，网站立刻 502。
+
+推荐顺序（无论谁是多余的都安全）：
+
+```bash
+sudo systemctl restart ahah        # systemd 那套重建 socket 并接管
+kill -9 <多余的master和worker PID> # 剩下的成了孤儿，强杀回收内存
+```
+
+### `git pull` 报 `Your local changes would be overwritten`
+
+有人直接在服务器上改过代码。**别硬来**，先看清楚：
+
+```bash
+git status && git diff
+```
+
+确认那些改动不要了，再 `git checkout -- .` 丢弃后重新 pull。
+
+---
+
+## 依赖变更
+
+如果 `git pull` 的输出里出现了 `requirements.txt`，重启前必须先装：
+
+```bash
+cd ~/ah-ah-korean
+venv/bin/pip install -r requirements.txt
+sudo systemctl restart ahah
+```
+
+> 必须用 `venv/bin/pip`，不能直接敲 `pip` —— 那会装到系统 Python 里，而 gunicorn 用的是 venv 里的解释器，等于没装。
+
+---
+
+## ⚠️ 关于 `.env`
+
+`.env` 被 gitignore，**不会随 `git pull` 更新**，服务器上那份是独立维护的。里面至少要有：
+
+```
+DEEPSEEK_API_KEY=sk-...
+```
+
+**这个文件有双重身份**，改动时要格外小心：
+
+1. `ahah.service` 里的 `EnvironmentFile=` 让 **systemd** 解析它
+2. 代码里的 `load_dotenv()` 让 **python-dotenv** 解析它
+
+systemd 的解析规则比 python-dotenv 严格得多：**不支持 `export KEY=value` 写法，值里有空格必须加引号，也不支持变量展开**。写了 systemd 解析不了的行，会导致**整个服务起不来**（而不只是环境变量读不到）。
+
+改完 `.env` 记得重启并确认：
+
+```bash
+sudo systemctl restart ahah && systemctl status ahah
+```
+
+---
+
+## 数据库
+
+用户数据在 `~/ah-ah-korean/instance/data.db`。`instance/`、`*.db` 都在 `.gitignore` 里，**`git pull` 不会覆盖它**，可以放心更新。
+
+表结构变更由 `app.py` 里的 `init_db()` 在启动时自动迁移（`ALTER TABLE` 加列，已存在则跳过）。
+
+备份：
+
+```bash
+cp ~/ah-ah-korean/instance/data.db ~/data.db.bak
+```
+
+---
+
+## 从零重建（换机器 / 服务器挂了）
+
+```bash
+# 1. 拉代码
+cd ~ && git clone https://github.com/ludan-xie/ah-ah-korean.git && cd ah-ah-korean
+
+# 2. 建虚拟环境装依赖
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt
+
+# 3. 创建 .env（内容见上一节）
+echo "DEEPSEEK_API_KEY=sk-your-key" > .env
+
+# 4. 建日志目录
+mkdir -p logs
+
+# 5. 放置 gunicorn 配置
+cp deploy/gunicorn.conf.py gunicorn.conf.py
+#    ↑ 注意：配置里的路径都是 /home/ubuntu/ah-ah-korean/...，换了用户名或目录要改
+
+# 6. 安装 systemd 服务
+sudo cp deploy/ahah.service /etc/systemd/system/ahah.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now ahah
+systemctl status ahah
+
+# 7. 配 nginx 反向代理到 unix socket（配置未纳入 git，需重新编写）
+```
+
+> 第 7 步的 nginx 配置目前**没有存档**，重建时需要重新写。有空应该把它也加进 `deploy/`。
