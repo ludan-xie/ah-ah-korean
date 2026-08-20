@@ -200,13 +200,23 @@ def chat_with_barista(user_message, context_text=None, chat_history=None):
     messages.append({"role": "user", "content": user_content})
 
     try:
+        # 注意：这里不能用推理型模型（如 deepseek-v4-flash）配小 max_tokens。
+        # 推理模型会先消耗 token 走思维链，token 预算被吃光后 content 直接是空串
+        # （finish_reason=length），接口看起来 200 成功，实际一个字都没返回。
         response = client.chat.completions.create(
-            model="deepseek-v4-flash",
+            model="deepseek-chat",
             messages=messages,
-            max_tokens=600,
+            max_tokens=1500,
             temperature=0.8  # 稍微有创意但不离谱
         )
-        reply = response.choices[0].message.content
+        reply = (response.choices[0].message.content or "").strip()
+        # 空正文必须显式当成失败，否则空串会一路 200 传到前端触发兜底文案，
+        # 用户只看到「咖啡师不在」，日志里却没有任何异常，问题被静默吞掉。
+        if not reply:
+            finish = response.choices[0].finish_reason
+            print(f"⚠️ AI 对话返回空内容: finish_reason={finish}")
+            return {"reply": "咖啡师这杯冲坏了，换个说法再问一次？☕",
+                    "error": f"empty content (finish_reason={finish})"}
         return {"reply": reply}
     except Exception as e:
         print(f"AI 对话出错: {e}")
