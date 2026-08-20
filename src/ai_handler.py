@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import re
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -26,6 +27,34 @@ def load_local_materials(filename):
 REAL_LYRICS = load_local_materials('data/lyrics.json')
 REAL_DRAMA = load_local_materials('data/drama.json')
 REAL_TOPIK = load_local_materials('data/topik.json')
+
+# 5. 各题材的场景池 —— 每次请求随机抽样注入提示词
+#
+# 只靠提示词让模型「自己注意多样化」是不可靠的：daily 原本只有「内容要贴近日常生活、
+# 口语化」一句笼统要求，结果连续 6 次采样里 4 次以「오늘」开头、3 次在问吃饭，
+# 长句更是反复出现「天气好去公园散步」。同样的问题 topik 那边早就用「列出方向让模型
+# 随机挑」解决过了，这里更进一步 —— 直接在服务端抽好场景塞进去，
+# 从代码层面保证每次送给模型的输入都不同，而不是指望模型自觉。
+TOPIC_SCENES = {
+    "daily": [
+        "点餐或在食堂吃饭", "坐地铁公交通勤", "在便利店买东西", "和室友聊周末计划",
+        "洗衣服打扫房间", "养宠物的日常", "去健身房运动", "身体不舒服去看医生",
+        "手机没电到处找充电器", "网购和收快递", "给家人打电话", "找地方停车",
+        "下雨忘记带伞", "去理发店剪头发", "在银行办业务", "搬家整理东西",
+        "和朋友约看电影", "深夜加班回家", "早上赖床迟到", "挑生日礼物",
+    ],
+    "coffee": [
+        "在咖啡店点单和店员对话", "手冲咖啡的步骤", "拿铁和美式的区别",
+        "咖啡豆的产地和风味", "在咖啡店等朋友", "自己在家煮咖啡",
+        "在咖啡店打工的一天", "冰美式在韩国的流行", "咖啡因导致失眠",
+        "在咖啡店学习或办公", "咖啡店的装修氛围", "第一次喝手冲的感受",
+    ],
+    "news": [
+        "天气预报", "地铁或公交线路调整", "文化活动或展览预告", "体育赛事结果",
+        "新产品发布", "环保政策", "旅游景点介绍", "教育相关政策",
+        "科技新品评测", "健康生活建议", "城市交通改善", "农产品价格变化",
+    ],
+}
 
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """
@@ -87,6 +116,12 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     }
     extra = topic_requirements.get(topic, "")
 
+    # 随机抽 2 个场景注入，让每次请求的提示词都不同（详见 TOPIC_SCENES 的注释）
+    scenes = TOPIC_SCENES.get(topic)
+    if scenes:
+        picked = random.sample(scenes, min(2, len(scenes)))
+        extra += f" 本次内容必须围绕「{picked[0]}」或「{picked[-1]}」其中之一展开，不要写成其他场景。"
+
     system_prompt = (
         f"你是一名韩语教育专家。请生成一段适合打字练习的韩语素材。\n"
         f"要求：\n"
@@ -94,20 +129,29 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         f"2. 难度：{difficulty}\n"
         f"3. 韩文内容必须严格在{min_chars}到{max_chars}个字符之间，不能少于{min_chars}，不能多于{max_chars}。如果不满足，请重新生成，直到满足为止。\n"
         f"4. 素材要求：{extra}\n"
+        f"5. 必须严格遵守韩语分写规则（띄어쓰기）：助词紧贴前一个词不加空格，其余成分之间必须加空格。"
+        f"例如「오늘 뭐 먹었어요」正确，「오늘뭐먹었어요」错误。这是打字练习素材，分写错误会让学习者学到错误写法。\n"
+        f"6. translation 字段必须是简体中文，逐句准确对应韩文原意，绝不允许出现英文或其他语言。\n"
         f"必须返回 JSON 格式：{{ \"sentences\": [ {{ \"content\": \"韩文内容\", \"translation\": \"中文翻译\", \"intensity\": 3.0 }} ] }}\n"
         f"请严格检查输出长度，若不符合要求请重新生成，直到满足为止。"
     )
 
     max_retry = 5
     last_content = None
+    last_translation = None
     for attempt in range(max_retry):
         try:
-            # 初次用标准请求，重试时把字数问题反馈给 AI
+            # 初次用标准请求，重试时把不合格的原因反馈给 AI
             if attempt == 0 or last_content is None:
                 user_message = "生成练习素材"
             else:
                 actual = len(last_content)
-                if actual < min_chars:
+                if last_translation and re.search(r'[a-zA-Z]', last_translation):
+                    user_message = (
+                        f"上次的翻译「{last_translation}」出现了英文。"
+                        f"translation 字段必须是简体中文，请重新生成。"
+                    )
+                elif actual < min_chars:
                     user_message = (
                         f"上次你只生成了 {actual} 个字符，远少于要求的 {min_chars}-{max_chars} 个字符。"
                         f"请重新生成，内容必须是 {min_chars} 到 {max_chars} 个韩文字符。"
@@ -127,11 +171,17 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
-                response_format={'type': 'json_object'}
+                response_format={'type': 'json_object'},
+                temperature=1.3  # 提高多样性；不设的话同一题材反复输出几乎相同的句子
             )
             data = json.loads(response.choices[0].message.content)
             content = data['sentences'][0]['content']
+            translation = data['sentences'][0].get('translation', '')
             last_content = content
+            last_translation = translation
+            # 翻译含英文 = 不合格，重新生成（与字数校验同一套重试机制）
+            if re.search(r'[a-zA-Z]', translation):
+                continue
             if min_chars <= len(content) <= max_chars:
                 return data
         except Exception as e:

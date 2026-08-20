@@ -76,6 +76,8 @@
         .speak-btn { background:white; border:1px solid #d4cdc5; border-radius:50%; width:2rem; height:2rem; cursor:pointer; font-size:1rem; flex-shrink:0; transition:all 0.2s ease; }
         .speak-btn:hover:not(:disabled) { border-color:#7a9d8b; background:#f0f7f4; }
         .speak-btn:disabled { opacity:0.4; cursor:not-allowed; }
+        /* 准备中/朗读中：高亮 + 呼吸动画，让「还没出声」和「失败了」不再混淆 */
+        .speak-btn.speak-pending, .speak-btn.speak-active { border-color:#7a9d8b; background:#f0f7f4; animation:pulse 1s infinite; }
     </style>
 </head>
 
@@ -178,6 +180,7 @@
             <div class="control-buttons">
                 <button class="control-btn start-btn" id="start-btn" onclick="fetchContent()">开始特调 (Start)</button>
                 <button class="control-btn submit-btn" id="submit-btn" onclick="finish()" disabled>提交 (Submit)</button>
+                <span class="enter-hint">Enter ⏎ 提交</span>
             </div>
         </div>
     </main>
@@ -202,7 +205,7 @@
                 <button class="quick-btn" onclick="quickAsk('grammar')">📖 随机语法小课堂</button>
             </div>
             <div class="chat-input-row">
-                <input id="chat-input" type="text" placeholder="输入你的问题..." onkeydown="if(event.key=='Enter')sendChat()">
+                <input id="chat-input" type="text" placeholder="输入你的问题..." title="按 Enter 键发送" onkeydown="if(event.key=='Enter')sendChat()">
                 <button id="chat-send-btn" onclick="sendChat()">发送</button>
             </div>
         </div>
@@ -353,19 +356,116 @@
     }
 
     // ========== 朗读（浏览器原生 TTS：本地合成韩语语音，零 API 消耗） ==========
+    // 选音有两个维度，缺一不可：
+    //   1) 音质 —— getVoices() 的第一个韩语音色在 Windows 上通常是 Microsoft Heami，
+    //      老式拼接语音，听感机械；同列表里往往还有 SunHi 这类神经语音，自然得多。
+    //   2) 可用性 —— 名字带 Google / Online 的是网络语音（localService=false），
+    //      要实时向厂商服务器取音频。网络不通时 speak() 会静默失败：不出声、不报错。
+    // 所以本地音色绝对优先，网络音色只在完全没有本地韩语音色时才用。
+    const KO_VOICE_PREFER = [/natural/i, /neural/i, /sunhi/i, /yuna/i];
+    let noVoiceWarned = false;
+
+    function pickKoreanVoice(localOnly) {
+        let ko = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+        if (localOnly) ko = ko.filter(v => v.localService);
+        if (!ko.length) return null;
+        let local = ko.filter(v => v.localService);
+        let pool = local.length ? local : ko;  // 有本地音色就绝不碰网络音色
+        for (let re of KO_VOICE_PREFER) {
+            let hit = pool.find(v => re.test(v.name));
+            if (hit) return hit;
+        }
+        return pool[0];
+    }
+
+    // getVoices() 是异步填充的，首次调用常返回空数组。不预热的话第一次点朗读
+    // 往往连韩语音色都没选上，直接用系统默认嗓子念韩文，那次最难听。
+    if ('speechSynthesis' in window) {
+        speechSynthesis.getVoices();
+        speechSynthesis.addEventListener('voiceschanged', function() { speechSynthesis.getVoices(); });
+    }
+
+    // 语音引擎从「收到指令」到「真正出声」有几百毫秒到一两秒的延迟，
+    // 没有反馈的话用户分不清是在准备、还是已经失败了。三态：待命 / 准备中 / 朗读中。
+    function setSpeakState(state) {
+        let btn = document.getElementById('speak-btn');
+        if (!btn) return;
+        btn.classList.toggle('speak-pending', state === 'pending');
+        btn.classList.toggle('speak-active', state === 'speaking');
+        btn.innerText = state === 'pending' ? '⏳' : '🔊';
+        btn.title = state === 'pending' ? '正在准备语音…'
+                  : state === 'speaking' ? '朗读中（再点一次可重读）'
+                  : '朗读原文';
+    }
+
     function speakText(text) {
         if (!text) return;
         if (!('speechSynthesis' in window)) {
             showToast('当前浏览器不支持语音朗读', 'error');
             return;
         }
+        let voice = pickKoreanVoice(false);
+        if (!voice && !noVoiceWarned) {
+            // 没有韩语音色时浏览器会用默认（多半中/英）引擎硬念韩文，提示一次即可
+            noVoiceWarned = true;
+            showToast('设备未安装韩语语音包，发音可能不准', 'error');
+        }
+        setSpeakState('pending');
+        // 选中的是本地音色（或压根没音色）就没有失败重试的必要
+        speakWith(text, voice, !voice || voice.localService);
+    }
+
+    function speakWith(text, voice, isFinal) {
         speechSynthesis.cancel();  // 连点不叠加，取消上一次
         let u = new SpeechSynthesisUtterance(text);
         u.lang = 'ko-KR';
         u.rate = 0.85;  // 稍慢语速，便于跟读
-        let voices = speechSynthesis.getVoices();
-        let koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
-        if (koVoice) u.voice = koVoice;  // 优先选用设备上的韩语语音
+        if (voice) u.voice = voice;
+
+        let done = false, timer = null;
+        // 本地音色几乎立刻出声；网络音色要等厂商服务器返回，给宽一点
+        let waitMs = isFinal ? 3000 : 1500;
+
+        let giveUp = function(msg) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            setSpeakState('idle');
+            showToast(msg, 'error');
+        };
+        let retryLocal = function() {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            // 没有本地音色就传 null，退回浏览器默认引擎，至少能出声
+            speakWith(text, pickKoreanVoice(true), true);
+        };
+
+        u.onstart = function() {
+            clearTimeout(timer);
+            setSpeakState('speaking');
+        };
+        u.onend = function() {
+            done = true;
+            clearTimeout(timer);
+            setSpeakState('idle');
+        };
+        u.onerror = function(e) {
+            // 用户连点会 cancel 掉上一条，这不是错误，静默收场即可
+            if (e && (e.error === 'canceled' || e.error === 'interrupted')) {
+                done = true;
+                clearTimeout(timer);
+                return;
+            }
+            if (isFinal) giveUp('朗读失败，请重试');
+            else retryLocal();
+        };
+        // 网络音色可能静默失败（不出声也不报错），只能靠计时器兜底
+        timer = setTimeout(function() {
+            if (isFinal) giveUp('语音引擎无响应，请重试');
+            else retryLocal();
+        }, waitMs);
+
         speechSynthesis.speak(u);
     }
 
