@@ -537,8 +537,21 @@ nav a:hover {
     gap: 0.4rem;
 }
 
+/* 「Enter ⏎」常显提示（真实元素，无层级/伪元素渲染问题）：
+   打字区按钮行提示回车提交，聊天输入行预留同款样式。
+   触屏设备没有 Enter 键，在 @media (pointer: coarse) 里隐藏。 */
+.enter-hint {
+    align-self: center;
+    font-size: 0.7rem;
+    color: #b0a48f;
+    white-space: nowrap;
+}
+
 .chat-input-row input {
     flex: 1;
+    /* flex 子项默认 min-width:auto，而 input 的固有宽度是 20 个字符 —— 不显式压到 0
+       的话它在窄屏上压不下去，会把整个卡片顶出屏幕，造成页面可以横向滑动。 */
+    min-width: 0;
     padding: 0.5rem 0.7rem;
     border: 1px solid #d4cdc5;
     border-radius: 8px;
@@ -618,7 +631,8 @@ nav a:hover {
 
     /* 高度自适应小屏 */
     .sidebar-left { min-height: 0; }
-    .chat-container { height: 65vh; }
+    /* dvh 会跟着键盘弹出而收缩，vh 不会。旧浏览器不认 dvh 会忽略第二行，退回 vh。 */
+    .chat-container { height: 65vh; height: 65dvh; }
 
     /* 句子完整显示：所有展示句子的位置自动换行 */
     .target-text, .translation, .chat-bubble { word-break: break-word; overflow-wrap: anywhere; }
@@ -655,4 +669,11 @@ nav a:hover {
 /* 触屏设备：隐藏键盘切换提示（触屏没有 Alt 键） */
 @media (pointer: coarse) {
     #ime-hint { display: none; }
+
+    /* 触屏上 :hover 点完会「粘住」不消失，位移效果看着像错位。
+       其中 .topic-btn 的 translateX 还会把元素推出容器，贡献横向滚动。 */
+    .topic-btn:hover, .start-btn:hover, .submit-btn:hover { transform: none; }
+
+    /* 触屏没有 Enter 键，隐藏发送提示 */
+    .enter-hint { display: none; }
 }
