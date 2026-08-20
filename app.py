@@ -1,7 +1,15 @@
 import os
 import json
 import sqlite3
+import sys
 from datetime import timedelta
+
+# Windows 下 stdout 重定向（后台运行/日志文件）时默认 GBK，emoji 打印会崩溃，统一转 UTF-8
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 from flask import Flask, request, jsonify, send_from_directory, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
