@@ -564,14 +564,31 @@
     let chatHistory = [];  // 对话历史 [{role, content}]
     let chatLoading = false;
 
+    // 兜底/报错文案曾被当成 AI 正式回复存进历史，会作为上下文回传给模型干扰回答，
+    // 加载时统一剔除（也顺带清理掉旧版本残留的脏数据）
+    const ERROR_REPLIES = [
+        '抱歉，咖啡师暂时不在',
+        '抱歉，咖啡机好像出了点故障',
+        '抱歉，网络连接失败',
+        '咖啡师这杯冲坏了'
+    ];
+    function isErrorReply(msg) {
+        if (!msg || msg.role !== 'assistant') return false;
+        let text = msg.content || '';
+        return ERROR_REPLIES.some(function(t) { return text.indexOf(t) === 0; });
+    }
+
     // 恢复上次的对话记录（刷新/退出重进后保留上下文）
     function loadChatHistory() {
         try {
             let saved = JSON.parse(localStorage.getItem('chatHistory') || '[]');
-            if (Array.isArray(saved) && saved.length) {
-                chatHistory = saved.slice(-20);
-                chatHistory.forEach(function(msg) { addChatMessage(msg.role, msg.content); });
+            if (!Array.isArray(saved) || !saved.length) return;
+            let cleaned = saved.filter(function(msg) { return !isErrorReply(msg); });
+            if (cleaned.length !== saved.length) {
+                localStorage.setItem('chatHistory', JSON.stringify(cleaned));
             }
+            chatHistory = cleaned.slice(-20);
+            chatHistory.forEach(function(msg) { addChatMessage(msg.role, msg.content); });
         } catch (e) {}
     }
     loadChatHistory();
@@ -590,7 +607,8 @@
     function addChatMessage(role, text) {
         let container = document.getElementById('chat-messages');
         let div = document.createElement('div');
-        div.className = 'chat-bubble ' + (role === 'ai' ? 'ai-bubble' : 'user-bubble');
+        // 实时消息传 'ai'，从历史恢复时传的是存储用的 'assistant'，两者都算 AI 气泡
+        div.className = 'chat-bubble ' + (role === 'ai' || role === 'assistant' ? 'ai-bubble' : 'user-bubble');
         div.innerHTML = text.replace(/\n/g, '<br>');
         container.appendChild(div);
         container.scrollTop = container.scrollHeight;
@@ -620,10 +638,12 @@
 
         // 构建上下文
         let context = currentText || '';
+        // history 必须是快照：直接传 chatHistory 引用的话，下面那次 push 会在
+        // JSON.stringify 之前生效，导致本次提问同时出现在 history 和 message 里，被问两遍
         let payload = {
             message: message,
             context: context,
-            history: chatHistory
+            history: chatHistory.slice()
         };
 
         // 保存用户消息到历史
@@ -636,11 +656,15 @@
                 body: JSON.stringify(payload)
             });
             let data = await res.json();
-            let reply = data.reply || '抱歉，咖啡师暂时不在~';
+            let reply = data.reply || '抱歉，咖啡师暂时不在线，请稍后再试 ☕';
             addChatMessage('ai', reply);
-            chatHistory.push({role: 'assistant', content: reply});
-            // 限制历史长度（最近 10 轮）
-            if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+            // 只有真正的 AI 回复才进历史：兜底/报错文案入库会被持久化下来，
+            // 之后每次提问都会把它当成上下文发给模型
+            if (data.reply && !data.error) {
+                chatHistory.push({role: 'assistant', content: reply});
+                // 限制历史长度（最近 10 轮）
+                if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+            }
             // 持久化对话记录，刷新页面后仍可继续上下文
             localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
         } catch (e) {
