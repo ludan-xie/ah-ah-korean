@@ -22,3 +22,5 @@ Thumbs.db
 
 # DOCX 文件
 *.docx
+
+.claude/

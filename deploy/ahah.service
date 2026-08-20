@@ -1,0 +1,19 @@
+# 存档副本 —— 服务器上实际使用的是 /etc/systemd/system/ahah.service
+# 修改后需要 sudo systemctl daemon-reload && sudo systemctl restart ahah
+# 部署说明见 DEPLOY.md
+
+[Unit]
+Description=Ah-Ah Korean Typing Practice
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/home/ubuntu/ah-ah-korean
+EnvironmentFile=/home/ubuntu/ah-ah-korean/.env
+ExecStart=/home/ubuntu/ah-ah-korean/venv/bin/gunicorn -c /home/ubuntu/ah-ah-korean/gunicorn.conf.py wsgi:application
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

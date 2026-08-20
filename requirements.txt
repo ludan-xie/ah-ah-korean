@@ -2,3 +2,7 @@ flask
 flask-cors
 openai
 python-dotenv
+
+# 生产部署用（本地开发跑 python app.py 不需要）。
+# 锁版本：线上 systemd 服务依赖它，误升级到不兼容版本会导致网站起不来。详见 DEPLOY.md
+gunicorn==26.0.0

@@ -19,36 +19,72 @@ python app.py
 ## 架构
 
 ```
-app.py              — Flask 主程序：路由 + SQLite 初始化
-ai_handler.py       — DeepSeek API 封装：素材生成 + 打字纠错
-ah-ah.html          — 前端 SPA（单文件，含内联 JS）
-style.css           — 前端样式
-lyrics.json         — K-Pop 歌词本地素材库（按 difficulty/length 分类）
-drama.json          — 韩剧台词本地素材库（同上）
-data.db             — SQLite 数据库，存打字成绩记录
-bg-coffee.jpg       — 背景图（~1.4MB）
+app.py                       — Flask 主程序：路由 + SQLite 初始化 + 用户会话
+wsgi.py                      — WSGI 入口（线上 gunicorn 用）
+src/ai_handler.py            — DeepSeek API 封装：素材生成 + 咖啡师对话 + 打字纠错
+templates/ah-ah.html         — 前端 SPA（单文件，含内联 JS，约 1250 行）
+static/css/style.css         — 前端样式
+static/images/bg-coffee.jpg  — 背景图（~1.4MB）
+data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
+data/drama.json              — 韩剧台词本地素材库（同上）
+data/topik.json              — TOPIK 风格素材库（同上）
+instance/data.db             — SQLite 数据库（gitignore，启动时自动创建）
+instance/secret_key          — Flask session 密钥（gitignore，首次运行自动生成）
+deploy/                      — 线上配置存档，见 DEPLOY.md
+tests/test_app.py            — 测试
 ```
+
+`instance/` 和 `*.db` 都在 gitignore 里，重置数据库删掉 `instance/data.db` 重启即可自动重建。
 
 ### 路由
 
+标 🔒 的需要登录（`@login_required`，未登录返回 401）。
+
 | 路由 | 方法 | 功能 |
 |------|------|------|
-| `/` | GET | 返回前端页面 |
-| `/<path>` | GET | 静态文件服务 |
-| `/api/save` | POST | 保存打字成绩（wpm, accuracy, time_spent） |
-| `/api/generate` | POST | 生成韩语打字素材（优先本地库，缺失时调用 AI） |
+| `/` | GET | 返回前端页面（`templates/ah-ah.html`） |
+| `/<path>` | GET | 静态文件服务（从 `static/`） |
+| `/api/register` | POST | 注册，成功后自动登录 |
+| `/api/login` | POST | 登录，session 保持 30 天 |
+| `/api/logout` | POST | 登出 |
+| `/api/me` | GET | 查询当前登录状态 |
+| `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
+| `/api/chat` | POST | AI 咖啡师对话（带练习句上下文 + 历史消息） |
 | `/api/analyze` | POST | AI 对比原文和用户输入，返回纠错分析 |
-| `/api/history` | GET | 返回历史打字记录 |
+| `/api/save` | POST | 🔒 保存打字成绩 |
+| `/api/history` | GET | 🔒 返回本人历史打字记录 |
+| `/api/history/<id>` | DELETE | 🔒 删除本人某条记录 |
+| `/api/progress` | GET | 🔒 读取最佳成绩与练习天数 |
+| `/api/progress` | POST | 🔒 写入进度（upsert） |
 
-### AI 模块 (`ai_handler.py`)
+### AI 模块 (`src/ai_handler.py`)
 
-使用 OpenAI 兼容客户端连接 DeepSeek API（`https://api.deepseek.com`）。两个入口函数：
+使用 OpenAI 兼容客户端连接 DeepSeek API（`https://api.deepseek.com`）。三个入口函数：
 
-- `get_korean_typing_content(difficulty, topic, length)` — 当 topic 为 `lyrics` 或 `drama` 时走本地 JSON 素材库；其他题材（daily, coffee, news）调用 DeepSeek 生成，带字数校验和最多 5 次重试。
+- `get_korean_typing_content(difficulty, topic, length)` — topic 为 `lyrics` / `drama` / `topik` 时优先查本地 JSON 素材库（难度、长度标注、实际字数三者都匹配才算命中）；无命中或其他题材（daily, coffee, news）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本。用 `deepseek-v4-flash`，不设 `max_tokens`。
+- `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解韩语语法词汇。可带当前练习句作上下文、最近 10 轮历史。用 `deepseek-chat`。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。
+
+素材长度标准与前端标签一致：短句 5-25 字，长句 25-50 字。
+
+## 部署
+
+线上跑在腾讯云 Ubuntu 上：systemd 服务 `ahah.service` + gunicorn + unix socket + nginx。
+更新流程、故障排查、从零重建的完整步骤见 **[DEPLOY.md](DEPLOY.md)**。
+
+更新线上代码就一条命令：
+
+```bash
+cd ~/ah-ah-korean && git pull origin main && sudo systemctl restart ahah
+```
+
+两个必须知道的约束：
+
+- `src/ai_handler.py` 等模块在进程启动时被 import，**改了必须重启服务才生效**，只 pull 没用。
+- **绝不要在服务器上手动执行 `gunicorn` 命令**。会和 systemd 管理的实例抢同一个 unix socket，后启动的把先启动的顶掉，导致「服务 active、重启也成功、但改动就是不生效」。
 
 ## 已知问题
 
-- **`app.py` 第 6 行和第 25 行重复创建了 `app = Flask(__name__)`**。第 10-16 行定义的 `index` 和 `static_files` 路由注册在第一个 app 实例上，该实例随后被覆盖丢弃。目前这些路由实际上不生效——页面能正常访问是因为后续没有覆盖到的地方可能仍被正确注册，但如果发现静态文件或首页无法访问，这是首要排查点。修复方式：删掉第二个 `app = Flask(__name__)` 并将路由定义移到 `CORS(app)` 之前。
-- `requirements.txt` 列出了 `gunicorn`，但 `app.py` 没有 gunicorn 配置且仍使用 Flask 内置 dev server。生产部署前需要配置。
-- `data.db` 被提交进了 git，包含历史测试数据。重置数据库只需删除 `data.db` 后重启服务器即可自动重建。
+- 调用 DeepSeek 时**不要给推理型模型（`deepseek-v4-flash`）设小的 `max_tokens`**：思维链会吃光预算，`content` 返回空串且 `finish_reason=length`，接口是 200 成功但正文为空，错误会被静默吞掉。对话已改用 `deepseek-chat`。新增 AI 调用时应显式检查 content 是否为空并当作失败处理。
+- `deploy/gunicorn.conf.py` 和 `deploy/ahah.service` 是服务器配置的**存档副本**，服务器上用的是它自己那两份（未纳入 git）。在服务器上改了配置记得同步回仓库。
+- nginx 配置尚未纳入 git，换机器时需要重新编写。
