@@ -60,8 +60,16 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     """
     根据用户选择生成素材。优化点：严格提示 AI 控制字数。
     """
-    # 字数标准（与前端标签一致：短句 5-25 字 / 长句 25-50 字）
-    if length == "short":
+    # 字数标准：TOPIK 按真题文档分界（短≤45 / 长>45），其余题材与前端标签一致（短 5-25 / 长 25-50）。
+    # 该标准仅用于 AI 生成的字数控制；本地素材匹配信任文档标注（长短按语义分组，字数仅参考）。
+    if topic == "topik":
+        if length == "short":
+            min_chars, max_chars = 5, 45
+        elif length == "long":
+            min_chars, max_chars = 46, 200
+        else:
+            min_chars, max_chars = 5, 200
+    elif length == "short":
         min_chars, max_chars = 5, 25
     elif length == "long":
         min_chars, max_chars = 25, 50
@@ -69,11 +77,10 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         min_chars, max_chars = 5, 50
 
     def match_local(items):
-        # 本地素材：难度、长度标注匹配，且实际字数在范围内才算匹配
+        # 本地素材：信任文档标注（难度 + 长短），不做字数硬校验
         return [item for item in items
                 if item.get('difficulty') == difficulty
-                and item.get('length') == length
-                and min_chars <= len(item.get('content', '')) <= max_chars]
+                and item.get('length') == length]
 
     # 如果题材是歌词/韩剧台词/TOPIK，优先从本地素材库筛选匹配的素材。
     # 无匹配时不再随机返回不符条目，继续走 AI 生成流程。
