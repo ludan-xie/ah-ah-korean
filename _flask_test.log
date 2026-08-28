@@ -8,3 +8,7 @@ Press CTRL+C to quit
  * Restarting with stat
  * Debugger is active!
  * Debugger PIN: 547-090-369
+ * Detected change in 'D:\\大创\\ah-ah-korean\\scripts\\import_docs.py', reloading
+✅ 数据库初始化完成
+🚀 Flask 服务器正在启动... http://127.0.0.1:5000
+ * Restarting with stat

@@ -116,11 +116,10 @@ def parse_lyrics(path):
         else:
             source_val = source_full
             report(f'[歌词] 出处缺中文翻译（待校对）: {source_full}')
-        translation_out = f'{translation}【出处：{source_cn or source_full}】'
-
+        # 出处只存 source 字段，前端 meta-line 显示，不拼进翻译文本
         items.append({
             'content': content,
-            'translation': translation_out,
+            'translation': translation,
             'difficulty': {'浅烘': 'easy', '中烘': 'medium', '深烘': 'hard'}[cur[0]],
             'length': 'short' if cur[1] == '短' else 'long',
             'source': source_val,
@@ -165,11 +164,10 @@ def parse_drama(path):
             content = clean(re.sub(r'[‑\-—]' + char_ko + r'$', '', content))
             translation = re.sub(r'[—\-－]+任率$', '', translation) if char_ko == '임솔' else translation
             source = f'{source} · {char_ko}(任率)' if char_ko == '임솔' else f'{source} · {char_ko}'
-        translation_out = f'{translation}【出处：{source}】'
-
+        # 出处只存 source 字段，前端 meta-line 显示，不拼进翻译文本
         items.append({
             'content': content,
-            'translation': translation_out,
+            'translation': translation,
             'difficulty': {'浅烘': 'easy', '中烘': 'medium', '深烘': 'hard'}[cur[0]],
             'length': 'short' if cur[1] == '短' else 'long',
             'source': source,
@@ -210,10 +208,10 @@ def parse_topik(path):
         else:
             origin_cn = origin
             report(f'[TOPIK] 出处格式未识别（待校对）: {origin}')
-        translation_out = f'{translation}【出处：{origin_cn}】'
+        # 出处只存 source 字段（第X届真题第X题），前端 meta-line 显示，不拼进翻译文本
         items.append({
             'content': content,
-            'translation': translation_out,
+            'translation': translation,
             'difficulty': {'浅烘': 'easy', '中烘': 'medium', '深烘': 'hard'}[cur[0]],
             'length': 'short' if cur[1] == '短' else 'long',
             'source': origin,
