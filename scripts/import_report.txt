@@ -1,0 +1,20 @@
+[歌词] 跳过无法识别的段落: 歌词打字练习素材库
+[台词] 跳过无法识别的段落: 韩剧台词打字练
+[TOPIK] 分段不足: TOPIKⅡ阅读真题200句
+[TOPIK] 分段不足: 分组规则
+[TOPIK] 分段不足: 浅烘(易)：句子结构简单、词汇基础；短≤45字符，长＞45字符
+[TOPIK] 分段不足: 中烘(中)：复合句、TOPIK2高频生词、普通议论文；短≤45字符，长＞45字符
+[TOPIK] 分段不足: 深烘(难)：抽象议论文、社会/制度/专业概念、长复合从句；短≤45字符，长＞45字符
+[TOPIK] 缺少分组标题: 格式：【新连续序号｜真题出处｜韩语原句｜中文翻译】
+--- 解析结果 ---
+歌词: 180 条 | 台词: 192 条 | TOPIK: 200 条
+[歌词] 文档 180 条 + 旧库独有 17 条 -> 共 197 条（旧库 197 条中被文档覆盖 180 条）
+  分组: easy/long=30 | easy/short=35 | hard/long=30 | hard/short=34 | medium/long=30 | medium/short=38
+  长度: min=5 max=77 平均=27
+[台词] 文档 192 条 + 旧库独有 16 条 -> 共 208 条（旧库 208 条中被文档覆盖 192 条）
+  分组: easy/long=32 | easy/short=36 | hard/long=34 | hard/short=35 | medium/long=33 | medium/short=38
+  长度: min=3 max=168 平均=42
+[TOPIK] 文档 200 条 + 旧库独有 14 条 -> 共 214 条（旧库 214 条中被文档覆盖 200 条）
+  分组: easy/long=9 | easy/short=21 | hard/long=20 | hard/short=16 | medium/long=126 | medium/short=22
+  长度: min=16 max=174 平均=35
+--- 完成，报告输出至 scripts/import_report.txt ---
