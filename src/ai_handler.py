@@ -28,6 +28,18 @@ REAL_LYRICS = load_local_materials('data/lyrics.json')
 REAL_DRAMA = load_local_materials('data/drama.json')
 REAL_TOPIK = load_local_materials('data/topik.json')
 
+
+def _load_local_materials_safe(filename):
+    """容错加载：文件不存在或解析失败返回空列表（新闻库由定时脚本生成，可能尚未生成）。"""
+    try:
+        return load_local_materials(filename)
+    except (FileNotFoundError, json.JSONDecodeError):
+        print(f"⚠️ 警告: 本地素材 {filename} 缺失或损坏，按空库处理")
+        return []
+
+
+REAL_NEWS = _load_local_materials_safe('data/news.json')
+
 # 5. 各题材的场景池 —— 每次请求随机抽样注入提示词
 #
 # 只靠提示词让模型「自己注意多样化」是不可靠的：daily 原本只有「内容要贴近日常生活、
@@ -94,6 +106,11 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
             return {"sentences": [random.choice(filtered)]}
     elif topic == "topik":
         filtered = match_local(REAL_TOPIK)
+        if filtered:
+            return {"sentences": [random.choice(filtered)]}
+    elif topic == "news":
+        # 新闻库由 fetch_news.py 定时生成（难度统一 medium，浅/深走 AI 生成兜底）
+        filtered = match_local(REAL_NEWS)
         if filtered:
             return {"sentences": [random.choice(filtered)]}
 

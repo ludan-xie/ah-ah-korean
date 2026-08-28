@@ -531,6 +531,35 @@
         updateProgress(val, false);
     });
 
+    // 手机端：点输入框时浏览器自动上弹（原文被顶出屏幕）。
+    // 聚焦期间用 visualViewport 计算，让输入框顶部露在键盘上方，原文自然完整可见。
+    let focusAdjusting = false;
+    function adjustScrollForKeyboard() {
+        if (!focusAdjusting) return;
+        if (window.visualViewport) {
+            let vv = window.visualViewport;
+            let inputEl = document.getElementById('input');
+            let rect = inputEl.getBoundingClientRect();
+            // 输入框顶部对齐可视视口底部上方 90px（键盘上方）
+            let targetY = window.scrollY + rect.top - (vv.height - 90);
+            if (targetY > 0) window.scrollTo(0, targetY);
+        } else if (window.__lastScrollY !== undefined) {
+            // 老浏览器无 visualViewport：恢复聚焦前位置
+            window.scrollTo(0, window.__lastScrollY);
+        }
+    }
+    let inputEl2 = document.getElementById('input');
+    inputEl2.addEventListener('focus', function() {
+        focusAdjusting = true;
+        window.__lastScrollY = window.scrollY;
+    });
+    inputEl2.addEventListener('blur', function() {
+        focusAdjusting = false;
+    });
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', adjustScrollForKeyboard);
+    }
+
     // 回车提交：阻止换行 + 双回车确认（4 秒内）
     let enterPendingTimer = null;
     document.getElementById('input').addEventListener('keydown', function(e) {
