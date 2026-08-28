@@ -211,7 +211,7 @@ nav a:hover {
 
 /* ---- Text Display ---- */
 .target-text {
-    margin-top: 1.2rem;
+    margin-top: 0.8rem;
     margin-bottom: 0.4rem;
     font-size: 1.1rem;
     line-height: 1.6;
@@ -219,13 +219,13 @@ nav a:hover {
 }
 
 .translation {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.4rem;  /* 与 .target-text / .meta-line 一致，间隔均匀 */
     color: var(--text-light);
     font-size: 0.95rem;
 }
 
 .meta-line {
-    margin-bottom: 1.2rem;
+    margin-bottom: 1.8rem;  /* 与 .target-text 下边距一致，三处间隔均匀 */
     color: #999;
     font-size: 0.78rem;
     word-break: break-word;

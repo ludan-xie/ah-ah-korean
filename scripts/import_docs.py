@@ -198,7 +198,7 @@ def parse_topik(path):
         origin = clean(parts[1])
         content = clean(parts[2])
         translation = clean(parts[3])
-        # 出处：35회 1번 -> 第35届真题第1题；35회 39보기 -> 第35届真题第39题选项
+        # 出处：35회 1번 -> 第35届真题第1题；35회 39보기 -> 第35届真题第39题选项（存中文，前端直接显示）
         m_round = re.match(r'^(\d+)회\s*(\d+)번?$', origin)
         m_bogi = re.match(r'^(\d+)회\s*(\d+)보기$', origin)
         if m_round:
@@ -208,13 +208,13 @@ def parse_topik(path):
         else:
             origin_cn = origin
             report(f'[TOPIK] 出处格式未识别（待校对）: {origin}')
-        # 出处只存 source 字段（第X届真题第X题），前端 meta-line 显示，不拼进翻译文本
+        # 出处只存 source 字段（中文），前端 meta-line 显示，不拼进翻译文本
         items.append({
             'content': content,
             'translation': translation,
             'difficulty': {'浅烘': 'easy', '中烘': 'medium', '深烘': 'hard'}[cur[0]],
             'length': 'short' if cur[1] == '短' else 'long',
-            'source': origin,
+            'source': origin_cn,
         })
     return items
 
