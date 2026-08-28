@@ -167,7 +167,8 @@
                 <button class="speak-btn" id="speak-btn" onclick="speakCurrentText()" title="朗读原文" disabled>🔊</button>
             </div>
             <div class="translation" id="trans"></div>
-            
+            <div class="meta-line" id="meta-line" style="display:none;"></div>
+
 
             <div class="stats" id="stats-box" style="display:none">
                 <span id="speed-display" style="display:none">速度: <span class="stat-value" id="cpm">0</span> CPM（字符/分钟）</span>
@@ -318,6 +319,7 @@
         target.classList.add('loading-text');
         target.innerText = '☕ 正在研磨素材…（AI 生成约需 5-10 秒）';
         document.getElementById('trans').innerText = '';
+        document.getElementById('meta-line').style.display = 'none';
 
         try {
             // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
@@ -334,6 +336,17 @@
             target.classList.remove('loading-text');
             target.innerText = item.content;
             document.getElementById('trans').innerText = item.translation;
+            // 出处 + 日期（新闻/歌词/台词/TOPIK 均有 source；旧条目无则隐藏）
+            let metaLine = document.getElementById('meta-line');
+            let metaSrc = item.source || '';
+            let metaDate = item.date || '';
+            if (metaSrc) {
+                let metaIcon = TOPIC_ICONS[topic] || '📰';
+                metaLine.innerText = metaIcon + ' ' + metaSrc + (metaDate ? ' · ' + metaDate : '');
+                metaLine.style.display = '';
+            } else {
+                metaLine.style.display = 'none';
+            }
 
             // 激活输入框
             document.getElementById('input').disabled = false;
