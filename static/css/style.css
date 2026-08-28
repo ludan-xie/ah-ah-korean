@@ -224,6 +224,13 @@ nav a:hover {
     font-size: 0.95rem;
 }
 
+.meta-line {
+    margin-bottom: 0.6rem;
+    color: #999;
+    font-size: 0.78rem;
+    word-break: break-word;
+}
+
 .text-display {
     background: #f8f9fa;
     padding: 1.5rem;

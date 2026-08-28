@@ -13,8 +13,10 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEWS_PATH = os.path.join(BASE, 'data', 'news.json')
@@ -84,6 +86,68 @@ def fetch_feed(url):
     return items
 
 
+def format_date(pubdate):
+    """RSS pubDate（Fri, 28 Aug 2026 13:00:00 +0900）-> YYYY-MM-DD；失败返回空。"""
+    try:
+        return parsedate_to_datetime(pubdate).strftime('%Y-%m-%d')
+    except Exception:
+        return ''
+
+
+def translate_missing(merged):
+    """对 translation 为空的条目批量翻译（幂等：已翻译的跳过；失败留空下次自动补翻）。
+
+    用 deepseek-chat（非推理模型）+ json_object，不设小 max_tokens。
+    """
+    missing = [it for it in merged if not it.get('translation') and it.get('content')]
+    if not missing:
+        return 0
+    try:
+        sys.path.insert(0, BASE)
+        from src import ai_handler
+    except Exception as e:
+        print(f'[翻译] 无法加载 AI 模块: {e}')
+        return 0
+    client = ai_handler.client
+    if client is None:
+        print('[翻译] 无 DEEPSEEK_API_KEY，跳过翻译')
+        return 0
+
+    total = 0
+    for i in range(0, len(missing), 20):
+        batch = missing[i:i + 20]
+        titles = [it['content'] for it in batch]
+        prompt = (
+            '你是韩语新闻标题的翻译。将下列韩语新闻标题逐条翻译成通顺简洁的中文。'
+            '返回 JSON 对象：{"translations": ["翻译1", "翻译2", ...]}，顺序与输入一一对应。\n'
+            + json.dumps(titles, ensure_ascii=False)
+        )
+        for attempt in range(2):
+            try:
+                resp = client.chat.completions.create(
+                    model="deepseek-chat",
+                    messages=[{"role": "user", "content": prompt}],
+                    response_format={'type': 'json_object'},
+                    temperature=0.3,
+                )
+                content = (resp.choices[0].message.content or '').strip()
+                if not content:
+                    raise ValueError('空响应')
+                translations = json.loads(content).get('translations', [])
+                if len(translations) != len(batch):
+                    raise ValueError(f'数量不符 {len(translations)} vs {len(batch)}')
+                for it, tr in zip(batch, translations):
+                    if tr and isinstance(tr, str):
+                        it['translation'] = tr.strip()
+                        total += 1
+                break
+            except Exception as e:
+                if attempt == 1:
+                    print(f'[翻译] 批次 {i // 20 + 1} 失败: {e}')
+        time.sleep(0.5)  # 限速，避免触发频率限制
+    return total
+
+
 def main():
     fetched = []  # (content, link, date, category)
     for cat, url in RSS_FEEDS:
@@ -108,7 +172,7 @@ def main():
     # 组装新条目（按 content 再去重，跨分类重复的标题只保留一条）
     new_items = []
     seen_contents = set()
-    for content, link, date, cat in fetched:
+    for content, link, date_raw, cat in fetched:
         if content in seen_contents:
             continue
         seen_contents.add(content)
@@ -120,7 +184,7 @@ def main():
             'length': length,
             'source': f'韩联社·{cat}',
             'link': link,
-            'date': date,
+            'date': format_date(date_raw),
         })
 
     merged = new_items + [it for it in old_kept if it.get('content') not in seen_contents]
@@ -128,14 +192,18 @@ def main():
     if len(merged) > MAX_ITEMS:
         merged = merged[:MAX_ITEMS]
 
+    # 批量翻译缺失的条目（幂等：已翻译的不再翻；失败留空下次自动补）
+    translated = translate_missing(merged)
+
     os.makedirs(os.path.dirname(NEWS_PATH), exist_ok=True)
     with open(NEWS_PATH, 'w', encoding='utf-8') as f:
         json.dump(merged, f, ensure_ascii=False, indent=2)
 
     short_n = sum(1 for it in merged if it['length'] == 'short')
     long_n = sum(1 for it in merged if it['length'] == 'long')
+    has_tr = sum(1 for it in merged if it.get('translation'))
     print(f'--- 完成: 新抓 {len(fetched)} 条, 保留旧 {len(old_kept)} 条, 共 {len(merged)} 条 '
-          f'(短 {short_n} / 长 {long_n}), 已写入 {NEWS_PATH}')
+          f'(短 {short_n} / 长 {long_n}), 新翻译 {translated} 条, 已翻译 {has_tr}/{len(merged)} 条')
 
 
 if __name__ == '__main__':
