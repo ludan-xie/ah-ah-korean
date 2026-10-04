@@ -290,6 +290,41 @@
     let totalTyped = 0;
     let totalErrors = 0;
 
+    // ===== 素材字符归一化：镜像 src/text_normalize.py 的 MAP（改那边记得同步这里） =====
+    // 把键盘打不出的字符（· … ∼ 汉字缩写、全角标点等）转成等价可输入形式。
+    // 目标文本和用户输入都过同一个函数 → "页面显示的" 与 "能打出来的" 永远一致。
+    const TYPING_MAP = (function () {
+        const m = {
+            '…': '...',
+            '·': ', ', '・': ', ', '•': ', ', '․': ', ', '‧': ', ',
+            '∼': '~', '〜': '~', '～': '~',
+            '‘': "'", '’': "'", '‚': "'", '‛': "'",
+            '“': '"', '”': '"', '„': '"', '‟': '"',
+            '　': ' ',
+            '、': ',', '。': '.',
+            '–': '-', '—': '-', '―': '-', '‒': '-', '‑': '-',
+            '【': '[', '】': ']',
+            // 新闻标题常见汉字缩写 → 韩文读音
+            '與': '여', '野': '야', '靑': '청', '韓': '한', '朴': '박',
+            '李': '이', '李': '이', '尹': '윤', '鄭': '정', '美': '미',
+            '金': '김', '中': '중', '前': '전'
+        };
+        // 全角（U+FF01-U+FF5E）→ 半角
+        for (let c = 0xFF01; c <= 0xFF5E; c++) {
+            m[String.fromCharCode(c)] = String.fromCharCode(c - 0xFEE0);
+        }
+        return m;
+    })();
+
+    function normalizeTyping(s) {
+        if (!s) return '';
+        let out = '';
+        for (let ch of s) out += (TYPING_MAP[ch] !== undefined ? TYPING_MAP[ch] : ch);
+        // 兜底：白名单（ASCII + 韩文音节/字母）之外的未知字符直接剔除，
+        // 保证任何漏网脏字符都不会把用户卡在某个打不出的字符上
+        return out.replace(/[^\x20-\x7E가-힣ㄱ-ㅣᄀ-ᇿ]/g, '');
+    }
+
     // 对接 V3.1 逻辑：获取内容
     async function fetchContent() {
         const topic = document.getElementById('topic-select').value;
@@ -332,9 +367,10 @@
 
             // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
             const item = data.sentences[0];
-            currentText = item.content;
+            // 归一化一次：currentText 是唯一数据源（显示/比对/朗读/保存/AI 分析共用）
+            currentText = normalizeTyping(item.content);
             target.classList.remove('loading-text');
-            target.innerText = item.content;
+            target.innerText = currentText;
             document.getElementById('trans').innerText = item.translation;
             // 出处 + 日期（新闻/歌词/台词/TOPIK 均有 source；旧条目无则隐藏）
             let metaLine = document.getElementById('meta-line');
@@ -515,7 +551,8 @@
             document.getElementById('speed-display').style.display = 'none';
             document.getElementById('acc-display').style.display = 'none';
         }
-        const val = e.target.value;
+        // 输入也归一化后再比对（手机智能标点打出的弯引号等按等价字符处理）
+        const val = normalizeTyping(e.target.value);
         // 允许提交
         document.getElementById('submit-btn').disabled = false;
         // 高亮对错并统计错误（不累计，finish时再统计）
@@ -1171,8 +1208,8 @@
         started = false;
         document.getElementById('input').disabled = true;
         document.getElementById('submit-btn').disabled = true;
-        // 统计最终准确率和速度
-        let val = document.getElementById('input').value;
+        // 统计最终准确率和速度；与输入时同口径归一化，保证准确率/AI 分析一致
+        let val = normalizeTyping(document.getElementById('input').value);
         updateProgress(val, true);
         // 深烘杯：记录今日练习（任意正确率都计入）
         markPracticeDay();
@@ -1352,7 +1389,8 @@
             let diffName = DIFF_NAMES[r.difficulty] || r.difficulty || '-';
             let lenName = LEN_NAMES[r.length] || r.length || '-';
             let hasContent = r.content ? ' clickable-row' : '';
-            let rowClick = r.content ? ` onclick="showContentModal(event, '${escapeHtml(r.content)}', '${topicIcon} ${topicName} · ${diffName} · ${lenName} · ${r.created_at || ''}')"` : '';
+            let rowMeta = `${topicIcon} ${topicName} · ${diffName} · ${lenName} · ${r.created_at || ''}`;
+            let rowClick = r.content ? ` onclick="showContentModal(event, '${escapeAttrJs(r.content)}', '${escapeAttrJs(rowMeta)}')"` : '';
             tableHtml += `<tr class="${hasContent}"${rowClick}>
                 <td>${r.wpm} CPM</td>
                 <td>${r.accuracy}%</td>
@@ -1392,10 +1430,18 @@
         }
     }
 
-    function escapeHtml(text) {
-        let div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+    // 历史行内联 onclick 的参数转义。必须先用反斜杠做 JS 单引号字符串转义（\ ' 换行），
+    // 再做 HTML 属性转义（& " < >）：光换 HTML 实体挡不住截断——实体在 JS 解析之前
+    // 就已经还原成 ' 了。含引号的句子以前会把这行的 onclick 直接打断（点击无反应）。
+    function escapeAttrJs(text) {
+        return String(text == null ? '' : text)
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/[\r\n]+/g, ' ')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
     }
 
     function showContentModal(event, content, meta) {

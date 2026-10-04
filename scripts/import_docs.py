@@ -9,12 +9,19 @@
 import json
 import os
 import re
+import sys
 
 from docx import Document
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE, 'data')
 REPORT_LINES = []
+
+# 正文归一化：在 clean() 的空格清洗之上，再把键盘打不出的字符（· … ∼ 汉字等）
+# 转成可输入形式。只能用于 content —— translation/source 里有中文汉字，
+# 过了映射会把"中国"变成"중国"。
+sys.path.insert(0, BASE)
+from src.text_normalize import clean_content  # noqa: E402
 
 # ---------- 韩文出处 -> 中文翻译映射（歌词） ----------
 SONG_CN = {
@@ -92,7 +99,7 @@ def parse_lyrics(path):
         if not cur:
             report(f'[歌词] 缺少分组标题: {p[:40]}')
             continue
-        content = clean(NUM_RE.sub('', parts[0]))
+        content = clean_content(NUM_RE.sub('', parts[0]))
         translation = clean(parts[1])
         source = clean(parts[2])
 
@@ -151,7 +158,7 @@ def parse_drama(path):
         if not cur:
             report(f'[台词] 缺少分组标题: {p[:40]}')
             continue
-        content = clean(NUM_RE.sub('', parts[0]))
+        content = clean_content(NUM_RE.sub('', parts[0]))
         trans_raw = clean(parts[1])
 
         # 出处【剧名】与角色标注 `-角色名`
@@ -161,7 +168,7 @@ def parse_drama(path):
         m_char = re.search(r'[‑\-—]([가-힣A-Za-z]+)$', content)
         if m_char:
             char_ko = m_char.group(1)
-            content = clean(re.sub(r'[‑\-—]' + char_ko + r'$', '', content))
+            content = clean_content(re.sub(r'[‑\-—]' + char_ko + r'$', '', content))
             translation = re.sub(r'[—\-－]+任率$', '', translation) if char_ko == '임솔' else translation
             source = f'{source} · {char_ko}(任率)' if char_ko == '임솔' else f'{source} · {char_ko}'
         # 出处只存 source 字段，前端 meta-line 显示，不拼进翻译文本
@@ -196,7 +203,7 @@ def parse_topik(path):
             report(f'[TOPIK] 缺少分组标题: {p[:40]}')
             continue
         origin = clean(parts[1])
-        content = clean(parts[2])
+        content = clean_content(parts[2])
         translation = clean(parts[3])
         # 出处：35회 1번 -> 第35届真题第1题；35회 39보기 -> 第35届真题第39题选项（存中文，前端直接显示）
         m_round = re.match(r'^(\d+)회\s*(\d+)번?$', origin)
