@@ -5,6 +5,8 @@ import re
 from openai import OpenAI
 from dotenv import load_dotenv
 
+from .text_normalize import clean_content
+
 # 1. 加载环境变量
 load_dotenv()
 
@@ -156,6 +158,8 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         f"5. 必须严格遵守韩语分写规则（띄어쓰기）：助词紧贴前一个词不加空格，其余成分之间必须加空格。"
         f"例如「오늘 뭐 먹었어요」正确，「오늘뭐먹었어요」错误。这是打字练习素材，分写错误会让学习者学到错误写法。\n"
         f"6. translation 字段必须是简体中文，逐句准确对应韩文原意，绝不允许出现英文或其他语言。\n"
+        f"7. 标点只用键盘可直接输入的半角符号（如 . , ! ? ' \" ~），省略号统一写成三个英文句点 ...；"
+        f"禁止使用 ·（中间点）、…（省略号字符）、汉字、箭头和换行，否则学习者无法打出来。\n"
         f"必须返回 JSON 格式：{{ \"sentences\": [ {{ \"content\": \"韩文内容\", \"translation\": \"中文翻译\", \"intensity\": 3.0 }} ] }}\n"
         f"请严格检查输出长度，若不符合要求请重新生成，直到满足为止。"
     )
@@ -199,7 +203,10 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
                 temperature=1.3  # 提高多样性；不设的话同一题材反复输出几乎相同的句子
             )
             data = json.loads(response.choices[0].message.content)
-            content = data['sentences'][0]['content']
+            # 先归一化打不出的字符（· … 汉字等），长度校验的是用户实际要打的字；
+            # last_content 兜底返回的也自然是清洗后的内容
+            content = clean_content(data['sentences'][0]['content'])
+            data['sentences'][0]['content'] = content
             translation = data['sentences'][0].get('translation', '')
             last_content = content
             last_translation = translation
@@ -304,6 +311,7 @@ def analyze_typing_error(target_text, user_input):
     system_prompt = (
         "你是一名资深的韩语教授。请对比【原文】和【用户输入】，精准指出错误并给出中文解释。\n"
         "特别注意韩语特有的：助词错误、语尾敬语错误、连音化导致的拼写错误。\n"
+        "引号弯直、全角半角、中间点与逗号等纯排版差异不算拼写错误，不必报告。\n"
         "请返回 JSON 格式，包含字段：is_correct, error_type, suggestion, explanation。"
     )
     user_prompt = f"原文：{target_text}\n用户输入：{user_input}"

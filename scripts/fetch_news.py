@@ -5,6 +5,7 @@
 用法: python scripts/fetch_news.py
 - 拉取分类: 政治/经济/社会/世界/文化（韩联社公开 RSS，非商业用途合规）
 - 只取标题，按长度自动分 短(5-25) / 长(25-50)，难度统一 medium（浅/深走 AI 生成兜底）
+- 标题归一化：· … ∼ 汉字缩写等键盘打不出的字符转成可输入形式（src/text_normalize.py）
 - 幂等：按链接去重，重跑不重复；保留最近 200 条，超出淘汰旧条目
 部署: 服务器 crontab 每天凌晨执行（见 DEPLOY.md 约定）。
 """
@@ -31,16 +32,21 @@ RSS_FEEDS = [
     ('culture', 'https://www.yna.co.kr/rss/culture.xml'),
 ]
 
+# 字符归一化：把键盘打不出的字符（· … ∼ 汉字缩写等）转成可输入形式
+sys.path.insert(0, BASE)
+from src.text_normalize import clean_content, has_untypeable  # noqa: E402
+
 
 def clean_title(s):
-    """清洗标题：去 HTML 标签/实体、首尾空白、压缩连续空格。"""
+    """清洗标题：去 HTML 标签/实体、首尾空白、压缩连续空格、归一化打不出的字符。"""
     s = html.unescape(s or '')
     s = re.sub(r'<[^>]+>', '', s)
     s = re.sub(r'\s+', ' ', s.replace('　', ' ')).strip()
     # 去掉标题中常见的媒体标注后缀/前缀（如 【속보】 保持，纯装饰符丢弃）
     s = re.sub(r'^[\s\-—・·]+', '', s)
     s = re.sub(r'[\s\-—・·]+$', '', s)
-    return s
+    # 归一化必须在去首尾 · 之后：否则尾部 · 先变成 ", "，上面的正则就匹配不到了
+    return clean_content(s)
 
 
 # 无打字价值的标题前缀（人事公告/纯视频等）
@@ -55,6 +61,8 @@ def is_valid_title(t):
     if not (5 <= n <= 50):
         return False
     if not re.search(r'[가-힣]', t):  # 必须含韩文
+        return False
+    if has_untypeable(t):  # 归一化后仍有打不出的符号（箭头/希腊字母等），放弃该条
         return False
     if re.fullmatch(r'[\d\s\-—・·.]+', t):
         return False
@@ -187,7 +195,10 @@ def main():
             'date': format_date(date_raw),
         })
 
-    merged = new_items + [it for it in old_kept if it.get('content') not in seen_contents]
+    # 旧库条目按同口径归一化后再比对：清洗与抓取上线时间错开时不产生"干净双胞胎"
+    seen_norm = {clean_content(c) for c in seen_contents}
+    merged = new_items + [it for it in old_kept
+                          if clean_content(it.get('content') or '') not in seen_norm]
     # 保留最近 MAX_ITEMS 条（新在前，旧的按文件顺序截断）
     if len(merged) > MAX_ITEMS:
         merged = merged[:MAX_ITEMS]
