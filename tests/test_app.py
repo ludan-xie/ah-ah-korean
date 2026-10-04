@@ -180,6 +180,89 @@ class TestMaterialPurity:
             f'仅前端有: {sorted(js_keys - set(MAP))}；仅后端有: {sorted(set(MAP) - js_keys)}')
 
 
+class TestTtsAPI:
+    """服务端 TTS 接口（不打真实微软接口：monkeypatch 合成与缓存目录）"""
+
+    @pytest.fixture(autouse=True)
+    def tts_env(self, tmp_path, monkeypatch):
+        from src import tts
+        monkeypatch.setattr(tts, 'CACHE_DIR', str(tmp_path / 'tts_cache'))
+        self.calls = []
+
+        def fake_synth(text, path):
+            self.calls.append(text)
+            with open(path, 'wb') as f:
+                f.write(b'ID3' + b'\x00' * 500)
+
+        monkeypatch.setattr(tts, '_synthesize_to_file', fake_synth)
+
+    def test_get_returns_mp3_and_caches(self, client):
+        from src import tts
+        if not tts.is_available():
+            pytest.skip('本机未安装 edge-tts')
+        r = client.get('/api/tts', query_string={'text': '안녕하세요'})
+        assert r.status_code == 200
+        assert r.mimetype == 'audio/mpeg'
+        assert r.data.startswith(b'ID3')
+        assert r.headers['Cache-Control'].startswith('public')
+        # 第二次必须命中磁盘缓存，不再合成（防重复合成的回归）
+        r2 = client.get('/api/tts', query_string={'text': '안녕하세요'})
+        assert r2.status_code == 200
+        assert r2.data == r.data
+        assert len(self.calls) == 1
+
+    def test_post_and_validation(self, client):
+        from src import tts
+        if not tts.is_available():
+            pytest.skip('本机未安装 edge-tts')
+        assert client.post('/api/tts', json={'text': '안녕'}).status_code == 200
+        assert client.get('/api/tts?text=').status_code == 400
+        assert client.post('/api/tts', json={}).status_code == 400
+        too_long = '가' * (tts.MAX_TEXT_LEN + 1)
+        assert client.post('/api/tts', json={'text': too_long}).status_code == 400
+
+    def test_503_when_dependency_missing(self, client, monkeypatch):
+        from src import tts
+        monkeypatch.setattr(tts, 'edge_tts', None)
+        r = client.get('/api/tts', query_string={'text': '안녕'})
+        assert r.status_code == 503
+
+    def test_502_on_synthesis_error(self, client, monkeypatch):
+        from src import tts
+        if not tts.is_available():
+            pytest.skip('本机未安装 edge-tts')
+
+        def boom(text, path):
+            raise RuntimeError('boom')
+
+        monkeypatch.setattr(tts, '_synthesize_to_file', boom)
+        r = client.get('/api/tts', query_string={'text': '다른문장입니다'})
+        assert r.status_code == 502
+
+
+class TestSpeakFrontendContract:
+    """朗读前端的契约护栏（无 node 环境，靠文本断言防回归）"""
+
+    def _html(self):
+        path = os.path.join(os.path.dirname(__file__), '..', 'templates', 'ah-ah.html')
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+
+    def test_map_marker_unique_and_ordered(self):
+        html = self._html()
+        # test_js_map_in_sync 按第一个 'const m = {' 定位，TYPING_MAP 必须仍是第一个
+        assert html.count('const m = {') == 1
+        assert html.index('const TYPING_MAP =') < html.index('const m = {')
+
+    def test_speak_wiring(self):
+        html = self._html()
+        assert 'onclick="speakCurrentText()"' in html
+        assert '/api/tts' in html
+        # 手势同步段解锁 + 微信"属性在但功能不在"的加固判断，防重构掉这两个关键点
+        assert 'primeAudio()' in html
+        assert "typeof window.speechSynthesis.speak === 'function'" in html
+
+
 class TestAIGeneratedContentCleaned:
     def test_dirty_ai_output_is_cleaned(self, monkeypatch):
         """AI 返回带 · … 汉字缩写的内容时，服务端清洗后再校验/返回"""

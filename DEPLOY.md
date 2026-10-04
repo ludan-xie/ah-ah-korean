@@ -139,6 +139,47 @@ sudo systemctl restart ahah
 
 ---
 
+## 🔊 朗读服务（服务端 TTS）
+
+微信内置浏览器不实现 Web Speech API，前端检测到朗读不可用时会改播服务端合成的音频
+（`GET /api/tts?text=...`，代码在 `src/tts.py`，供应商是微软 Edge 免 key 接口）。
+
+### 缓存
+
+合成结果缓存在 `instance/tts_cache/`：`git pull` 不会动它、`rm -rf` 清掉也只是下次重新合成。
+**别当垃圾清理**——预热过的素材靠它秒回。
+
+上线后建议跑一次预热（串行限速，约 20-35 分钟，可 Ctrl+C 中断续跑）：
+
+```bash
+cd ~/ah-ah-korean && venv/bin/python scripts/prewarm_tts.py
+```
+
+### 冒烟测试
+
+```bash
+cd ~/ah-ah-korean
+venv/bin/edge-tts --voice ko-KR-SunHiNeural --text "안녕하세요" --write-media /tmp/t.mp3 && ls -l /tmp/t.mp3
+curl -s --unix-socket ~/ah-ah-korean/gunicorn.sock "http://localhost/api/tts?text=안녕하세요" -o /tmp/api.mp3 -w '%{http_code} %{content_type}\n'
+```
+
+两条都应出 10KB 左右的 mp3。`/api/tts` 返回 503 = 服务器没装 edge-tts（跑上一节装依赖 + 重启）。
+
+### 403 / 合成失败排查
+
+国内 IP 访问微软接口有被限流返回 403 的历史，处置顺序：
+
+1. **升级 edge-tts**（最常见原因，协议令牌随版本更新）：
+   `venv/bin/pip install -U 'edge-tts>=7.2.7' && sudo systemctl restart ahah`
+2. **校时钟**：`timedatectl`（令牌是时间派生的，时钟漂移会 403）
+3. **降速**：别高频批量请求（预热脚本已内置 1 秒间隔）
+4. **换供应商**：只改 `src/tts.py` 里的 `_synthesize_to_file()` 和 `PROVIDER_TAG`
+   （备选：腾讯云 TTS 同机房延迟最低、Azure 官方 Speech 同音色有免费额度）
+
+合成失败会在 `logs/gunicorn_error.log` 里留一行 `[TTS] synth failed [hash]: 异常类型`。
+
+---
+
 ## ⚠️ 关于 `.env`
 
 `.env` 被 gitignore，**不会随 `git pull` 更新**，服务器上那份是独立维护的。里面至少要有：

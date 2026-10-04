@@ -22,14 +22,19 @@ python app.py
 app.py                       — Flask 主程序：路由 + SQLite 初始化 + 用户会话
 wsgi.py                      — WSGI 入口（线上 gunicorn 用）
 src/ai_handler.py            — DeepSeek API 封装：素材生成 + 咖啡师对话 + 打字纠错
-templates/ah-ah.html         — 前端 SPA（单文件，含内联 JS，约 1250 行）
+src/text_normalize.py        — 素材字符归一化（键盘打不出的标点/汉字 → 可输入形式）
+src/tts.py                   — 服务端语音合成（朗读兜底，edge-tts + 磁盘缓存）
+templates/ah-ah.html         — 前端 SPA（单文件，含内联 JS）
 static/css/style.css         — 前端样式
 static/images/bg-coffee.jpg  — 背景图（~1.4MB）
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 风格素材库（同上）
+data/news.json               — 韩联社新闻标题库（服务器 cron 每天更新，见 DEPLOY.md）
+scripts/                     — 素材脚本：fetch_news / import_docs / clean_materials / prewarm_tts
 instance/data.db             — SQLite 数据库（gitignore，启动时自动创建）
 instance/secret_key          — Flask session 密钥（gitignore，首次运行自动生成）
+instance/tts_cache/          — 朗读音频缓存（gitignore，删了会自动重建）
 deploy/                      — 线上配置存档，见 DEPLOY.md
 tests/test_app.py            — 测试
 ```
@@ -49,6 +54,7 @@ tests/test_app.py            — 测试
 | `/api/logout` | POST | 登出 |
 | `/api/me` | GET | 查询当前登录状态 |
 | `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
+| `/api/tts` | GET/POST | 朗读音频（服务端 TTS 兜底；GET 给前端 `<audio>`，POST 给运维 curl） |
 | `/api/chat` | POST | AI 咖啡师对话（带练习句上下文 + 历史消息） |
 | `/api/analyze` | POST | AI 对比原文和用户输入，返回纠错分析 |
 | `/api/save` | POST | 🔒 保存打字成绩 |
@@ -66,6 +72,17 @@ tests/test_app.py            — 测试
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。
 
 素材长度标准与前端标签一致：短句 5-25 字，长句 25-50 字。
+
+### 朗读（`src/tts.py` + 前端 `ah-ah.html` 朗读区块）
+
+原生 Web Speech API 优先；**微信内置浏览器（X5/XWeb）不实现该 API**、部分设备没有韩语音色、
+语音引擎假死——这三种情况前端自动改播服务端合成音频（`GET /api/tts?text=...`，
+浏览器还有 HTTP 缓存）。后端用 edge-tts（微软免 key 接口，`ko-KR-SunHiNeural`），
+合成结果缓存在 `instance/tts_cache/`，换供应商只改 `src/tts.py` 的
+`_synthesize_to_file()` 和 `PROVIDER_TAG`（缓存键带供应商标签，不会串音色）。
+
+前端两个不能碰的约束：① `primeAudio()` 必须在点击处理器的**同步段**调用（iOS/微信
+要求手势内解锁音频元素）；② 所有朗读异步续点都有 `speakSeq` 代际守卫，重构时别丢。
 
 ## 部署
 
@@ -88,3 +105,5 @@ cd ~/ah-ah-korean && git pull origin main && sudo systemctl restart ahah
 - 调用 DeepSeek 时**不要给推理型模型（`deepseek-v4-flash`）设小的 `max_tokens`**：思维链会吃光预算，`content` 返回空串且 `finish_reason=length`，接口是 200 成功但正文为空，错误会被静默吞掉。对话已改用 `deepseek-chat`。新增 AI 调用时应显式检查 content 是否为空并当作失败处理。
 - `deploy/gunicorn.conf.py` 和 `deploy/ahah.service` 是服务器配置的**存档副本**，服务器上用的是它自己那两份（未纳入 git）。在服务器上改了配置记得同步回仓库。
 - nginx 配置尚未纳入 git，换机器时需要重新编写。
+- 朗读的服务端兜底依赖 edge-tts，**国内 IP 有 403 限流风险**：处置顺序（升级库 → 校时钟 → 降速 → 换供应商）和冒烟测试见 DEPLOY.md。`instance/tts_cache/` 是合成缓存，删了会重建，但别当垃圾清（预热过的素材靠它秒回）。
+- 前端 `ah-ah.html` 的 `TYPING_MAP` 与 `src/text_normalize.py` 的 `MAP` 是**两份手工维护的映射**，靠 `tests/test_app.py` 的 `test_js_map_in_sync` 保证同步；该测试按第一个 `const m = {` 定位，文件里这个标记必须保持唯一。

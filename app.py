@@ -10,7 +10,7 @@ try:
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
     pass
-from flask import Flask, request, jsonify, send_from_directory, session
+from flask import Flask, request, jsonify, send_from_directory, send_file, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -58,6 +58,9 @@ try:
     from src import ai_handler
 except ImportError:
     print("⚠️ 警告: 未找到 ai_handler.py 文件。部分AI功能将无法运行，但服务器仍可启动。")
+
+# 朗读兜底（服务端 TTS）：未装 edge-tts 时模块内部已兜底，不影响启动
+from src import tts
 
 def init_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -226,6 +229,29 @@ def generate_text():
     except Exception as e:
         print(f"生成文本时出错: {e}")
         return jsonify({"error": "AI生成失败"}), 500
+
+# ---- 朗读音频（服务端 TTS 兜底：微信等不支持 Web Speech API 的浏览器用）----
+@app.route('/api/tts', methods=['GET', 'POST'])
+def tts_audio():
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        text = (data.get('text') or '').strip()
+    else:
+        # GET 是前端主路径：<audio src="/api/tts?text=..."> 直接吃浏览器 HTTP 缓存
+        text = (request.args.get('text') or '').strip()
+    if not text:
+        return jsonify({"error": "text 不能为空"}), 400
+    if len(text) > tts.MAX_TEXT_LEN:
+        return jsonify({"error": f"text 过长（上限 {tts.MAX_TEXT_LEN} 字）"}), 400
+    if not tts.is_available():
+        return jsonify({"error": "服务端朗读暂不可用"}), 503
+    try:
+        path = tts.get_audio_path(text)
+    except tts.TtsError:
+        return jsonify({"error": "语音合成失败，请稍后再试"}), 502
+    resp = send_file(path, mimetype='audio/mpeg', conditional=True)
+    resp.headers['Cache-Control'] = 'public, max-age=604800'  # 同一句重复朗读不再回服务器
+    return resp
 
 # ---- AI 对话 ----
 @app.route('/api/chat', methods=['POST'])

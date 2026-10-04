@@ -3,6 +3,10 @@ flask-cors
 openai
 python-dotenv
 
+# 朗读兜底（服务端 TTS，给微信等不支持 Web Speech API 的浏览器用）。
+# 国内 IP 出现 403 时优先升级本包（见 DEPLOY.md 的 403 处置顺序）
+edge-tts>=7.2.7
+
 # 生产部署用（本地开发跑 python app.py 不需要）。
 # 锁版本：线上 systemd 服务依赖它，误升级到不兼容版本会导致网站起不来。详见 DEPLOY.md
 gunicorn==26.0.0

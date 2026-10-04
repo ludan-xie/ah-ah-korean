@@ -336,8 +336,10 @@
 
         addChatMessage('ai', '正在为您研磨韩语素材... ☕');
 
-        // 停止上一次朗读，新素材生成期间禁用朗读按钮
-        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        // 停止上一次朗读（含服务端音频），新素材生成期间禁用朗读按钮
+        speakSeq++;  // 让所有在途的朗读异步续点作废
+        stopAllAudio();
+        setSpeakState('idle');
         document.getElementById('speak-btn').disabled = true;
 
         // 重置统计
@@ -404,15 +406,27 @@
         document.getElementById('stats-box').style.display = 'none';
     }
 
-    // ========== 朗读（浏览器原生 TTS：本地合成韩语语音，零 API 消耗） ==========
-    // 选音有两个维度，缺一不可：
+    // ========== 朗读：原生 TTS 优先，不可用时走服务端 TTS ==========
+    // 为什么要服务端兜底：微信内置浏览器（X5/XWeb 内核）不实现 Web Speech API，
+    // 另外部分设备没有韩语音色、或语音引擎假死。这三种情况统一改播服务端合成的
+    // mp3（GET /api/tts?text=...，服务端有磁盘缓存，浏览器还有 HTTP 缓存）。
+    //
+    // 原生选音有两个维度，缺一不可：
     //   1) 音质 —— getVoices() 的第一个韩语音色在 Windows 上通常是 Microsoft Heami，
     //      老式拼接语音，听感机械；同列表里往往还有 SunHi 这类神经语音，自然得多。
-    //   2) 可用性 —— 名字带 Google / Online 的是网络语音（localService=false），
-    //      要实时向厂商服务器取音频。网络不通时 speak() 会静默失败：不出声、不报错。
+    //   2) 可用性 —— localService=false 的是网络语音，网络不通时 speak() 会静默失败。
     // 所以本地音色绝对优先，网络音色只在完全没有本地韩语音色时才用。
     const KO_VOICE_PREFER = [/natural/i, /neural/i, /sunhi/i, /yuna/i];
-    let noVoiceWarned = false;
+    // 不能只判断 'speechSynthesis' in window：微信 X5 等环境里属性存在但值是
+    // null/undefined（属性在、功能不在），必须把"能用"定义成真的有这两个方法
+    const HAS_TTS = !!window.speechSynthesis
+        && typeof window.speechSynthesis.speak === 'function'
+        && typeof window.speechSynthesis.getVoices === 'function';
+
+    // 代际令牌：语音等待、原生超时、音频事件、连点取消等多条异步路径共用。
+    // 所有异步续点在动手前先 `if (mySeq !== speakSeq) return;`，
+    // 防止状态卡死或两条音轨同时出声。
+    let speakSeq = 0;
 
     function pickKoreanVoice(localOnly) {
         let ko = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
@@ -427,11 +441,24 @@
         return pool[0];
     }
 
-    // getVoices() 是异步填充的，首次调用常返回空数组。不预热的话第一次点朗读
-    // 往往连韩语音色都没选上，直接用系统默认嗓子念韩文，那次最难听。
-    if ('speechSynthesis' in window) {
+    // getVoices() 是异步填充的，首次调用常返回空数组，预热一下。
+    if (HAS_TTS) {
         speechSynthesis.getVoices();
         speechSynthesis.addEventListener('voiceschanged', function() { speechSynthesis.getVoices(); });
+    }
+
+    // 点击时若语音列表还没就绪，等一次 voiceschanged（最多 600ms）再决定走哪条路
+    function waitForVoices(cb) {
+        if (speechSynthesis.getVoices().length) { cb(); return; }
+        let settled = false;
+        let finish = function() {
+            if (settled) return;
+            settled = true;
+            speechSynthesis.removeEventListener('voiceschanged', finish);
+            cb();
+        };
+        speechSynthesis.addEventListener('voiceschanged', finish);
+        setTimeout(finish, 600);
     }
 
     // 语音引擎从「收到指令」到「真正出声」有几百毫秒到一两秒的延迟，
@@ -447,24 +474,113 @@
                   : '朗读原文';
     }
 
+    // ---- 服务端 TTS 播放 ----
+    // 音频解锁：iOS/微信要求 play() 处在用户手势的同步调用栈里；而服务端路径要么
+    // 等语音列表就绪、要么等音频下载，那时早已脱离手势。所以点击处理器一进来
+    // （同步段）就 primeAudio()：用**同一个** <audio> 元素播一段静音音频完成解锁。
+    // 注意：解锁是 per-element 的（换元素要重新解锁）；不能用 muted（iOS 视为
+    // 另一种权限）。
+    // ⚠️ 任何重构都不许把 primeAudio 挪到 await/回调之后，否则 iPhone/微信会
+    // 静默拒绝播放（表现为「安卓能响、iPhone 不响」）。
+    let audioEl = null;
+    let serverWatchdog = null;
+    const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
+    function getAudioEl() {
+        if (!audioEl) {
+            audioEl = new Audio();
+            audioEl.preload = 'auto';
+            document.body.appendChild(audioEl);  // 挂进文档：iOS/旧 X5 对游离元素有历史坑
+            // 只有真正的 /api/tts 音频才驱动按钮状态；静音解锁那次的 playing/ended 不算
+            audioEl.addEventListener('playing', function() {
+                if ((audioEl.getAttribute('src') || '').indexOf('/api/tts') !== 0) return;
+                setSpeakState('speaking');
+            });
+            audioEl.addEventListener('ended', function() {
+                if ((audioEl.getAttribute('src') || '').indexOf('/api/tts') !== 0) return;
+                setSpeakState('idle');
+            });
+            audioEl.addEventListener('error', function() {
+                if ((audioEl.getAttribute('src') || '').indexOf('/api/tts') !== 0) return;
+                setSpeakState('idle');
+                showToast('朗读暂不可用，请稍后再试', 'error');
+            });
+        }
+        return audioEl;
+    }
+
+    function primeAudio() {
+        try {
+            let el = getAudioEl();
+            el.src = SILENT_WAV;
+            let p = el.play();
+            if (p && p.catch) p.catch(function() {});  // 旧 X5 的 play() 没有 Promise
+        } catch (e) { /* 解锁失败不报错：真播不了时错误处理会兜底 */ }
+    }
+
+    function stopAllAudio() {
+        if (HAS_TTS) speechSynthesis.cancel();
+        clearTimeout(serverWatchdog);
+        if (audioEl) {
+            try { audioEl.pause(); } catch (e) {}
+        }
+    }
+
+    function ttsUrl(text) {
+        return '/api/tts?text=' + encodeURIComponent(text);
+    }
+
+    // 播放服务端音频。必须同步调用（原因见 primeAudio 的注释）
+    function serverPlay(text) {
+        let mySeq = speakSeq;
+        let el = getAudioEl();
+        setSpeakState('pending');
+        el.src = ttsUrl(text);
+        el.currentTime = 0;
+        try {
+            let p = el.play();
+            if (p && p.catch) p.catch(function() { /* 失败统一走 error 事件 */ });
+        } catch (e) {
+            setSpeakState('idle');
+            showToast('朗读暂不可用，请稍后再试', 'error');
+        }
+        // 看门狗：既不 playing 也不 error 的静默挂起（网络卡死）兜底
+        clearTimeout(serverWatchdog);
+        serverWatchdog = setTimeout(function() {
+            if (mySeq !== speakSeq) return;
+            if (el.readyState < 3 && el.paused) {
+                setSpeakState('idle');
+                showToast('朗读暂不可用，请稍后再试', 'error');
+            }
+        }, 12000);
+    }
+
+    // ---- 朗读主流程 ----
     function speakText(text) {
         if (!text) return;
-        if (!('speechSynthesis' in window)) {
-            showToast('当前浏览器不支持语音朗读', 'error');
+        let mySeq = ++speakSeq;
+        stopAllAudio();
+        setSpeakState('pending');
+        // ① 浏览器没有 Web Speech API（微信）：直接服务端（此刻仍在手势同步段内）
+        if (!HAS_TTS) {
+            serverPlay(text);
             return;
         }
-        let voice = pickKoreanVoice(false);
-        if (!voice && !noVoiceWarned) {
-            // 没有韩语音色时浏览器会用默认（多半中/英）引擎硬念韩文，提示一次即可
-            noVoiceWarned = true;
-            showToast('设备未安装韩语语音包，发音可能不准', 'error');
-        }
-        setSpeakState('pending');
-        // 选中的是本地音色（或压根没音色）就没有失败重试的必要
-        speakWith(text, voice, !voice || voice.localService);
+        // ② 原生可用：等语音列表就绪后选韩语音色；③ 没有韩语音色 → 服务端
+        waitForVoices(function() {
+            if (mySeq !== speakSeq) return;
+            let voice = pickKoreanVoice(false);
+            if (!voice) {
+                // 原来会用中/英嗓子硬念韩文，现在直接服务端（音质好得多）
+                serverPlay(text);
+                return;
+            }
+            speakWith(text, voice, voice.localService);
+        });
     }
 
     function speakWith(text, voice, isFinal) {
+        let mySeq = speakSeq;
         speechSynthesis.cancel();  // 连点不叠加，取消上一次
         let u = new SpeechSynthesisUtterance(text);
         u.lang = 'ko-KR';
@@ -475,50 +591,64 @@
         // 本地音色几乎立刻出声；网络音色要等厂商服务器返回，给宽一点
         let waitMs = isFinal ? 3000 : 1500;
 
-        let giveUp = function(msg) {
+        // 原生引擎失败/超时 → 服务端兜底（比弹「朗读失败」有用得多）
+        let fallbackToServer = function() {
             if (done) return;
             done = true;
             clearTimeout(timer);
-            setSpeakState('idle');
-            showToast(msg, 'error');
+            if (mySeq !== speakSeq) return;
+            serverPlay(text);
         };
         let retryLocal = function() {
             if (done) return;
             done = true;
             clearTimeout(timer);
-            // 没有本地音色就传 null，退回浏览器默认引擎，至少能出声
-            speakWith(text, pickKoreanVoice(true), true);
+            if (mySeq !== speakSeq) return;
+            let local = pickKoreanVoice(true);
+            if (local) speakWith(text, local, true);
+            else fallbackToServer();  // 没有本地音色就别用中/英嗓子硬念，直接服务端
         };
 
         u.onstart = function() {
+            if (mySeq !== speakSeq) return;
             clearTimeout(timer);
             setSpeakState('speaking');
         };
         u.onend = function() {
+            if (mySeq !== speakSeq) return;
             done = true;
             clearTimeout(timer);
             setSpeakState('idle');
         };
         u.onerror = function(e) {
+            if (mySeq !== speakSeq) return;
             // 用户连点会 cancel 掉上一条，这不是错误，静默收场即可
             if (e && (e.error === 'canceled' || e.error === 'interrupted')) {
                 done = true;
                 clearTimeout(timer);
                 return;
             }
-            if (isFinal) giveUp('朗读失败，请重试');
+            if (isFinal) fallbackToServer();
             else retryLocal();
         };
         // 网络音色可能静默失败（不出声也不报错），只能靠计时器兜底
         timer = setTimeout(function() {
-            if (isFinal) giveUp('语音引擎无响应，请重试');
+            if (mySeq !== speakSeq) return;
+            if (isFinal) fallbackToServer();
             else retryLocal();
         }, waitMs);
 
-        speechSynthesis.speak(u);
+        try {
+            speechSynthesis.speak(u);
+        } catch (e) {
+            fallbackToServer();
+        }
     }
 
     function speakCurrentText() {
+        if (!currentText) return;
+        // 手势同步段内解锁音频元素（服务端路径要用）
+        primeAudio();
         speakText(currentText);
     }
 
@@ -1280,6 +1410,12 @@
 
     // 标签页切换
     function switchTab(tab) {
+        // 离开练习页时停掉正在播的朗读（含服务端音频）
+        if (tab !== 'practice') {
+            speakSeq++;
+            stopAllAudio();
+            setSpeakState('idle');
+        }
         let practice = document.querySelector('.content-area');
         let sidebarRight = document.getElementById('sidebar-right');
         let historyPanel = document.getElementById('history-panel');
