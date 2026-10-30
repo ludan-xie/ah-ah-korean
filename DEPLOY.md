@@ -240,6 +240,37 @@ sudo venv/bin/python scripts/stats.py                            # 读不了 ngi
 
 ---
 
+## 📰 新闻素材每日更新（cron）
+
+「新闻时事」题材靠 `data/news.json` 供料，这个文件由 `scripts/fetch_news.py` 抓韩联社
+公开 RSS 生成。**不跑就是吃老本**——库里日期停在哪天，用户练的就是哪天的标题。
+
+在服务器上装一条 cron（`crontab -e` 追加）：
+
+```cron
+30 4 * * * cd /home/ubuntu/ah-ah-korean && venv/bin/python scripts/fetch_news.py >> logs/fetch_news.log 2>&1
+```
+
+- 必须 `cd` 到项目根目录再跑：脚本按相对路径读写 `data/news.json`。
+- `30 4` 是**服务器本地时区**，先 `timedatectl` 确认一下。
+- 翻译步骤读 `.env` 里的 `DEEPSEEK_API_KEY`。缺 key 也能跑，但新条目 `translation` 留空，
+  下次带 key 再跑会自动补翻（幂等，已翻译的不会重翻）。
+- 五个分类（政治/经济/社会/世界/文化）**轮流混排**后保留 200 条，各约 40 条；
+  某个分类当天抓取失败只影响它自己的份额，其他分类照常入库。
+- 验证：手动跑一次，看末尾的「分类分布」是不是五个分类都有：
+
+```bash
+cd ~/ah-ah-korean && venv/bin/python scripts/fetch_news.py
+crontab -l                                  # 确认 cron 装上了
+tail -20 logs/fetch_news.log                # 确认每天都在跑
+```
+
+> 历史坑：早期版本按 `RSS_FEEDS` 顺序拼接后才截断 200 条，而每个分类约 88 条，
+> 结果 politics + economy 就把 200 条配额吃满，社会/国际/文化三条线**从来没进过库**。
+> 现在改成轮流取，别再改回顺序拼接。
+
+---
+
 ## 从零重建（换机器 / 服务器挂了）
 
 ```bash
