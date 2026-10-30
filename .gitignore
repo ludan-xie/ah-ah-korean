@@ -23,4 +23,10 @@ Thumbs.db
 # DOCX 文件
 *.docx
 
+# 调试残留（本地跑服务/调接口产生，不进版本库）
+_flask_test.log
+_gen.json
+
+# AI 工具与会话记忆
 .claude/
+.workbuddy/

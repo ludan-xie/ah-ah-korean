@@ -35,26 +35,56 @@ python app.py
 ## 📁 项目结构
 
 ```
-├── src/                   # 后端源码
+ah-ah/
+├── app.py                      # Flask 主程序：路由 + 建表/迁移 + session
+├── wsgi.py                     # WSGI 入口（线上 gunicorn 用）
+├── requirements.txt            # Python 依赖
+├── .env                        # DEEPSEEK_API_KEY（gitignore）
+│
+├── src/                        # 能力层
 │   ├── __init__.py
-│   └── ai_handler.py      # DeepSeek API 封装
-├── data/                  # 本地素材库
-│   ├── lyrics.json        # K-Pop 歌词
-│   └── drama.json         # 韩剧台词
-├── static/                # 前端静态资源
-│   ├── css/style.css
-│   └── images/bg-coffee.jpg
-├── templates/             # HTML 模板
-│   └── ah-ah.html         # 前端 SPA
-├── tests/                 # 测试
-│   └── test_app.py
-├── instance/              # 运行时数据（gitignore）
-├── app.py                 # Flask 主程序
-├── wsgi.py                # WSGI 入口
-├── requirements.txt       # Python 依赖
-├── CLAUDE.md              # Claude Code 项目指引
-└── LICENSE                # MIT
+│   ├── ai_handler.py           # DeepSeek 封装：素材生成 / 咖啡师对话 / 打字纠错
+│   ├── text_normalize.py       # 素材字符归一化（键盘打不出的符号 → 可输入形式）
+│   └── tts.py                  # 服务端朗读兜底（edge-tts + 磁盘缓存）
+│
+├── templates/
+│   └── ah-ah.html              # 前端 SPA（单文件，内联 CSS + JS）
+├── static/
+│   ├── css/style.css           # 前端样式
+│   └── images/bg-coffee.jpg    # 背景图（~1.4MB）
+│
+├── data/                       # 本地素材库（JSON 数组，共 819 条）
+│   ├── lyrics.json             # K-Pop 歌词（197 条）
+│   ├── drama.json              # 韩剧台词（208 条）
+│   ├── topik.json              # TOPIK 真题句（214 条）
+│   └── news.json               # 韩联社新闻标题（200 条，每日 cron 更新）
+│
+├── scripts/                    # 离线 / 运维脚本（不在请求链路上）
+│   ├── fetch_news.py           # 韩联社 RSS → news.json
+│   ├── import_docs.py          # Word 文档 → lyrics / drama / topik.json
+│   ├── clean_materials.py      # 一次性清洗 data/*.json
+│   ├── prewarm_tts.py          # 预热朗读音频缓存
+│   └── import_report.txt       # 导入报告（脚本生成物）
+│
+├── tests/
+│   └── test_app.py             # 路由 / 成绩 / 素材纯度 / TTS / 前端契约
+│
+├── deploy/                     # 线上配置存档副本（详见 DEPLOY.md）
+│   ├── ahah.service            # systemd 服务
+│   └── gunicorn.conf.py        # gunicorn 配置
+│
+├── instance/                   # 运行时数据（gitignore，删了自动重建）
+│   ├── data.db                 # SQLite：users / user_progress / records
+│   ├── secret_key              # Flask session 密钥（首次运行自动生成）
+│   └── tts_cache/              # 朗读音频缓存（首次合成时创建）
+│
+├── README.md                   # 使用说明（本文件）
+├── DEPLOY.md                   # 部署与故障排查手册
+├── CLAUDE.md / AGENTS.md       # AI 编码助手项目指引
+└── LICENSE                     # MIT
 ```
+
+请求链路：`templates/ah-ah.html` → `app.py` 的路由 → `src/`（AI 生成 / 字符归一化 / 朗读）→ `data/` 素材库与 `instance/` 本地数据。
 
 ## 🛠 技术栈
 
@@ -63,6 +93,7 @@ python app.py
 | 后端 | Python / Flask |
 | 数据库 | SQLite |
 | AI | DeepSeek API (OpenAI 兼容) |
+| 语音合成 | edge-tts（`ko-KR-SunHiNeural`，服务端朗读兜底） |
 | 前端 | 原生 HTML + CSS + JS (SPA) |
 
 ## 📝 License
