@@ -157,7 +157,7 @@
             </select>
             <select id="len-select">
                 <option value="short">短句（5-25字）</option>
-                <option value="long">长句（25-50字）</option>
+                <option value="long">长句（26-50字）</option>
             </select>
         </div>
 
@@ -366,6 +366,7 @@
                 body: JSON.stringify({ topic, difficulty, length })
             });
             const data = await response.json();
+            if (!response.ok || data.error) throw new Error(data.error || '素材获取失败，请稍后重试。');
 
             // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
             const item = data.sentences[0];
@@ -396,9 +397,10 @@
             resetStats();
         } catch (e) {
             target.classList.remove('loading-text');
-            target.innerText = '连接服务器失败，请检查后端是否运行。';
-            addChatMessage('ai', '连接服务器失败，请检查后端是否运行。');
-            showToast('连接服务器失败，请确认后端已启动', 'error');
+            const message = e.message || '连接服务器失败，请检查后端是否运行。';
+            target.innerText = message;
+            addChatMessage('ai', message);
+            showToast(message, 'error');
         }
 
         startBtn.disabled = false;

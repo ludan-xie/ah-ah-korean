@@ -18,7 +18,7 @@ import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
-from src.text_normalize import clean_content, has_untypeable  # noqa: E402
+from src.text_normalize import clean_content, has_untypeable, count_content_chars  # noqa: E402
 
 DATA_DIR = os.path.join(BASE, 'data')
 MATERIAL_FILES = ('lyrics.json', 'drama.json', 'topik.json', 'news.json')
@@ -63,7 +63,7 @@ def clean_file(path, recompute_length=False, write=True):
         if clean_content(new_c) != new_c:
             not_idempotent.append(new_c)
         if recompute_length:
-            new_len = 'short' if len(new_c) <= SHORT_MAX else 'long'
+            new_len = 'short' if count_content_chars(new_c) <= SHORT_MAX else 'long'
             if it.get('length') != new_len:
                 flips.append((new_c, it.get('length'), new_len))
                 it['length'] = new_len

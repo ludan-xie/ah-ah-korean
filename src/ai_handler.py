@@ -7,7 +7,7 @@ import unicodedata
 from openai import OpenAI
 from dotenv import load_dotenv
 
-from .text_normalize import clean_content
+from .text_normalize import clean_content, count_content_chars
 
 # 1. 加载环境变量
 load_dotenv()
@@ -74,14 +74,6 @@ def _load_local_materials_safe(filename):
 
 
 REAL_NEWS = _load_local_materials_safe('data/news.json')
-
-
-def _count_content_chars(text):
-    """统计素材有效字符数：空白字符和 Unicode 标点不计入。"""
-    return sum(
-        1 for char in text
-        if not char.isspace() and not unicodedata.category(char).startswith('P')
-    )
 
 
 def content_key(text):
@@ -161,7 +153,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     """
     exclude = {str(k) for k in (exclude or ())}
     # 字数标准：统计时忽略空白和标点。TOPIK 按真题文档分界（短≤45 / 长>45），
-    # 其余题材与前端标签一致（短 5-25 / 长 25-50）。
+    # 其余题材与前端标签一致（短 5-25 / 长 26-50）。
     # 该标准仅用于 AI 生成的字数控制；本地素材匹配信任文档标注（长短按语义分组，字数仅参考）。
     if topic == "topik":
         if length == "short":
@@ -173,7 +165,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     elif length == "short":
         min_chars, max_chars = 5, 25
     elif length == "long":
-        min_chars, max_chars = 25, 50
+        min_chars, max_chars = 26, 50
     else:
         min_chars, max_chars = 5, 50
 
@@ -199,10 +191,16 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         if filtered:
             return {"sentences": [random.choice(filtered)]}
     elif topic == "news":
-        # 新闻库由 fetch_news.py 定时生成（难度统一 medium，浅/深走 AI 生成兜底）
+        # 新闻内容只来自韩联社本地库；无匹配项时禁止生成新闻正文。
         filtered = match_local(REAL_NEWS)
         if filtered:
             return {"sentences": [random.choice(filtered)]}
+        # 当前难度/长度的标题都练过后，从该格子的韩联社标题中重新抽取。
+        matching = [item for item in REAL_NEWS
+                    if item.get('difficulty') == difficulty and item.get('length') == length]
+        if matching:
+            return {"sentences": [random.choice(matching)]}
+        return {"error": "当前没有符合所选难度和长度的韩联社新闻标题，请稍后重试。"}
 
     # 生成素材要求
     topic_requirements = {
@@ -241,7 +239,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         f"要求：\n"
         f"1. 题材：{topic}\n"
         f"2. 难度：{difficulty}\n"
-        f"3. 韩文内容必须严格在{min_chars}到{max_chars}个字符之间，不能少于{min_chars}，不能多于{max_chars}。如果不满足，请重新生成，直到满足为止。\n"
+        f"3. 韩文内容按不计空格和标点的有效字符数计算，必须严格在{min_chars}到{max_chars}个字符之间，不能少于{min_chars}，不能多于{max_chars}。如果不满足，请重新生成，直到满足为止。\n"
         f"4. 素材要求：{extra}\n"
         f"5. 必须严格遵守韩语分写规则（띄어쓰기）：助词紧贴前一个词不加空格，其余成分之间必须加空格。"
         f"例如「오늘 뭐 먹었어요」正确，「오늘뭐먹었어요」错误。这是打字练习素材，分写错误会让学习者学到错误写法。\n"
@@ -265,7 +263,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
             if attempt == 0 or last_content is None:
                 user_message = "生成练习素材"
             else:
-                actual = _count_content_chars(last_content)
+                actual = count_content_chars(last_content)
                 if last_translation and re.search(r'[a-zA-Z]', last_translation):
                     user_message = (
                         f"上次的翻译「{last_translation}」出现了英文。"
@@ -306,7 +304,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
             # 翻译含英文 = 不合格，重新生成（与字数校验同一套重试机制）
             if re.search(r'[a-zA-Z]', translation):
                 continue
-            if min_chars <= _count_content_chars(content) <= max_chars:
+            if min_chars <= count_content_chars(content) <= max_chars:
                 return data
         except Exception as e:
             print(f"⚠️ 素材生成重试 {attempt + 1}/{max_retry} 失败: {e}")
