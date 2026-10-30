@@ -112,6 +112,18 @@ def init_db():
             cursor.execute(f"ALTER TABLE records ADD COLUMN {col} {col_def}")
         except sqlite3.OperationalError:
             pass
+    # 「新闻时事」已练清单（登录用户存库，关浏览器/换设备都不丢）
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS news_seen (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            content_key TEXT NOT NULL,
+            seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (user_id, content_key),
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    ''')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_news_seen_user ON news_seen (user_id, id DESC)')
     conn.commit()
     conn.close()
     print("✅ 数据库初始化完成")
@@ -124,6 +136,98 @@ def login_required(f):
             return jsonify({"error": "请先登录"}), 401
         return f(*args, **kwargs)
     return decorated
+
+
+# ---- 「新闻时事」已练清单 ----
+# 新闻库每个（难度+长度）格子只有几条到几十条，random.choice 会连着刷出同一句。
+# 这里把已经发过的素材指纹记下来，ai_handler 匹配时跳过；
+# 全部跳过完就自然落到 AI 生成分支（「本地练完了，让 AI 补一句」）。
+# 存指纹而不是原文，是因为指纹短、且不落用户练了什么原文。
+# 登录用户写 news_seen 表 —— 关浏览器、换设备、退出重登都不清零；
+# 未登录访客没有身份可用，只能退化存 session（关浏览器即失效）。
+NEWS_SEEN_KEY = 'news_seen'
+NEWS_SEEN_MAX = 20         # 匿名访客：存 session，受 cookie 4KB 限制
+NEWS_SEEN_DB_MAX = 200     # 登录用户：存数据库，足够覆盖整个本地新闻库
+
+
+def _seen_keys(user_id=None):
+    """取已练指纹清单：登录用户读库，匿名访客读 session。"""
+    if user_id is None:
+        return list(session.get(NEWS_SEEN_KEY) or [])
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            rows = conn.execute(
+                "SELECT content_key FROM news_seen WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+                (user_id, NEWS_SEEN_DB_MAX)
+            ).fetchall()
+        finally:
+            conn.close()
+        return [row[0] for row in rows]
+    except sqlite3.Error as e:
+        # 读不到就当没练过（宁可重复一句，也不能让生成接口 500）
+        print(f"读取已练清单失败: {e}")
+        return []
+
+
+def _store_seen(user_id, key):
+    """写入一条已练指纹，并裁掉超出上限的旧记录。"""
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        # OR REPLACE：重复练到同一句时把它的 id 顶到最新，剪枝优先淘汰真正久远的
+        conn.execute(
+            "INSERT OR REPLACE INTO news_seen (user_id, content_key) VALUES (?, ?)",
+            (user_id, key)
+        )
+        conn.execute(
+            "DELETE FROM news_seen WHERE user_id = ? AND id NOT IN ("
+            "  SELECT id FROM news_seen WHERE user_id = ? ORDER BY id DESC LIMIT ?)",
+            (user_id, user_id, NEWS_SEEN_DB_MAX)
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _remember_news(result):
+    """把刚发出的新闻素材记进已练清单（去重）。"""
+    sentences = (result or {}).get('sentences') or []
+    content = (sentences[0].get('content') or '') if sentences else ''
+    if not content:
+        return
+    key = ai_handler.content_key(content)
+    user_id = session.get('user_id')
+    if user_id is not None:
+        try:
+            _store_seen(user_id, key)
+        except sqlite3.Error as e:
+            # 记录失败不该让一次成功的生成变成 500
+            print(f"写入已练清单失败: {e}")
+        return
+    seen = [k for k in (session.get(NEWS_SEEN_KEY) or []) if k != key]
+    seen.append(key)
+    session[NEWS_SEEN_KEY] = seen[-NEWS_SEEN_MAX:]
+
+
+def _merge_session_news(user_id):
+    """登录/注册时把匿名期间练过的清单并进账号，避免登录后又刷到同一句。"""
+    keys = session.get(NEWS_SEEN_KEY) or []
+    if not keys:
+        return
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            conn.executemany(
+                "INSERT OR IGNORE INTO news_seen (user_id, content_key) VALUES (?, ?)",
+                [(user_id, k) for k in keys]
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        print(f"合并匿名已练清单失败: {e}")
+        return
+    session.pop(NEWS_SEEN_KEY, None)
 
 # ---- 注册 ----
 @app.route('/api/register', methods=['POST'])
@@ -150,6 +254,7 @@ def register():
     session['user_id'] = user_id
     session['username'] = username
     session.permanent = True
+    _merge_session_news(user_id)   # 匿名期间练过的清单并进账号
     return jsonify({"status": "success", "username": username})
 
 # ---- 登录 ----
@@ -170,11 +275,13 @@ def login():
     session['user_id'] = row[0]
     session['username'] = username
     session.permanent = True
+    _merge_session_news(row[0])   # 匿名期间练过的清单并进账号
     return jsonify({"status": "success", "username": username})
 
 # ---- 登出 ----
 @app.route('/api/logout', methods=['POST'])
 def logout():
+    # 只清 cookie 里的登录态；登录用户的已练清单在 news_seen 表里，退出重登还在
     session.clear()
     return jsonify({"status": "success"})
 
@@ -218,13 +325,17 @@ def generate_text():
     topic = data.get('topic', 'daily')
     difficulty = data.get('difficulty', 'medium')
     length = data.get('length', 'short')
+    # 只有新闻题材带「已练清单」：其余题材每个格子的本地素材有 20-38 条，不需要
+    seen = _seen_keys(session.get('user_id')) if topic == 'news' else None
     try:
-        result = ai_handler.get_korean_typing_content(difficulty, topic, length)
+        result = ai_handler.get_korean_typing_content(difficulty, topic, length, exclude=seen)
         if result is None:
             short_fallback = "커피 한 잔 하면서 즐겁게 연습해요."
             long_fallback = "아침에 커피 한 잔을 내려 마시면서 하루를 시작했습니다. 따뜻한 햇살이 좋았어요."
             content = long_fallback if length == "long" else short_fallback
             result = {"sentences": [{"content": content, "translation": "喝杯咖啡愉快地练习韩语吧！", "intensity": 2.0}]}
+        if topic == 'news':
+            _remember_news(result)
         return jsonify(result)
     except Exception as e:
         print(f"生成文本时出错: {e}")
