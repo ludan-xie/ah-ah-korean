@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import random
@@ -74,6 +75,25 @@ def _load_local_materials_safe(filename):
 
 REAL_NEWS = _load_local_materials_safe('data/news.json')
 
+
+def _count_content_chars(text):
+    """统计素材有效字符数：空白字符和 Unicode 标点不计入。"""
+    return sum(
+        1 for char in text
+        if not char.isspace() and not unicodedata.category(char).startswith('P')
+    )
+
+
+def content_key(text):
+    """素材的短指纹，用于「这条已经练过」的去重。
+
+    为什么不直接存原文：已练清单要写进 Flask session（签名 cookie），浏览器对单个
+    cookie 只有 4KB 上限，20 条韩语标题原样存就是 3KB 左右，压缩后仍可能顶到上限导致
+    会话丢失。取 md5 前 16 位后每条只占 16 字符，20 条不到 400 字节。
+    """
+    return hashlib.md5((text or '').encode('utf-8')).hexdigest()[:16]
+
+
 # 5. 各题材的场景池 —— 每次请求随机抽样注入提示词
 #
 # 只靠提示词让模型「自己注意多样化」是不可靠的：daily 原本只有「内容要贴近日常生活、
@@ -111,6 +131,17 @@ def _fallback_material(topic, length):
                        if length == "long" else "周末和朋友在公园里散步了。")
         return {"sentences": [{"content": content, "translation": translation, "intensity": 3.0}]}
 
+    if topic == "news":
+        # 新闻题材单独兜底：原来会掉进下面的咖啡文案，用户点「新闻时事」却拿到
+        # 「오늘도 커피 한 잔...」，题材完全串味。这里给一条新闻播报体。
+        if length == "long":
+            content = "오늘 서울은 맑겠고 낮 기온이 20도까지 오르겠습니다. 내일은 흐리고 비가 오겠습니다."
+            translation = "今天首尔晴朗，白天最高气温将升至20度。明天阴天有雨。"
+        else:
+            content = "서울은 오늘 맑고 기온이 20도까지 오릅니다."
+            translation = "首尔今天晴朗，气温最高升至20度。"
+        return {"sentences": [{"content": content, "translation": translation, "intensity": 3.0}]}
+
     if length == "long":
         content = "아침에 창문을 열었더니 따뜻한 햇살이 들어왔어요. 커피를 마시며 하루를 시작했습니다."
         translation = "早上打开窗户，温暖的阳光照了进来。我一边喝咖啡一边开始了新的一天。"
@@ -120,11 +151,17 @@ def _fallback_material(topic, length):
     return {"sentences": [{"content": content, "translation": translation, "intensity": 3.0}]}
 
 
-def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
+def get_korean_typing_content(difficulty="medium", topic="daily", length="short", exclude=None):
     """
     根据用户选择生成素材。优化点：严格提示 AI 控制字数。
+
+    exclude: 已练过的素材指纹集合（content_key 的结果，见 app.py 的 news_seen）。
+    这些条目会被跳过；全部跳过时自然落到下面的 AI 生成分支 —— 也就是「本地短句练完了，
+    让 AI 补一句」。不传则行为与原来完全一致。
     """
-    # 字数标准：TOPIK 按真题文档分界（短≤45 / 长>45），其余题材与前端标签一致（短 5-25 / 长 25-50）。
+    exclude = {str(k) for k in (exclude or ())}
+    # 字数标准：统计时忽略空白和标点。TOPIK 按真题文档分界（短≤45 / 长>45），
+    # 其余题材与前端标签一致（短 5-25 / 长 25-50）。
     # 该标准仅用于 AI 生成的字数控制；本地素材匹配信任文档标注（长短按语义分组，字数仅参考）。
     if topic == "topik":
         if length == "short":
@@ -144,7 +181,8 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         # 本地素材：信任文档标注（难度 + 长短），不做字数硬校验
         return [item for item in items
                 if item.get('difficulty') == difficulty
-                and item.get('length') == length]
+                and item.get('length') == length
+                and content_key(item.get('content')) not in exclude]
 
     # 如果题材是歌词/韩剧台词/TOPIK，优先从本地素材库筛选匹配的素材。
     # 无匹配时不再随机返回不符条目，继续走 AI 生成流程。
@@ -227,7 +265,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
             if attempt == 0 or last_content is None:
                 user_message = "生成练习素材"
             else:
-                actual = len(last_content)
+                actual = _count_content_chars(last_content)
                 if last_translation and re.search(r'[a-zA-Z]', last_translation):
                     user_message = (
                         f"上次的翻译「{last_translation}」出现了英文。"
@@ -268,7 +306,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
             # 翻译含英文 = 不合格，重新生成（与字数校验同一套重试机制）
             if re.search(r'[a-zA-Z]', translation):
                 continue
-            if min_chars <= len(content) <= max_chars:
+            if min_chars <= _count_content_chars(content) <= max_chars:
                 return data
         except Exception as e:
             print(f"⚠️ 素材生成重试 {attempt + 1}/{max_retry} 失败: {e}")

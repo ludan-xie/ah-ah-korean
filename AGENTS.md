@@ -73,7 +73,10 @@ tests/test_app.py            — 测试
 
 三个入口函数：
 
-- `get_korean_typing_content(difficulty, topic, length)` — topic 为 `lyrics` / `drama` / `topik` / `news` 时优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；无命中或其他题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。生成结果先经 `clean_content()` 归一化再校验长度。**关思考**，不设 `max_tokens`。
+- `get_korean_typing_content(difficulty, topic, length, exclude=None)` — topic 为 `lyrics` / `drama` / `topik` / `news` 时优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；无命中或其他题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。生成结果先经 `clean_content()` 归一化再校验长度。**关思考**，不设 `max_tokens`。
+  - `exclude` 是「已练过」的素材指纹集合（`content_key()` = md5 前 16 位），命中的本地条目会被跳过；**全部跳过时自然落到 AI 生成分支** —— 即「本地短句练完了让 AI 补一句」。仅 `/api/generate` 对 `topic=news` 传入。
+  - 清单的存放位置按身份分两路（`app.py`）：**登录用户写 `news_seen` 表**（`user_id` + `content_key`，上限 `NEWS_SEEN_DB_MAX=200`，超了按 `id DESC` 剪枝），关浏览器、换设备、退出重登都不会清零；**匿名访客只能存 session**（`NEWS_SEEN_KEY`，上限 20 条），关浏览器即失效。登录/注册时 `_merge_session_news()` 把匿名期间的清单并入账号。两条路都只存指纹不存原文。
+  - 新闻库每个（难度+长度）格子只有个位数到几十条，且 `data/news.json` 全部标 `medium`，所以 `easy/hard` 一律走 AI。
 - `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解语法词汇，可带当前练习句和最近 10 轮历史。**开思考**（拆句子/比语法点用得上），`max_tokens=3000`（推理与正文共用预算），预算耗尽自动关思考重试一次。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**。纯标点差异（全角/半角、引号弯直）由 `_strip_punct()` 做确定性判定，不进模型；只去标点不去空格，띄어쓰기 错误仍会被判错。
 

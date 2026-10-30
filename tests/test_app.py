@@ -118,7 +118,7 @@ class TestGenerateAPI:
             'sentences': [{'content': '안녕하세요', 'translation': '你好', 'intensity': 3.0}]
         }
         monkeypatch.setattr(ai_handler, 'get_korean_typing_content',
-                            lambda d, t, l: mock_result)
+                            lambda d, t, l, exclude=None: mock_result)
         r = client.post('/api/generate', json={
             'topic': 'daily', 'difficulty': 'easy', 'length': 'short'
         })
@@ -238,6 +238,194 @@ class TestTtsAPI:
         monkeypatch.setattr(tts, '_synthesize_to_file', boom)
         r = client.get('/api/tts', query_string={'text': '다른문장입니다'})
         assert r.status_code == 502
+
+
+class TestNewsShortExhaustion:
+    """新闻题材的「已练清单」：本地短句练完之前不重样，练完之后由 AI 补一句
+
+    背景：新闻库每个（难度+长度）格子只有个位数到几十条，random.choice 会连着刷出同一句；
+    而新增的过滤规则上线后 medium+short 只剩 5 条，重复感更明显。
+    """
+
+    def _local_short(self):
+        from src import ai_handler
+        return {it['content'] for it in ai_handler.REAL_NEWS
+                if it.get('difficulty') == 'medium' and it.get('length') == 'short'}
+
+    def _ai_stub(self, monkeypatch, content, translation):
+        import types
+        from src import ai_handler
+        payload = json.dumps({'sentences': [
+            {'content': content, 'translation': translation, 'intensity': 3.0}]})
+
+        class _Completions:
+            def create(self, **kwargs):
+                choice = types.SimpleNamespace(
+                    message=types.SimpleNamespace(content=payload),
+                    finish_reason='stop')
+                return types.SimpleNamespace(choices=[choice])
+
+        monkeypatch.setattr(ai_handler, 'client',
+                            types.SimpleNamespace(chat=types.SimpleNamespace(completions=_Completions())))
+        return ai_handler
+
+    def test_local_served_once_each_then_ai(self, client, monkeypatch):
+        local = self._local_short()
+        assert local, '本地新闻短句库为空，无法验证'
+        ai_sentence = '오늘 서울은 맑고 기온이 스무 도까지 오릅니다.'
+        self._ai_stub(monkeypatch, ai_sentence, '首尔今天晴朗，气温升至二十度。')
+
+        got = []
+        for _ in range(len(local)):
+            r = client.post('/api/generate', json={
+                'topic': 'news', 'difficulty': 'medium', 'length': 'short'})
+            assert r.status_code == 200
+            got.append(r.get_json()['sentences'][0]['content'])
+        assert len(set(got)) == len(local), f'本地短句被重复发出: {got}'
+        assert set(got) == local, '应有且只有本地条目'
+
+        # 第 N+1 次：本地已无未练条目 -> 落到 AI 生成
+        r = client.post('/api/generate', json={
+            'topic': 'news', 'difficulty': 'medium', 'length': 'short'})
+        assert r.get_json()['sentences'][0]['content'] == ai_sentence
+
+    def test_session_stores_fingerprints_not_text(self, client):
+        """session 存的是 16 位指纹：原样存 20 条韩语标题会把 4KB cookie 顶爆"""
+        r = client.post('/api/generate', json={
+            'topic': 'news', 'difficulty': 'medium', 'length': 'short'})
+        content = r.get_json()['sentences'][0]['content']
+        with client.session_transaction() as sess:
+            seen = sess.get('news_seen') or []
+        assert len(seen) == 1
+        assert len(seen[0]) == 16 and all(c in '0123456789abcdef' for c in seen[0])
+        assert content not in seen
+
+    def test_other_topics_do_not_record(self, client):
+        client.post('/api/generate', json={
+            'topic': 'lyrics', 'difficulty': 'easy', 'length': 'short'})
+        with client.session_transaction() as sess:
+            assert not sess.get('news_seen')
+
+
+class TestNewsSeenPersistence:
+    """已练清单的持久化：登录用户写库，关浏览器 / 换设备 / 退出重登都不清零
+
+    匿名访客没有身份可用，只能退化成 session 里的短期清单（关浏览器即失效）；
+    登录那一刻会把匿名期间的清单并入账号。
+    """
+
+    LOCAL_SHORT = [
+        {'content': '내일 서울에 비가 내리겠습니다.', 'translation': '明天首尔将下雨。',
+         'difficulty': 'medium', 'length': 'short'},
+        {'content': '지하철 2호선 운행이 조정됩니다.', 'translation': '地铁2号线运行调整。',
+         'difficulty': 'medium', 'length': 'short'},
+        {'content': '국립중앙박물관에서 특별전이 열립니다.', 'translation': '国立中央博物馆举办特展。',
+         'difficulty': 'medium', 'length': 'short'},
+    ]
+    AI_SENTENCE = '오늘 서울은 맑고 기온이 스무 도까지 오릅니다.'
+
+    @pytest.fixture
+    def env(self, tmp_path, monkeypatch):
+        import types
+        import app as app_module
+        from src import ai_handler
+
+        # 独立数据库：避免 register/_store_seen 写进真实的 instance/data.db
+        monkeypatch.setattr(app_module, 'DB_PATH', str(tmp_path / 'iso.db'))
+        app_module.init_db()
+        monkeypatch.setattr(ai_handler, 'REAL_NEWS', self.LOCAL_SHORT)
+
+        payload = json.dumps({'sentences': [
+            {'content': self.AI_SENTENCE, 'translation': '首尔今天晴朗，气温升至二十度。', 'intensity': 3.0}]})
+
+        class _Completions:
+            def create(self, **kwargs):
+                choice = types.SimpleNamespace(
+                    message=types.SimpleNamespace(content=payload), finish_reason='stop')
+                return types.SimpleNamespace(choices=[choice])
+
+        monkeypatch.setattr(ai_handler, 'client', types.SimpleNamespace(
+            chat=types.SimpleNamespace(completions=_Completions())))
+        return app_module
+
+    def _gen(self, client):
+        r = client.post('/api/generate', json={
+            'topic': 'news', 'difficulty': 'medium', 'length': 'short'})
+        assert r.status_code == 200
+        return r.get_json()['sentences'][0]['content']
+
+    def _rows(self, env):
+        conn = sqlite3.connect(env.DB_PATH)
+        try:
+            return conn.execute(
+                "SELECT u.username, n.content_key FROM news_seen n "
+                "JOIN users u ON u.id = n.user_id ORDER BY n.id").fetchall()
+        finally:
+            conn.close()
+
+    def test_survives_new_device_and_logout(self, env):
+        c1 = env.app.test_client()
+        assert c1.post('/api/register',
+                       json={'username': 'u1', 'password': 'p1'}).status_code == 200
+        got = [self._gen(c1) for _ in range(3)]
+        assert set(got) == {it['content'] for it in self.LOCAL_SHORT}
+        assert self._gen(c1) == self.AI_SENTENCE          # 本地练完 -> AI 补一句
+
+        assert c1.post('/api/logout').status_code == 200
+
+        # 全新 client = 另一台设备（或清过 cookie 的浏览器），重新登录
+        c2 = env.app.test_client()
+        assert c2.post('/api/login',
+                       json={'username': 'u1', 'password': 'p1'}).status_code == 200
+        assert self._gen(c2) == self.AI_SENTENCE, '已练清单没跨会话保留，又发了一次本地条目'
+
+    def test_logged_in_list_lives_in_db_not_cookie(self, env):
+        """登录用户不往 session 里塞指纹：cookie 不会因练得多而膨胀"""
+        c = env.app.test_client()
+        c.post('/api/register', json={'username': 'u2', 'password': 'p1'})
+        self._gen(c)
+        with c.session_transaction() as sess:
+            assert not sess.get('news_seen')
+        assert len(self._rows(env)) == 1
+
+    def test_anonymous_list_merged_on_login(self, env):
+        c = env.app.test_client()
+        first = self._gen(c)                              # 匿名练一条
+        with c.session_transaction() as sess:
+            assert len(sess.get('news_seen') or []) == 1
+
+        c.post('/api/register', json={'username': 'u3', 'password': 'p1'})
+        with c.session_transaction() as sess:
+            assert not sess.get('news_seen'), '并库后应清掉 session 里的临时清单'
+
+        rest = [self._gen(c) for _ in range(2)]
+        assert set(rest) == {it['content'] for it in self.LOCAL_SHORT} - {first}
+
+    def test_prunes_beyond_cap(self, env, monkeypatch):
+        monkeypatch.setattr(env, 'NEWS_SEEN_DB_MAX', 2)
+        c = env.app.test_client()
+        c.post('/api/register', json={'username': 'u4', 'password': 'p1'})
+        conn = sqlite3.connect(env.DB_PATH)
+        user_id = conn.execute(
+            "SELECT id FROM users WHERE username = 'u4'").fetchone()[0]
+        conn.close()
+
+        for key in ('a', 'b', 'c'):
+            env._store_seen(user_id, key)
+        assert env._seen_keys(user_id) == ['c', 'b']     # 新增的在前，旧的被裁掉
+
+
+class TestNewsFallback:
+    def test_news_fallback_is_news_flavored(self, monkeypatch):
+        """AI 不可用且本地已练完时，不能掉进「今天也喝杯咖啡」的咖啡文案"""
+        from src import ai_handler
+        monkeypatch.setattr(ai_handler, 'client', None)
+        exclude = {ai_handler.content_key(it['content']) for it in ai_handler.REAL_NEWS}
+        result = ai_handler.get_korean_typing_content(
+            'medium', 'news', 'short', exclude=exclude)
+        content = result['sentences'][0]['content']
+        assert content
+        assert '커피' not in content
 
 
 class TestSpeakFrontendContract:
