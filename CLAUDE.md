@@ -65,11 +65,19 @@ tests/test_app.py            — 测试
 
 ### AI 模块 (`src/ai_handler.py`)
 
-使用 OpenAI 兼容客户端连接 DeepSeek API（`https://api.deepseek.com`）。三个入口函数：
+使用 OpenAI 兼容客户端连接 DeepSeek API（`https://api.deepseek.com`）。
 
-- `get_korean_typing_content(difficulty, topic, length)` — topic 为 `lyrics` / `drama` / `topik` 时优先查本地 JSON 素材库（难度、长度标注、实际字数三者都匹配才算命中）；无命中或其他题材（daily, coffee, news）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本。用 `deepseek-v4-flash`，不设 `max_tokens`。
-- `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解韩语语法词汇。可带当前练习句作上下文、最近 10 轮历史。用 `deepseek-chat`。
-- `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。
+**模型名只有一个入口**：`MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")`。DeepSeek 的模型 ID 更迭很快（`deepseek-chat` 已于 2026-07-24 停用，`deepseek-v4-flash` 已退役、仅剩临时路由到 V4.1 Flash），所以不要在函数里硬编码模型名，换模型只改 `.env` 的 `DEEPSEEK_MODEL`。
+
+**思考模式通过 `extra_body` 显式声明**（`NO_THINKING` / `THINKING` 两个常量）。实测生成任务开思考 63 output tokens（其中 59 是推理链）、关掉只要 3 tokens，延迟 6.7s → 1.6s，质量无差异。
+
+三个入口函数：
+
+- `get_korean_typing_content(difficulty, topic, length)` — topic 为 `lyrics` / `drama` / `topik` 时优先查本地 JSON 素材库（难度、长度标注、实际字数三者都匹配才算命中）；无命中或其他题材（daily, coffee, news）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。**关思考**，不设 `max_tokens`。
+- `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解韩语语法词汇。可带当前练习句作上下文、最近 10 轮历史。**开思考**，`max_tokens=3000`，预算耗尽自动关思考重试一次。
+- `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**；纯标点差异由 `_strip_punct()` 确定性判定（只去标点、不去空格，띄어쓰기 错误照旧判错）。
+
+无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，三个入口各自降级，进程照常启动。
 
 素材长度标准与前端标签一致：短句 5-25 字，长句 25-50 字。
 
@@ -102,7 +110,7 @@ cd ~/ah-ah-korean && git pull origin main && sudo systemctl restart ahah
 
 ## 已知问题
 
-- 调用 DeepSeek 时**不要给推理型模型（`deepseek-v4-flash`）设小的 `max_tokens`**：思维链会吃光预算，`content` 返回空串且 `finish_reason=length`，接口是 200 成功但正文为空，错误会被静默吞掉。对话已改用 `deepseek-chat`。新增 AI 调用时应显式检查 content 是否为空并当作失败处理。
+- **思考模式与 `max_tokens` 共用预算**：开思考时推理链先吃掉 token，预算耗尽后 `content` 返回空串且 `finish_reason=length`，接口 200 成功但正文为空，错误会被静默吞掉。咖啡师对话已给到 3000 并在耗尽时自动关思考重试。新增 AI 调用时要么关思考，要么显式检查 content 是否为空并当作失败处理。
 - `deploy/gunicorn.conf.py` 和 `deploy/ahah.service` 是服务器配置的**存档副本**，服务器上用的是它自己那两份（未纳入 git）。在服务器上改了配置记得同步回仓库。
 - nginx 配置尚未纳入 git，换机器时需要重新编写。
 - 朗读的服务端兜底依赖 edge-tts，**国内 IP 有 403 限流风险**：处置顺序（升级库 → 校时钟 → 降速 → 换供应商）和冒烟测试见 DEPLOY.md。`instance/tts_cache/` 是合成缓存，删了会重建，但别当垃圾清（预热过的素材靠它秒回）。

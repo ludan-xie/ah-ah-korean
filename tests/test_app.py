@@ -286,3 +286,65 @@ class TestAIGeneratedContentCleaned:
         monkeypatch.setattr(ai_handler, 'client', stub)
         result = ai_handler.get_korean_typing_content('easy', 'daily', 'short')
         assert result['sentences'][0]['content'] == clean
+
+
+class TestAIModelConfig:
+    """模型名与思考模式的护栏
+
+    改动前三个函数各自硬编码 'deepseek-v4-flash' / 'deepseek-chat'：
+    前者已退役、后者已停用，官方收回后三个功能会同时静默降级。
+    """
+
+    def _stub(self, monkeypatch, payload, captured):
+        import types
+        from src import ai_handler
+
+        class _Completions:
+            def create(self, **kwargs):
+                captured.append(kwargs)
+                choice = types.SimpleNamespace(
+                    message=types.SimpleNamespace(content=payload),
+                    finish_reason='stop')
+                return types.SimpleNamespace(choices=[choice])
+
+        stub = types.SimpleNamespace(chat=types.SimpleNamespace(completions=_Completions()))
+        monkeypatch.setattr(ai_handler, 'client', stub)
+        return ai_handler
+
+    def test_generate_uses_configured_model_without_thinking(self, monkeypatch):
+        captured = []
+        payload = json.dumps({'sentences': [{
+            'content': '오늘 뭐 먹었어요', 'translation': '今天吃了什么', 'intensity': 3.0}]})
+        h = self._stub(monkeypatch, payload, captured)
+        h.get_korean_typing_content('easy', 'daily', 'short')
+        assert captured[0]['model'] == h.MODEL
+        assert captured[0]['extra_body'] == {'thinking': {'type': 'disabled'}}
+
+    def test_chat_keeps_thinking(self, monkeypatch):
+        captured = []
+        h = self._stub(monkeypatch, '안녕하세요', captured)
+        assert h.chat_with_barista('hi')['reply'] == '안녕하세요'
+        assert captured[-1]['model'] == h.MODEL
+        assert captured[-1]['extra_body'] == {'thinking': {'type': 'enabled'}}
+
+    def test_analyze_punct_only_short_circuits(self, monkeypatch):
+        captured = []
+        h = self._stub(monkeypatch, json.dumps(
+            {'is_correct': False, 'error_type': '标点错误', 'explanation': 'x'}), captured)
+        # 纯半角/全角差异：确定性判定，不调 API
+        r = h.analyze_typing_error('한국어를 공부해요.', '한국어를 공부해요。')
+        assert r['is_correct'] is True
+        assert captured == []
+        # 分写错误必须照旧送模型判错（去掉标点时不能连空格一起抹平）
+        r2 = h.analyze_typing_error('오늘 뭐 먹었어요', '오늘뭐먹었어요')
+        assert captured[0]['extra_body'] == {'thinking': {'type': 'disabled'}}
+        assert r2['is_correct'] is False
+
+    def test_missing_key_degrades_without_crash(self, monkeypatch):
+        from src import ai_handler
+        monkeypatch.setattr(ai_handler, 'client', None)
+        # 没有 Key 也不能抛异常，三级降级各自有输出
+        assert ai_handler.get_korean_typing_content('medium', 'daily', 'short')['sentences'][0]['content']
+        assert ai_handler.analyze_typing_error('저는 학생이에요.', '저가 학생이에요.')['is_correct'] is False
+        assert ai_handler.chat_with_barista('hi')['error']
+

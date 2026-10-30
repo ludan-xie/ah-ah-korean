@@ -32,6 +32,14 @@ python app.py
 
 > 💡 没有 API Key 也能运行，AI 功能不可用时会自动使用本地素材库兜底。
 
+可选环境变量（写在 `.env` 里，不填就用默认值）：
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `DEEPSEEK_MODEL` | `deepseek-flash` | 模型 ID。官方下线旧模型时改这一行即可，不用动代码 |
+| `DEEPSEEK_TIMEOUT` | `60` | 单次请求超时（秒） |
+| `DEEPSEEK_CHAT_MAX_TOKENS` | `3000` | 咖啡师对话的 token 预算（推理 + 正文） |
+
 ## 📁 项目结构
 
 ```
