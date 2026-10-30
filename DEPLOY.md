@@ -215,6 +215,29 @@ sudo systemctl restart ahah && systemctl status ahah
 cp ~/ah-ah-korean/instance/data.db ~/data.db.bak
 ```
 
+### 日常看数据（用户数 / PV·UV / 练习量 / AI 调用）
+
+不用连数据库、不用写 SQL：
+
+```bash
+cd ~/ah-ah-korean && venv/bin/python scripts/stats.py            # 最近 14 天
+venv/bin/python scripts/stats.py --days 30                       # 换时间跨度
+sudo venv/bin/python scripts/stats.py                            # 读不了 nginx 日志时加 sudo
+```
+
+几点要知道：
+
+- **腾讯云控制台看不到 PV/UV**。CVM 监控只有 CPU 和公网带宽，本站没接 CLB/CDN/WAF/CLS，
+  所以 PV 的唯一来源是 access log，数据库也不记访问。
+- **PV 只算 `GET /`（首页打开次数）**，静态资源和 `/api/*` 不算；**UV 按 IP 去重**，
+  只有 nginx 日志有真实 IP，退到 `logs/gunicorn_access.log` 时 UV 会显示 `-`。
+- **时区**：`created_at` 是 SQLite 的 `CURRENT_TIMESTAMP`（UTC），脚本统一 `+8 小时`
+  转北京时间再按天分组，所以看到的「今天」是真正的北京日期。
+- nginx 日志默认每日轮转、保留 14 份，脚本会自动连带读 `access.log.1` 和 `.gz`；
+  想看更早的历史得自己 `zgrep`。`logs/gunicorn_access.log` **没有轮转**，会一直涨，
+  嫌大就给它补一份 logrotate 配置。
+- 脚本以只读方式打开数据库（URI `mode=ro`），不会误改线上数据。
+
 ---
 
 ## 从零重建（换机器 / 服务器挂了）
