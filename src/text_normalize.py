@@ -19,6 +19,15 @@
 """
 
 import re
+import unicodedata
+
+
+def count_content_chars(text):
+    """统计素材有效字符数，忽略空白字符和 Unicode 标点。"""
+    return sum(
+        1 for char in text
+        if not char.isspace() and not unicodedata.category(char).startswith('P')
+    )
 
 # 单字符 → 等价可输入形式
 MAP = {

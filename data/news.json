@@ -1,1802 +1,2002 @@
 [
   {
-    "content": "[쇼츠] 화염 가로지르며 초토화...미 B-2 폭격기의 가공할 위력",
-    "translation": "[短视频] 穿越火焰化为焦土……美国B-2轰炸机的可怕威力",
+    "content": "시카고 출신 레오 14세, 교황 최초로 미 선거에 투표(종합)",
+    "translation": "芝加哥出身的14岁莱奥成为首位在教皇选举中投票的美国人（综合）",
     "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828142500704",
-    "date": "2026-08-28"
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030120551009",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "이대통령 \"청년에 기회 만들어줘야...경제 파이 키우는 게 중요\"",
-    "translation": "李总统：“必须为青年创造机会……扩大经济蛋糕很重要”",
+    "content": "최불암 영정앞에 선 김혜자 \"너무 그리운 사람...곧 만나자\"(종합2보)",
+    "translation": "站在崔佛岩遗像前的金惠子\"太想念的人……不久后见\"（综合2报）",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828131900001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030101152005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "야이상휘, '대통령 사건 공소취소 금지' 형소법 개정안 발의",
-    "translation": "在野党李相辉提出《刑事诉讼法》修正案，禁止撤销总统案件公诉",
+    "content": "'코미디 거장' 미타니 고키 \"웃음기 뺀 권력, 예술의 대립 그려\"",
+    "translation": "'喜剧巨匠'三谷幸喜\"剥离笑意的权力，描绘与艺术的对立\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030176700005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "중베이징서 맛보는 K-라이프스타일...한국문화원, '광화동' 개설",
+    "translation": "在北京品尝K-生活方式……韩国文化院开设'光华洞'",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030175400083",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'괴짜' 김수로가 만든 뮤지컬 '마제스티'...\"괴짜가 바꾸는 세상\"",
+    "translation": "'怪才'金秀路打造的音乐剧《Majesty》……\"怪才改变世界\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030165400005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "행안장관, 핼러윈 하루 앞 홍대거리 점검...\"안전관리 만전\"",
+    "translation": "行政安全部长官在万圣节前一天检查弘大街区……\"安全管理万无一失\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030052600530",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "EBS 사장 후보 9명으로 압축...사추위 심사 절차 돌입",
+    "translation": "EBS社长候选人缩减至9人……遴选委员会进入审查程序",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030165300005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "\"사람에게 필요한 것은 사람\"...사회 그늘 돌아보라던 최불암(종합)",
+    "translation": "\"人需要的是人\"……呼吁关注社会阴暗角落的崔佛岩（综合）",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030002151005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "방미통위, 방송 송출 중단 대비 합동훈련...15개 기관 참여",
+    "translation": "放送通信委员会举行播出中断应对联合演练……15个机构参与",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030159400017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'2026 KOREA 울산 세계궁도대회' 개막...38개국 700여 명 참가",
+    "translation": "'2026 KOREA蔚山世界弓道大会'开幕……38国700余人参加",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828131800001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030153000057",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "국힘, 청 '손봉기 반려'에 \"명백한 삼권분립 부정, 헌법위반\"",
-    "translation": "国民力量党就青瓦台“退回孙凤基”称“明显否定三权分立、违反宪法”",
+    "content": "김천 명물 김밥, 서울 성수동에 뜬다...내달 6~8일 팝업스토어",
+    "translation": "金泉名物紫菜包饭登陆首尔圣水洞……下月6至8日开设快闪店",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030153800053",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "내달 1일 광화문~올림픽공원 교통 통제...마라톤 행사",
+    "translation": "下月1日光化门至奥林匹克公园交通管制……马拉松活动",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030150100004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[공연소식] 연극 '미안해 아빠' 12월 초연...서경석, 조혜련 출연",
+    "translation": "[演出消息] 话剧《对不起爸爸》12月首演……徐京锡、赵惠莲出演",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030148400005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "인천공항 장애에 중항공사 상품 수속 지연...국적기는 정상",
+    "translation": "仁川机场故障致中航司商品手续延迟……国籍航班正常",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030147600030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'가끔 쓰는데 사기는 부담'...시흥시, 생활공구 무료 대여 서비스",
+    "translation": "'偶尔用用但买太负担'……始兴市推出生活工具免费租赁服务",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030145300061",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한국성우협회, 지음AI와 업무협약...\"AI 시대 성우 권리 보호\"",
+    "translation": "韩国声优协会与Jieum AI签署业务协议……\"AI时代保护声优权利\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030142100005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "프랑스서 무장애 소리극 '옥이' 하이라이트 공연",
+    "translation": "法国上演无障碍声音剧《玉儿》精选演出",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030143300005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "장동혁 \"박정희, 근대화 국부\"...'보수 성지'서 지지층 결집 행보(종합)",
+    "translation": "张东赫\"朴正熙是现代化国父\"……在'保守圣地'凝聚支持层（综合）",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030083751001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "성시경, 12월 KSPO돔서 4일간 연말 콘서트",
+    "translation": "成始璄12月在KSPO Dome举行为期四天的年末演唱会",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030136700005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[여행소식] 한, 불 수교 140주년...프렌치 데이즈 인 서울' 개최",
+    "translation": "[旅游消息] 韩法建交140周年……'French Days in Seoul'举办",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030128600542",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[여행소식] 갓 쓴 스누피가 관광객 맞는다...전국 5곳서 환영주간",
+    "translation": "[旅游消息] 戴礼帽的史努比迎接游客……全国5地举办欢迎周",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030129600542",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "부산 삼락, 화명 수상 레포츠타운 지점 조류경보 '해제'",
+    "translation": "釜山三乐、华明水上休闲运动城解除藻类警报",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030134600051",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[옥천소식] 제2회 산성문화축제 31일 열려",
+    "translation": "[沃川消息] 第二届山城文化节31日举行",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030047500064",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "네이버웹툰 '마루는 강쥐', 창신동 문구거리 팝업스토어",
+    "translation": "Naver网漫《马鲁是狗狗》在昌信洞文具街开设快闪店",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030133500005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "언론사도 해킹 피해...머니투데이 \"개인정보 1천367건 유출\"",
+    "translation": "媒体也遭黑客攻击……MoneyToday称\"1367条个人信息泄露\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030132000005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "중서 북한 관광상품 홍보 확산...일각선 불발 관측도",
+    "translation": "中俄朝鲜旅游产品宣传扩大……也有观点认为难以成行",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030126400083",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "서대문구, '취약계층 어르신 건강관리지원' 협약",
+    "translation": "西大门区签署\"弱势群体老人健康管理支援\"协议",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030129300004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "서울 북촌에 '경남웰컴센터'...수도권 주민의 경남 이주 지원",
+    "translation": "首尔北村设\"庆南欢迎中心\"……支持首都圈居民移居庆南",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030084500052",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "부천시, 아이스월드 '빙파니아' 12월 19일 개장",
+    "translation": "富川市冰雪世界\"冰芬尼亚\"12月19日开业",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030128000065",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "교황도 중간선거 한표...일리노이주 부재자 투표 신청",
+    "translation": "教皇也投中期选举一票……伊利诺伊州申请缺席投票",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030120500009",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이창동 첫 단편 '심장소리' 넷플릭스 공개...전도연, 설경구 출연",
+    "translation": "李沧东首部短片《心跳声》上线Netflix……全度妍、薛景求出演",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030115300005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "은평구, 김장 쓰레기 일반종량제봉투 배출 한시 허용",
+    "translation": "恩平区限时允许泡菜垃圾用普通计量制垃圾袋排放",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030118900004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한국전쟁 당시 '함평사건' 민간인 희생자 합동 추모식 거행",
+    "translation": "韩国战争时期\"咸平事件\"平民牺牲者联合追悼仪式举行",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030118100054",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "아이브, 소방관 위한 목소리 재능기부 프로젝트 참여",
+    "translation": "IVE参与为消防员发声的才能捐赠项目",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030117900005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "마산가고파국화축제 D-1...'가을바다+국화' 정취에 흥행 기대",
+    "translation": "马山菊花节倒计时1天……\"秋海+菊花\"风情有望大卖",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030114600052",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "전북도-중국 산둥성 우호교류 20주년...문화, 산업 등 교류 협력",
+    "translation": "全北道与中国山东省友好交流20周年……开展文化、产业等交流合作",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030111800055",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "\"17년째 공사 언양읍성 복원...'도심 살리기' 정책으로 전환해야\"",
+    "translation": "\"蔚山彦阳邑城修复已17年……应转向'振兴城市'政策\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030113700057",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "백석학원 설립 50주년 기념대회...\"새로운 50년, 100년 준비\"",
+    "translation": "白石学院建校50周年纪念大会……\"准备新的50年、100年\"",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828126900001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030114500063",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "여, 청 '손봉기 반려'에 \"국민주권, 적법절차 위한 조치\"",
-    "translation": "执政党就青瓦台“退回孙凤基”称“为维护国民主权和正当程序的措施”",
+    "content": "세종학당재단 우수학습자 8명, K팝 아이돌 그룹과 한국어 대결",
+    "translation": "世宗学堂财团8名优秀学习者与K-POP偶像组合进行韩语对决",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828125400001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030106200371",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[쇼츠] 도쿄서 운전대 돌리니 '부릉'...7천800km 밖 장갑차 원격조종",
-    "translation": "[短视频] 在东京转动方向盘‘嗡嗡’……远程操控7800公里外的装甲车",
+    "content": "최휘영 \"내년 문학 예산 778억원 편성...올해보다 67% 증액\"",
+    "translation": "崔辉永：\"明年文学预算编制778亿韩元……较今年增加67%\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030112100005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "가을밤의 클래식 하모니...내달 5일 송파구립합창단 정기연주회",
+    "translation": "秋夜古典和声……下月5日松坡区立合唱团定期音乐会",
+    "difficulty": "easy",
+    "length": "long",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030113100004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "바바리코트 휘날리며 작별 인사...최불암, '수사반장' 동료들 곁으로",
+    "translation": "风衣飘扬中告别……崔佛岩走向《搜查班长》同僚身旁",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828132600704",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030095500005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "정기국회 단합 노렸지만...여 '석청 갈등', 국힘 '박참석' 부각만",
-    "translation": "虽想借定期国会团结，但执政党‘石青矛盾’、国民力量党‘朴出席’被凸显",
+    "content": "살곶이에서 서울숲까지...내달 1일 성동구민 한마음 걷기대회",
+    "translation": "从箭串到首尔林……下月1日城东区民同心健走大会",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030111900004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여수 예울마루 창작스튜디오 입주 작가전 '그 사이의 울림들'",
+    "translation": "丽水Yeulmaru创作工作室入驻作家展《其间的回响》",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030111100054",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'폭설' 감독 \"천재 김윤석과 괴인 구교환의 만남, 짭짤했죠\"",
+    "translation": "《暴雪》导演：“天才金允锡与怪人具教焕的相遇，真够味儿吧”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030107100005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "세계 섬 지역 마이스 협력 강화...제주서 '아일랜드 커넥트' 출범",
+    "translation": "加强世界岛屿地区MICE合作……济州启动“Island Connect”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030109800056",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "60여년 닫혔던 원주 캠프롱 시민 품으로...31일부터 부분 개방",
+    "translation": "关闭60余年的原州Camp Long向市民开放……31日起部分开放",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828125100001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030108200062",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "한총리, 경제단체장들에 \"신속 해결 가능한 규제는 즉시 해소\"(종합)",
-    "translation": "韩总理对经济团体负责人表示“能迅速解决的规制立即消除”（综合）",
+    "content": "기아대책, '8년째 아동 후원' 성악가 안세권 홍보대사 위촉",
+    "translation": "希望之友会委任“连续8年资助儿童”的声乐家安世权为宣传大使",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030102600371",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "게임 '배틀그라운드', 넷플릭스 시리즈 된다...실사화 발표",
+    "translation": "游戏《绝地求生》将改编为Netflix剧集……宣布真人化",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030103800017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "유산청, 종묘앞 세운4구역 매장유산심의 또 보류...서울시 \"조속히\"",
+    "translation": "国家遗产厅再次搁置宗庙前所建4区埋藏遗产审议……首尔市称“尽快”",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030099400004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "권력, 자본의 이중성에 날린 교묘한 펀치...오페라 '라인의 황금'",
+    "translation": "对权力与资本双重性的巧妙一击……歌剧《莱茵的黄金》",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030092500005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "귀뚜라미문화재단, 강북구 학생 113명에 장학금 1억원",
+    "translation": "蟋蟀文化财团向江北区113名学生发放1亿韩元奖学金",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030099000004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "도봉구, 11월 2일 '땡겨요' 상품권 발행",
+    "translation": "道峰区11月2日发行“Ttaenggyeo”商品券",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030098600004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[부고] 서효림(뷰어스 기자)씨 부친상",
+    "translation": "[讣告] 徐孝琳（Viewers记者）之父去世",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030093300704",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "김원훈 \"부담감에 점심도 못 먹어...'직장인들' 진심으로 임했죠\"",
+    "translation": "金元勋：“因压力连午饭都吃不下……真心投入《职场人们》”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030092200005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "정부, 국가봉사동물 은퇴 후 복지 확대...전담 센터 설립 추진",
+    "translation": "政府扩大国家服务犬退役后福利……推进设立专职中心",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030060000030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "장동혁, 박정희 생가 찾아 \"근대화의 국부...흔들리지 않는 역사\"",
+    "translation": "张东赫访问朴正熙故居称“现代化的国父……不可动摇的历史”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030083700001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "리센느 공연 보고 갤럭시 쇼핑...네이버, 삼성전자 라이브",
+    "translation": "看Riize演出、逛Galaxy购物……Naver与三星电子直播",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030085800017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[부고] 성행경(서울경제신문 건설부동산부장)씨 부친상",
+    "translation": "[讣告] 成幸庆（首尔经济新闻建设房地产部长）之父去世",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030083000505",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "부산범시민사회단체연합 \"국제신문의 조속한 정상화\" 촉구",
+    "translation": "釜山泛市民社会团体联合要求“国际新闻尽快恢复正常”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030082700051",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'최고 명승지' 지리산 뱀사골 단풍, 다음 주 절정 이를 듯",
+    "translation": "“最佳名胜”智异山蛇骨谷红叶下周或将进入最佳观赏期",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030079500055",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "시몬스, 이천 시몬스 테라스서 크리스마스 트리, 조명 행사",
+    "translation": "Simmons在利川Simmons Terrace举办圣诞树与灯光活动",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030078800030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "남종화에 아크릴을 입히다...박항환, 통인화랑서 초대전",
+    "translation": "为南宗画披上丙烯……朴恒焕在通仁画廊举办邀请展",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030076600005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "포천시, 공공예식 시사회 '미리 매리 포천' 열어",
+    "translation": "抱川市举办公共婚礼试演会“提前结婚吧 抱川”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030075500060",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'전원일기' 가족도, 함께한 PD도...\"친정아버지, 삼촌, 형님 다 어울린 분\"",
+    "translation": "《田园日记》家人和共事PD……“像娘家父亲、叔叔、哥哥一样融洽的人”",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828061251001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030063700005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "육군 11사단, 내달 1~3일 홍천, 양평서 지상 협동 훈련",
-    "translation": "陆军第11师，下月1至3日在洪川、杨平举行地面协同训练",
+    "content": "\"전라유학 뿌리를 미래로\"...부안에 한국학미래진흥원 내달 개원",
+    "translation": "“把全罗儒学的根基引向未来”……韩国学未来振兴院下月在扶安开院",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030076000055",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "독산동 우시장 '그린푸줏간' 개관...\"상인, 주민 상생공간\"",
+    "translation": "秃山洞牛市场“绿色肉铺”开馆……“商贩与居民共生空间”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030076200004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "버려진 골짜기의 반전...동해 도째비골 스카이밸리 '대상'",
+    "translation": "废弃山谷的反转……东海Dochaevigol Sky Valley获“大奖”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030072600062",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "관악구, 군, 경, 소방과 생물테러 대응 훈련",
+    "translation": "冠岳区与军方、警方、消防部门举行生物恐怖应对演练",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030070800004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[신간] 먹거리 둘러싼 불편한 진실...'음식 시민'",
+    "translation": "[新书] 围绕食物的不安真相……《食物市民》",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030072000005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[가요소식] 아이브, 오늘 '룩스 캔 킬' 리믹스 공개...타이거 JK 피처링",
+    "translation": "[歌谣消息] IVE今日公开《LUX CAN KILL》混音版……Tiger JK参与伴唱",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828120600062",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030071400005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "육군 3군단, 화랑훈련 준비 통합방위 세미나...기관별 협력 논의",
-    "translation": "陆军第3军，举办花郎训练准备综合防卫研讨会……讨论机构间合作",
+    "content": "울산시청자미디어센터, 장애인 위해 찾아가는 미디어체험 교육",
+    "translation": "蔚山观众媒体中心为残障人士开展上门媒体体验教育",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828120500062",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030061000057",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "청 \"손봉기 대법관 후보자 임명동의안 제출않기로...재제청 요청\"(종합)",
-    "translation": "青瓦台“决定不提交孙凤基大法官候选人任命同意案……要求重新推荐”（综合）",
+    "content": "[공연소식] 연극 '두 번째 아이' 12월 국내 초연",
+    "translation": "[演出消息] 话剧《第二个孩子》12月在韩国首演",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030069400005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "디즈니+, 월 7천원 광고형 멤버십 내달 출시한다",
+    "translation": "Disney+下月推出每月7000韩元广告型会员",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030067300017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'맛으로 채우고, 멋으로 물들다'...해남미남축제 30일 팡파르",
+    "translation": "“以美味填满，以风情浸染”……海南美男节30日开幕",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030067600054",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "철원 고석정 꽃밭, 누적관람객 302만명, 입장 수입 100억원 돌파",
+    "translation": "铁原孤石亭花田累计游客达302万人次，门票收入突破100亿韩元",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828102151001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030069300062",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "김병기 전보좌관 \"수사 지연 국수본 직무유기 감찰해야\" 청원",
-    "translation": "金炳基前助理请愿“应监察拖延调查的国家调查本部职务懈怠”",
+    "content": "\"퇴원하면 막걸리 한잔 하자시더니\"...최휘영 장관, 최불암 추모",
+    "translation": "“说好出院后一起喝杯米酒来着”……崔辉英部长悼念崔佛岩",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030068400005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "부산 영도다리 축제 개막...3일간 해양, 역사, 문화 행사",
+    "translation": "釜山影岛大桥节开幕……为期三天举办海洋、历史、文化活动",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030068900051",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[신간] 그리움과 체념의 발걸음...권희진 '걷기의 활용'",
+    "translation": "[新书] 思念与断念的脚步……权熙珍《行走的应用》",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030063000005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "용인시, '코리아 그랜드 페스티벌' 기간 지역화폐 5% 캐시백",
+    "translation": "龙仁市在“韩国大庆典”期间提供地方货币5%返现",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030056100061",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "취업비자로 가족 10명 한국 데려온 무슬림?...법무부 \"사실 아냐\"",
+    "translation": "持就业签证带10名家属来韩的穆斯林？……法务部称“并非事实”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030062700004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "위선으로 변질한 선행...참회의 역설 파고든 연극 '전락'",
+    "translation": "变质为伪善的善行……探究忏悔悖论的戏剧《堕落》",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030057500005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "버려진 책상, 의자 쓰던 만학도 배움터...한샘이 새 가구 지원",
+    "translation": "废弃桌椅旁求学的晚学之徒……Hanssem支援新家具",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030058400030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "미술관 가는 길에 놓인 예술...작가 듀오 로와정 설치, 영상 전시",
+    "translation": "通往美术馆路上的艺术……艺术家组合RoWaJung装置与影像展",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030054000005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'훈맹정음 100년' 의미 새긴다...마포점자도서실서 '점자 방탈출'",
+    "translation": "铭刻“训盲正音100年”的意义……麻浦盲文图书室举办“盲文密室逃脱”",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030055200004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "유니버설뮤직, 내달 재즈 레이블 70주년 기념 팝업 전시",
+    "translation": "环球音乐下月举办爵士厂牌70周年纪念快闪展",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030047400005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "병상의 최불암, 세례 준 염수정 추기경 '성사' 받고 떠났다",
+    "translation": "病榻上的崔佛岩，受洗后接受廉洙政枢机主教“圣事”后离世",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030033500005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "레고랜드 호텔, 내달 5일까지 객실 최대 40% 할인 행사",
+    "translation": "乐高乐园酒店至下月5日客房最高40%折扣活动",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030049900062",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "뚜레쥬르, '토스페이 케이크' 출시...사흘간 선착순 100원 이벤트",
+    "translation": "多乐之日推出“Toss Pay蛋糕”……三天限量100韩元活动",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828109900004",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030042600030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[게시판] 보훈 AI공모전에 '제대군인 진로전환지원 서비스' 대상",
-    "translation": "[公告栏] 报勋AI大赛中“退役军人职业转换支援服务”获大奖",
+    "content": "'엄마와 딸의 1박2일' 힐링 여행...군산시, 내달 40팀 모집",
+    "translation": "“母女1泊2日”治愈之旅……群山市下月招募40组",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030045700055",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "현대아울렛 동대문점, 'K-골목시장' 콘셉트로 식품관 새단장",
+    "translation": "现代奥特莱斯东大门店以“K-胡同市场”概念翻新食品馆",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030041000030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "서울, 부산 출발 '남도한바퀴' 1박2일 여행상품 출시",
+    "translation": "首尔、釜山出发“南道一圈”1泊2日旅游产品上市",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030047100054",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "세종문화회관 공연 마친 김동률 \"유독 더 잘 해내고 싶었다\"",
+    "translation": "结束世宗文化会馆演出的金东律：“格外想做得更好”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030040000005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "구글, '마마 어워즈'와 협업...유튜브 중계, 제미나이 연출",
+    "translation": "谷歌与“MAMA AWARDS”合作……YouTube转播、Gemini执导",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030038000017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "동작구, 직원이 개발한 업무지원 AI도구 3종 시범운영",
+    "translation": "铜雀区试点运营职员开发的3种业务支援AI工具",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030045100004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "창원 '빅트리' 개선 공모 190건...최우수상에 전망시설, 카페",
+    "translation": "昌原“Big Tree”改进征集190件……大奖为观景设施与咖啡厅",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030034700052",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[주말극장가] 브래드 피트 '하트 오브 비스트' 1위...'치이카와'와 경쟁",
+    "translation": "[周末影院]布拉德·皮特《野兽之心》夺冠……与《吉伊卡哇》竞争",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828111500504",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030042800005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "보훈공단 가족사랑 공모전 19편 선정...일, 가정 양립 확산",
-    "translation": "报勋公团家庭之爱征文比赛选出19篇……促进工作与家庭平衡",
+    "content": "옛기록에 상상력을 더하면...국학진흥원, 창작콘퍼런스 영상 공개",
+    "translation": "为旧记录添上想象力……韩国国学振兴院公开创作会议视频",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030037200053",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "당진 왕매실마을 유휴창고가 워케이션 공간으로",
+    "translation": "唐津王梅实村闲置仓库变身工作度假空间",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030041500063",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "10주년 블랙핑크, 옥관문화훈장 수훈에 \"위로와 감동 전하겠다\"",
+    "translation": "出道10周年BLACKPINK获玉冠文化勋章，称“将传递慰藉与感动”",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828110700062",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030033000005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "김민석 '정거명 부적절' 지적에 \"앞으로도 실명 공개 논쟁할 것\"",
-    "translation": "金民锡对‘郑巨明不当’的指出称“今后也将实名公开争论”",
+    "content": "현존 최대 불감 '구례 천은사 금동불감', 국보 된다",
+    "translation": "现存最大佛龛“求礼泉隐寺金铜佛龛”将升为国宝",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030028500005",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한양도성길 따라 낙산 한바퀴...11월 14일 종로구 건강걷기대회",
+    "translation": "沿汉阳都城路绕骆山一圈……11月14日钟路区健康步行大会",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828103700001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030033900004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "김은혜 \"과천경마공원 부지 주택공급 계획 '졸속'...막아내겠다\"",
-    "translation": "金恩惠“果川赛马公园用地住房供应计划‘草率’……将予以阻止”",
+    "content": "유통가는 벌써 크리스마스...백화점 3사, 크리스마스 마케팅 돌입(종합)",
+    "translation": "流通业界已迎圣诞……三大百货启动圣诞营销（综合）",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828106000001",
-    "date": "2026-08-28"
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261029187451030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "구리 시민들, 지역 출신 독립운동가 심점봉 선생 서훈 신청",
-    "translation": "九里市民申请为地区出身独立运动家沈点奉先生授勋",
+    "content": "관광공사, 관광기념품 수상작 판로 확대...면세점 이어 약국까지",
+    "translation": "观光公社扩大旅游纪念品获奖作品销路……继免税店后进军药店",
     "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828107300060",
-    "date": "2026-08-28"
+    "length": "short",
+    "source": "韩联社·culture",
+    "link": "https://www.yna.co.kr/view/AKR20261030033700030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "국힘 \"법치훼손 막고 국방, 치안 정립...민생 대안도 제시\"(종합)",
-    "translation": "国民力量党“阻止法治破坏，确立国防与治安……也提出民生替代方案”（综合）",
-    "difficulty": "medium",
-    "length": "long",
+    "content": "이대통령 \"토착비리, 분권토대 무너뜨려\"...국수본 단속성과 공유",
+    "translation": "李总统\"地方腐败动摇分权基础\"……与国搜本共享缉查成果",
+    "difficulty": "hard",
+    "length": "short",
     "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828080351001",
-    "date": "2026-08-28"
+    "link": "https://www.yna.co.kr/view/AKR20261030183700001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "청 \"손봉기 대법관 후보자 임명동의안 제출않기로...재제청 요청\"",
-    "translation": "青瓦台“决定不提交孙凤基大法官候选人任命同意案……要求重新推荐”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828102100001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "혁신당 \"개혁엔 경쟁할 것...이정부 사회정책 기조 재점검\"",
-    "translation": "革新党“将在改革上竞争……重新审视李政府社会政策基调”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828099800001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "해군참모총장, 사우디 공식방문... 해양방산 협력 방안 논의",
-    "translation": "海军参谋总长正式访问沙特，讨论海洋国防工业合作方案",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828100900504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "이건완 ADD 소장 해임...국방부 \"공공기관운영법 위반 확인\"",
-    "translation": "李建完ADD所长被免职，国防部称“确认违反公共机构运营法”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828093400504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[속보] 청 \"김성수 대법관 후보자 임명동의안은 오늘 국회 제출\"",
-    "translation": "[速报] 青瓦台“金成洙大法官候选人任命同意案今日提交国会”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828097700001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[속보] 청, 손봉기 제청에 \"절차적 완결성 갖추지 못해\"",
-    "translation": "[速报] 青瓦台对孙奉基的提请称“未具备程序完整性”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828096400001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[속보] 청 \"손봉기 대법관 후보자 임명동의안 제출않기로...재제청 요청\"",
-    "translation": "[速报] 青瓦台“决定不提交孙奉基大法官候选人任命同意案，要求重新提请”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828095900001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "강릉 경술국치 추념식...'찬죽' 나누며 되새긴 국치의 아픔",
-    "translation": "江陵庚戌国耻追悼仪式，分享“赞竹”重温国耻之痛",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828093300062",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한총리, 천안시 공장 화재에 \"진압 활동, 인명 검색 최선\" 지시",
-    "translation": "韩国总理就天安市工厂火灾指示“全力灭火和搜救”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828092100001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "ADD \"자폭드론 해상추락은 발사관 단순결함 탓...무인기는 정상\"",
-    "translation": "ADD“自爆无人机海上坠落系发射管单纯缺陷所致，无人机本身正常”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828083200504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "청년 화두 공들인 국힘 연찬회...박 '단합' 발언 놓고는 동상이몽",
-    "translation": "国民力量党研讨会聚焦青年议题，朴槿惠“团结”言论却各怀心思",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828073500001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "국힘 \"법치훼손 막고 국방, 치안 바로세울 것...민생 대안도 제시\"",
-    "translation": "国民力量党“阻止法治破坏，重振国防治安，提出民生替代方案”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828080300001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "개혁신당 천하람, 제주 현장 방문...\"당 문제는 내주 최고위서\"",
-    "translation": "改革新党千河览访问济州现场，“党内问题下周最高委员会讨论”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828076800001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "'친청' 한민수, 김겨냥 \"오만, 독선 경계해야\"...'석청갈등' 여진",
-    "translation": "亲青派韩民秀瞄准金“警惕傲慢与固执”，‘惜青矛盾’余波未平",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828072700001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "감사원, 기후환경, 수사기관 감사조직 신설...국민참여제도 도입",
-    "translation": "监查院新设气候环境及调查机构审计组织，引入国民参与制度",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828036800001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[쇼츠] 바다 한가운데 연기 가득...러시아 핵잠 폭발?",
-    "translation": "[短视频] 大海中央浓烟滚滚，俄罗斯核潜艇爆炸？",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828081200704",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "'핵무기 보유' 찬성 65%...'3군 사관학교 통합' 반대 58%[한국갤럽]",
-    "translation": "‘拥核’赞成65%，‘三军军官学校合并’反对58%[韩国盖洛普]",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828075500001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "청 \"북핵문제 실질적 진전 위해 미와 공조...한패싱 없도록 유의\"",
-    "translation": "青瓦台“为实质性推进朝核问题与美合作，注意避免韩国被排除”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828070200001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "여, 유튜브 '민주당TV' 9월 1일 첫 방송...김민석 고정 출연",
-    "translation": "执政党YouTube‘民主党TV’9月1日首播，金民锡固定出演",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828075100001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한미일 '프리덤 에지' 훈련 내달 7~11일 제주 동남방서 실시(종합)",
-    "translation": "韩美日‘自由之刃’演习下月7日至11日在济州东南方举行（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828041851504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "이대통령 지지율 42%로 취임 후 최저치...부정평가 첫 50%대[한국갤럽](종합)",
-    "translation": "李总统支持率42%创就任以来新低，负面评价首次过半[韩国盖洛普]（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828058851001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "여법사위 \"조작기소 특검, 지도부와 협의해 시기 정할 것\"",
-    "translation": "执政党法制司法委员会“操纵起诉特检，将与领导层协商确定时机”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828069800001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "안산시, '안산선 지하화' 공동시행자 추진...특별법 개정안 통과",
-    "translation": "安山市推进‘安山线地下化’共同实施者…特别法修正案通过",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828064800061",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한총리 \"신속 해결 가능 규제는 리스트업해 즉시 해소할 것\"",
-    "translation": "韩国总理：“将列出可迅速解决的规制并立即消除”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828061200001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "전과 14건 무소속 부산 시의원 후보, 선거 현수막 훼손 벌금형",
-    "translation": "前科14次的无党派釜山市议员候选人，因损坏选举横幅被判罚金",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828060500051",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "이대통령 지지율 42%로 취임 후 최저치...민주 39%, 국힘 25%[한국갤럽]",
-    "translation": "李总统支持率42%，就任后最低…民主党39%·国民力量党25%[韩国盖洛普]",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828058800001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "여, 한반도평화신전략특위 신설...상임위원장에 이용선",
-    "translation": "执政党新设韩半岛和平新战略特别委员会…常任委员长李庸善",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828056700001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "이대통령 \"어느 나라 선박이든 불법조업 철저 단속...예외 없다\"",
-    "translation": "李总统：“无论哪国船只，非法捕捞都将彻底管制…没有例外”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828050500001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "여 \"민생입법, 예산 신속 처리...사법, 선거관리제도 개혁 추진\"",
-    "translation": "执政党：“迅速处理民生立法和预算…推进司法、选举管理制度改革”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828048200001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "\"박, 국힘 투톱에 '부모끼리 얘기 달라도 집 잘되기 위한 것'\"",
-    "translation": "“朴，对国民力量党双头体制说‘父母之间意见不同也是为了家庭好’”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828041300001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "\"일부 공직유관단체 부적정 예산집행 3년간 2천145건 확인\"",
-    "translation": "“部分公职相关团体不当预算执行，3年间确认2145件”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828043300001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한미일 '프리덤 에지' 훈련 내달 7~11일 제주 동남방서 실시",
-    "translation": "韩美日‘自由之刃’演习下月7日至11日在济州东南方实施",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828041800504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "이대통령, 오늘 '청년예산 언박싱'...내년 청년지원사업 공개",
-    "translation": "李总统，今日‘青年预算开箱’…公开明年青年支援事业",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828044100001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "청 \"노란봉투법 쟁의 기준, 시행령 아닌 지침으로 즉시 적용\"",
-    "translation": "青瓦台：“黄信封法争议标准，不是施行令而是以方针立即适用”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828043900001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "해군, 수상함 전면보수 첫 민간위탁...승조원 정비부담 완화 목적",
-    "translation": "海军，水面舰全面维修首次民间委托…旨在减轻乘员维修负担",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828041400504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한병도 \"국힘 연찬회서 정부에 온갖 악담...민생 위해 일해야\"",
-    "translation": "韩秉道：“国民力量党研讨会向政府说尽坏话…应为民生工作”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828040100001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한화, 미래 항공엔진 개발 패러다임 '원 스카이' 제시",
-    "translation": "韩华，提出未来航空发动机开发范式‘One Sky’",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828038900003",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "김민석 \"민생 제일주의로 내우외환 돌파...총력전 체제 돌입\"",
-    "translation": "金民锡：“以民生第一主义突破内忧外患…进入总力战体制”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828031800001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[속보] 한미일, 내달 7~11일 '프리덤 에지' 다영역훈련 실시",
-    "translation": "[速报] 韩美日，下月7日至11日实施‘自由之刃’多领域演习",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828036000504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "외교부, 대홍수 네팔 대사에 박재경 짐바브웨대사 임명",
-    "translation": "外交部，任命朴在庆为驻尼泊尔大使，驻津巴布韦大使",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260828024700504",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[오늘의 국회일정](28일, 금)",
-    "translation": "[今日国会日程]（28日·周五）",
+    "content": "위성락, '방북' 스위스 외무장관 면담...한반도 정세 의견 교환",
+    "translation": "魏圣洛会见'访朝'瑞士外长……就半岛局势交换意见",
     "difficulty": "medium",
     "length": "short",
     "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827188700001",
-    "date": "2026-08-28"
+    "link": "https://www.yna.co.kr/view/AKR20261030183000001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "민주, 국힘, 오늘 워크숍, 연찬회 마무리...결의문 채택",
-    "translation": "民主党和国民力量党，今日结束研讨会·研修会…通过决议文",
-    "difficulty": "medium",
+    "content": "공소청, 불법선거운동 혐의 신용한 충북지사 측근 2명 영장 청구",
+    "translation": "公诉厅以涉嫌非法竞选活动对忠北知事亲信2人申请拘捕令",
+    "difficulty": "hard",
     "length": "long",
     "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827180500001",
-    "date": "2026-08-28"
+    "link": "https://www.yna.co.kr/view/AKR20261030069600064",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "장동혁, 오늘 '실종 허위 종결 사건' 제주 현장 방문",
-    "translation": "张东赫，今天访问‘失踪虚假结案事件’济州现场",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827193200001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "정부, 네팔에 시그너스 투입 결정...구호장비, 물자 수송 임무",
-    "translation": "政府决定向尼泊尔投入‘西格纳斯’…执行救援装备和物资运输任务",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827196900504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "당협 재선출, 비주류 징계 공방 속 '원팀' 외친 국힘 연찬회(종합2보)",
-    "translation": "在党协再选任和非主流惩戒攻防中高喊‘一个团队’的国民力量党研讨会（综合2报）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827171252001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "감사패까진 훈훈...김 \"선택받은 확장노선\" 정 \"마이크 독재\" 충돌(종합2보)",
-    "translation": "直到感谢牌都温馨…金‘被选中的扩张路线’郑‘麦克风独裁’冲突（综合2报）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827165652001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "당협 재선출, 비주류 징계 공방 속 '원팀' 외친 국민의힘 연찬회(종합)",
-    "translation": "在党协再选任和非主流惩戒攻防中高喊‘一个团队’的国民力量党研讨会（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827171251001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "네팔 고립 10명 지대 높아 생환...연락두절 9명 있던 건물은 유실(종합)",
-    "translation": "尼泊尔被困10人因地势高而获救…失联9人所处建筑被冲毁（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827161451504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "박, 탄핵 뒤 처음 국힘 연찬회 찾아 \"힘 모으면 정권 되찾을 것\"(종합)",
-    "translation": "朴，弹劾后首次出席国民力量党研讨会称‘凝聚力量将夺回政权’（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827173251001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "네팔 홍수로 고립된 한국인 10명 중 9명 안전지역 이송(종합)",
-    "translation": "尼泊尔洪水中被困的10名韩国人中9人已转移至安全区域（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827179151504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "고충 호소하다 숨진 8사단 여군 하사...인권위 직권조사 개시",
-    "translation": "申诉后身亡的第8师女下士…人权委启动职权调查",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827186000004",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "감사패까진 훈훈...김 \"선택받은 확장노선\" 정 \"마이크 독재\" 대립(종합)",
-    "translation": "直到感谢牌都温馨…金‘被选中的扩张路线’郑‘麦克风独裁’对立（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827165651001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "국회의장 직속 자문관에 고삼석, 정승, 송종욱, 문철우",
-    "translation": "国会主席直属顾问任命高三锡、郑承、宋钟旭、文哲宇",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827181900001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "여, '입법, 예산' 총력전...민생 기치로 정국 주도권 확보 사활(종합)",
-    "translation": "执政党‘立法·预算’全力战…以民生为旗帜争夺政局主导权（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827075851001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "윤상현 \"특위 재검표 물건너갔다...선관위 특검에 다 넘어가\"",
-    "translation": "尹相现‘特委重新计票告吹…全部移交选管委特检’",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827181600001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "64년만에 병역거부자 '해고족쇄' 헌법불합치...'반쪽짜리' 평가도(종합)",
-    "translation": "64年来首次，兵役拒服者‘解雇枷锁’被判违宪…也有‘半拉子’评价（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827159751004",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "64년만에 병역거부자 '해고족쇄' 헌법불합치...'반쪽짜리' 평가도",
-    "translation": "64年来首次，兵役拒服者‘解雇枷锁’被判违宪…也有‘半拉子’评价",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827159700004",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "김민석, 유튜브서 나온 '민혁당 다 사형' 발언에 \"선 넘었다\"",
-    "translation": "金民锡，对YouTube上出现的‘民赫党全部死刑’言论称‘越界’",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827178500001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "\"목표는 장관\"...감사원 \"윤정부, 통계, 서해감사 때 강압, 조작\"(종합)",
-    "translation": "“目标是长官”…监查院‘尹政府，统计和西海监查时强迫和操纵’（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827040751001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "여워크숍서 \"2030 청년 비토 정서, 총선 승리 변수\" 진단",
-    "translation": "执政党研讨会上诊断‘2030青年否决情绪是总选胜利变数’",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827176900001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "박, 탄핵 뒤 처음 국힘 연찬회 찾아 \"힘 모으면 정권 되찾을 것\"",
-    "translation": "朴，弹劾后首次出席国民力量党研讨会称‘凝聚力量将夺回政权’",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827173200001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "정청래 \"김민석, 논리전개 도구로 날 거명...폭력적, 무례해\"",
-    "translation": "郑清来‘金民锡，用逻辑展开工具点名我…暴力且无礼’",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827178000001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "네팔 홍수로 고립됐던 한국인 10명 중 9명 안전지역 이송",
-    "translation": "因尼泊尔洪水被困的10名韩国人中9人已转移至安全区域",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827179100504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "당협 재선출, 비주류 징계 공방 속 '원팀' 외친 국민의힘 연찬회",
-    "translation": "党协再选·非主流惩戒攻防中高呼‘一个团队’的国民力量党研讨会",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827171200001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "[속보] 외교부 \"네팔 고립 국민 10명 중 9명 헬기로 안전지역 이송\"",
-    "translation": "[速报]外交部“被困尼泊尔的10名国民中9人已乘直升机转移至安全区域”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827178600504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "조현, 네팔 외교장관에 한국인 수색, 구조 협조 당부",
-    "translation": "赵显向尼泊尔外长请求协助搜救韩国人",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827177100504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "한일미래파트너십재단, 일본 교사 50명 한국 초청...\"협력 확대\"",
-    "translation": "韩日未来伙伴关系财团邀请50名日本教师访韩…“扩大合作”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827176300003",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "여김영진 \"레버리지 도입한 사람들 책임져야...그냥 못 넘어간다\"(종합)",
-    "translation": "与党金荣镇“引入杠杆的人应负责…不能就这么过去”（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827089551001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "정동영 \"북핵 30년만 10만배로...비핵화 앞세운 접근 비현실적\"(종합)",
-    "translation": "郑东泳“朝鲜核武器30年增长10万倍…以无核化为前提的接近方式不现实”（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827099751504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "한총리 \"공공누리집 개선 추진...클릭 줄이면 국민경쟁력 높아져\"",
-    "translation": "韩国总理“推进改善公共网站…减少点击将提高国民竞争力”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827173400001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "이대통령, 네팔 홍수에 \"우리 국민 생명 위중...가용자원 총동원\"(종합)",
-    "translation": "李总统就尼泊尔洪水表示“我国国民生命危重…动员一切可用资源”（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827145051001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "이광희 의원 '최영중 방지법' 발의...공직후보자 검증 강화",
-    "translation": "议员李光熙提出‘崔永中防止法’…加强公职候选人验证",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827173600064",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "한총리 \"AI, 고가치 공공데이터 100종 내년까지 개방 완료할 것\"",
-    "translation": "韩国总理“到明年完成开放100种AI及高价值公共数据”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827167200001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "합참의장, 중고도 정찰무인기 점검...미사일사격대도 방문",
-    "translation": "联合参谋本部议长检查中高空侦察无人机…也访问导弹射击部队",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827170100504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "정기국회 앞둔 여...'입법전쟁' 예고하며 내부 단합 강조",
-    "translation": "定期国会前夕的执政党…预告‘立法战争’并强调内部团结",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827165600001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "정부, 외국인주택투기 감시 강화...사업자대출 추가점검",
-    "translation": "政府加强外国人购房投机监控…追加检查企业贷款",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827091200001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "충북 여성단체 \"최영중 공천한 국힘, 재발 방지책 마련하라\"",
-    "translation": "忠北女性团体“要求推荐崔永中的国民力量党制定防止再发对策”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827164800064",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "네팔 홍수로 고립된 국민 10명, 생명위협 없지만 구조엔 시간",
-    "translation": "因尼泊尔洪水被困的10名国民虽无生命威胁但救援需时间",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827161400504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "민주당 전남광주시당, 통합시와 내달 1일 첫 당정협의",
-    "translation": "民主党全南光州市党与统合市下月1日举行首次党政协商",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827163100054",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "'병역거부자 일괄해고' 헌법불합치...헌재 \"사유 소명기회 줘야\"(종합)",
-    "translation": "‘对兵役拒服者一律解雇’违反宪法…宪法法院“应给予说明理由的机会”（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827135851004",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "헐버트 박사 고향 미버몬트에 기념비, 흉상 세운다...10월 공개",
-    "translation": "为赫伯特博士故乡美国佛蒙特州立纪念碑和铜像…10月公开",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827162200371",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "헌재 \"국내서 태어난 외국인 아동도 출생등록 권리...법 필요\"(종합)",
-    "translation": "宪法法院“在国内出生的外国儿童也有出生登记权利…需要法律”（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827127351004",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "김민석 \"민생, 실용, 확장 노선...재집권 못하면 모든 노력 역행\"",
-    "translation": "金民锡：民生、实用、扩张路线……若不能重新执政，所有努力都将倒退",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827155700001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "조의장, 중대사 만나 \"한반도 평화에 중국 건설적 역할 기대\"",
-    "translation": "赵议长会见中国大使：期待中国在朝鲜半岛和平中发挥建设性作用",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827154400001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "조현 \"구조대 추가로 보낸다면 수십명 가야\"...네팔과 협의(종합)",
-    "translation": "赵显：若追加派遣救援队，需数十人前往……与尼泊尔协商（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827031051504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "'포항 추락' 해상초계기 P-3CK, 15개월 만에 비행재개 결정",
-    "translation": "'浦项坠毁'海上巡逻机P-3CK，时隔15个月决定恢复飞行",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827148200504",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "강민국 의원, 발전공기업 통합본사 진주혁신도시 유치 법안 발의",
-    "translation": "姜民国议员提出将发电国企统合本部迁至晋州创新城市的法案",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827152100052",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "김민석, 당대표 특보에 송호창, 정봉주 등 7명 임명",
-    "translation": "金民锡任命宋浩昌、郑凤柱等7人为党代表特别助理",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827149300001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "의료계, 차지호 의원 WHO 사무총장 출마 지지...후보지명 촉구",
-    "translation": "医疗界支持车智浩议员竞选世卫组织总干事……敦促候选人提名",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827148100530",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "\"목표는 장관\"...감사원 \"윤정부, 통계, 서해감사 때 강압, 조작\"",
-    "translation": "\"目标是部长\"……监查院：尹政府统计、西海监查时存在强迫和操纵",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827040700001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "보훈공단-보건복지인재원, 장기요양 돌봄인재 양성 맞손",
-    "translation": "报勋公团与保健福祉人才院携手培养长期疗养照护人才",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827147700062",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "이대통령, 네팔 홍수에 \"우리 국민 생명 위중...가용자원 총동원\"",
-    "translation": "李总统就尼泊尔洪水表示：我国国民生命危重……动用一切可用资源",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·politics",
-    "link": "https://www.yna.co.kr/view/AKR20260827145000001",
-    "date": "2026-08-27"
-  },
-  {
-    "content": "삼전, 닉스, 7일새 자사주 10조원 폭풍매수...\"45조원 더 산다\"(종합)",
-    "translation": "三星电子、SK海力士7天内狂购自家股票10万亿韩元……\"将再买45万亿韩元\"（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828067251008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "국고채 금리 일제히 상승...3년물 연 3.788%",
-    "translation": "国债利率齐升……3年期年利率3.788%",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828142300008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "'삼성, SK그룹 상장사 투자 패시브' 등 ETF 4종 신규 상장",
-    "translation": "'三星、SK集团上市公司投资被动型'等4只ETF新上市",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828139600008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[특징주] 삼전, 닉스, 3~4%대 하락 마감...잭슨홀 연설 경계감?(종합)",
-    "translation": "[特征股]三星电子、SK海力士收跌3~4%……警惕杰克逊霍尔演讲？（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828044751008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "창원시, 청년 자산 형성 돕는다...BNK경남은행과 업무협약",
-    "translation": "昌原市助力青年资产形成……与BNK庆南银行签署业务协议",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828059100052",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "구직부터 커리어까지 '올케어'...\"내년 청년 고용 9만명 이상\"",
-    "translation": "从求职到职业生涯'全方位关怀'……\"明年青年就业9万人+α\"",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828035400002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "청년 일자리, 교육, 주거, 자산까지 촘촘하게...내년 43조 투입",
-    "translation": "青年就业、教育、住房、资产全面覆盖……明年投入43万亿韩元",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828103600002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "한화리츠 회사채 수요예측서 두 배 넘게 몰려...4천750억원 모집",
-    "translation": "韩华REITs公司债需求预测超额认购两倍多……募集4750亿韩元",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828137300008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "식품진흥원, 해외바이어 초청 수출상담회 성료...MOU 등 성과",
-    "translation": "食品振兴院举办海外买家邀请出口洽谈会圆满结束……取得MOU等成果",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828134300055",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "코맥스 \"관계사 주식 54억원어치 취득...지분율 40%\"",
-    "translation": "科美斯：收购关联公司股票54亿韩元……持股比例40%",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828136100008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "HLB생명과학 \"에이치엘비이노베이션 주식 360억원에 취득\"",
-    "translation": "HLB生命科学称以360亿韩元收购HLB创新股份",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828132500008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "창원시, 디지털 마산자유무역지역 입주의향 기업과 투자양해각서",
-    "translation": "昌原市与数字马山自由贸易区意向入驻企业签署投资谅解备忘录",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828134200052",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "삼전, 닉스 내리자 코스피 1.79% 하락 마감...코스닥은 강보합(종합)",
-    "translation": "三星电子和SK海力士下跌，KOSPI收盘下跌1.79%…KOSDAQ则小幅上涨（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828123351008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "진도군-중소벤처기업연구원, 지역상생 업무협약",
-    "translation": "珍岛郡-中小风险企业研究院签署地区共生业务协议",
+    "content": "외교차관, 미 싱크탱크에 '한미 공조' 관심, 지지 당부",
+    "translation": "外交部次官向美国智库表达对'韩美协作'的关注并请求支持",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828131100054",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030174300504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "국세청, 현금영수증 숏폼 공모전...15편 총상금 1천만원",
-    "translation": "国税厅举办现金收据短视频征集展…15部作品总奖金1000万韩元",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828101300002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[게시판] IBK기업은행, 내달 11일 'IBK 모두다 파크콘서트'",
-    "translation": "[公告栏] IBK企业银行将于下月11日举办'IBK 모두다公园音乐会'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828127800002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "신한금융, 그룹 여성 리더 프로그램서 전문가 특강",
-    "translation": "新韩金融在集团女性领导力项目中进行专家特讲",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828127000002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "신협, 포용금융 매년 1조원 공급...500억원대 지원기금도 조성",
-    "translation": "信协每年供应1万亿韩元包容金融…还设立500亿韩元规模支援基金",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828125800002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "HLB이노베이션, 360억원 유상증자...HLB생명과학에 제3자배정",
-    "translation": "HLB创新进行360亿韩元有偿增资…向HLB生命科学第三方配股",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828128200008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "현대엔지니어링, 2026년 신입사원 공개채용...10개 분야 모집",
-    "translation": "现代工程2026年公开招聘新员工…招募10个领域",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828127700003",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "투자자예탁금 96조원대로 다시 감소...신용 잔고는 증가",
-    "translation": "投资者预存款再次减少至96万亿韩元…信用余额则增加",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828127400008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "국힘 \"한은은 돈줄 죄는데 정부는 돈풀어...확장재정 무책임\"",
-    "translation": "国民力量党称'韩国银行收紧钱袋，政府却放水…扩张性财政不负责任'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828122300001",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "소프트캠프 \"프렌트리 주식 24억원어치 취득...지분율 95%\"",
-    "translation": "软营称'收购Frentree股票24亿韩元…持股率95%'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828124300008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "뷰노, 310억원 주주배정 유상증자 결정",
-    "translation": "VUNO决定进行310亿韩元股东配股有偿增资",
+    "content": "장경태, 성추행 혐의 기소에 \"늦장, 부실, 면피 기소\"",
+    "translation": "张庆泰就性骚扰嫌疑被起诉称\"迟延、草率、推卸责任的起诉\"",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828124200008",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030172800001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "부천시, 역세권 정비사업 2곳 선정...소새울역, 송내역 주변",
-    "translation": "富川市选定2处站势圈整顿项目…围绕素砂驿和松内驿",
-    "difficulty": "medium",
+    "content": "'계엄 햄버거회동' 군인 무죄에 여 \"내란 면죄부\" 야 \"사과해야\"(종합)",
+    "translation": "'戒严汉堡会面'军人获无罪,执政党称\"内乱免罪符\"在野党称\"应道歉\"(综合)",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030129851001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이하상 등 변호사 3명, 이태한 특검 증거인멸 혐의로 국수본 고발",
+    "translation": "李夏相等3名律师以李泰汉特检涉嫌毁灭证据向国搜本控告",
+    "difficulty": "hard",
     "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828124500065",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030170100004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "삼전, 닉스 내리자 코스피 1.79% 하락 마감...코스닥은 강보합",
-    "translation": "三星电子和SK海力士下跌，KOSPI收盘下跌1.79%…KOSDAQ则小幅上涨",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828123300008",
-    "date": "2026-08-28"
+    "content": "이대통령 \"과잉우대, 다문화가정에 대한 극우선동 빌미될 수도\"",
+    "translation": "李总统\"过度优待或成极右势力煽动多文化家庭的借口\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030167300001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "세라젬, 웰모아에 전략적 투자...가격 낮춘 안마의자 출시",
-    "translation": "Ceragem对Wellmoa进行战略投资…推出降价按摩椅",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828115700030",
-    "date": "2026-08-28"
+    "content": "특검, 선관위에 '올림픽공원 반출' 투표지 현상태 보전 요청",
+    "translation": "特检请求选管委保全'奥林匹克公园运出'投票纸现状",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030166700004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "여행업계, 네팔 산사태에 \"현지 사정 주시...체류객 안전 확인\"(종합)",
-    "translation": "旅游业界就尼泊尔山体滑坡表示'关注当地情况…确认滞留游客安全'（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828065451030",
-    "date": "2026-08-28"
+    "content": "국힘 \"빚잔치\", 여 \"성장동력 확보\"...'내년도 정부 예산안' 공방",
+    "translation": "国民力量称\"败家式支出\",执政党称\"确保增长动力\"……'明年政府预算案'攻防",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030155000001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "외국환시세(8월28일, 15:30 기준가)",
-    "translation": "外汇汇率（8月28日·15:30基准价）",
+    "content": "한국, 몽골, '운전면허 학과시험 자국어 응시' 시행",
+    "translation": "韩国、蒙古实施'驾照笔试可用本国语言应试'",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828123500002",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030160300504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[특징주] '3조원 유상증자' 삼바, 6.7% 급락 마감(종합)",
-    "translation": "[热门股] '3万亿韩元有偿增资'三星生物，收盘暴跌6.7%（综合）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828045551008",
-    "date": "2026-08-28"
+    "content": "여, '관행적 임대, 불법전용 양성화' 농지특별조치법 입법 추진",
+    "translation": "执政党推进《农地特别措施法》立法,拟'使惯例性租赁、非法转用合法化'",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030154400001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "iM뱅크, 전주, 광주 지점 잇따라 개점...호남권 영업망 확대",
-    "translation": "iM银行接连开设全州、光州分行，扩大湖南地区营业网络",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828121000053",
-    "date": "2026-08-28"
+    "content": "국회 예산정책처장에 이신우 전 예결위 수석전문위원",
+    "translation": "前预算决算委员会首席专门委员李信雨被任命为国会预算政策处处长",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030154800001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[외환] 원/달러 환율 8.4원 내린 1,372.5원(15:30 기준가)",
-    "translation": "[外汇] 韩元对美元汇率下跌8.4韩元，报1,372.5韩元（15:30基准价）",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828121600002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "동두천시 '미군 공여지 반환, GTX-C 연장 지원' 정부에 건의",
-    "translation": "东豆川市向政府建议'返还美军基地用地、支持GTX-C延长'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828117500060",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "전북 도시가스 요금 9월부터 9.6% 인상...\"원가 증가분 반영\"",
-    "translation": "全北城市燃气费自9月起上涨9.6%…'反映成本增加部分'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828118000055",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "일월지엠엘, 30억원 제3자배정 유상증자",
-    "translation": "Ilwol GML进行30亿韩元第三方配股增资",
+    "content": "통일차관 \"갈등의 시간에도 평화 찾아야...관광이 모멘텀될 것\"",
+    "translation": "统一部次官\"冲突时期也须寻求和平……旅游将成为动力\"",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828114800008",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030151600504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "부천시, 인도네시아서 의료기관, 기업 진출 확대 모색",
-    "translation": "富川市在印度尼西亚寻求扩大医疗机构和企业进军",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828115000065",
-    "date": "2026-08-28"
+    "content": "위성락 \"광주 포함해 한미간 군공항 이전 협정 큰 틀 합의 다돼\"",
+    "translation": "魏圣洛\"包括光州在内,韩美军用机场迁移协定大框架已基本达成\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030149800001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "화성시, 공무원 332명 신규 채용...\"특례시 중 정원 최소\"",
-    "translation": "华城市新录用332名公务员…'特例市中编制最少'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828114300061",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[게시판] 금감원, 제14기 FSS 대학생 금융교육 봉사단 출범",
-    "translation": "[公告栏] 金融监督院成立第14期FSS大学生金融教育志愿团",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828094200002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "행안부, 강원도 찾아 미래대응기금 추진방안 설명...협조 요청",
-    "translation": "行政安全部访问江原道说明未来应对基金推进方案…请求协助",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828099900530",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "완주군, 공공기관에 '지역 건설업체, 자재 활용' 요청",
-    "translation": "完州郡要求公共机构'使用当地建筑企业和材料'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828111100055",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "충북교육청, 정몽구 재단과 창의예술교육 활성화 등 업무협약",
-    "translation": "忠北教育厅与郑梦九财团签署搞活创意艺术教育等业务协议",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828111000064",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "BNK금융그룹, 경남모금회, 추석 앞 경남도민에 온정",
-    "translation": "BNK金融集团和庆南爱心分享会中秋前夕向庆南道民送温暖",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828107800052",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "고흥군, 몽골, 중국서 500만달러 농수산물 수출 협약",
-    "translation": "高兴郡在蒙古、中国签署500万美元农水产品出口协议",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828104500054",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "영덕군 병곡면에 150실 규모 관광호텔 건립...105명 고용",
-    "translation": "盈德郡柄谷面建设150间规模旅游酒店…雇佣105人",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828106300053",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "'하닉 1주 하한가' 여파에 NXT, 시가 단일가매매 도입 가닥",
-    "translation": "'海力士1股跌停'影响下NXT引入市价单一价格交易",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828100200008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "오산시, 정부에 세교3지구 자족용지 확대 건의...\"미래산업 유치\"",
-    "translation": "乌山市向政府建议扩大税桥3地区自足用地…'吸引未来产业'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828104900061",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "AWS, 전 세계 대학생 AI 역량에 7천억원 투자",
-    "translation": "AWS向全球大学生AI能力投资7000亿韩元",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828104800017",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[게시판] 공정위, 계량경제학회, '디지털시대 경쟁정책' 학술대회",
-    "translation": "[公告栏] 公平交易委员会和计量经济学会举办'数字时代竞争政策'学术大会",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828035100002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[연합뉴스 이 시각 헤드라인] - 14:30",
-    "translation": "[联合新闻此刻头条] - 14:30",
+    "content": "경남도, 국회 상황실 가동...내년 국비 1천600억원 증액 총력",
+    "translation": "庆南道启动国会情况室……为明年争取增加1600亿韩元国家经费全力冲刺",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828097400011",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030153500052",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "광주은행, 서울 가산디지털단지에 '외국인금융센터' 열어",
-    "translation": "光州银行在首尔加山数码园区开设'外国人金融中心'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828101500054",
-    "date": "2026-08-28"
+    "content": "한총리, 도심복합사업 현장 찾아 \"빠른 작업 굉장히 중요\"",
+    "translation": "国务总理走访城市复合项目现场称\"快速施工非常重要\"",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030152700001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "SH, 두산위브더프레스티지 등 행복주택 1천484세대 입주자 모집",
-    "translation": "SH招募斗山We've the Prstige等幸福住宅1484户入住者",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828100800004",
-    "date": "2026-08-28"
+    "content": "'1심 무죄' 김기현 \"좀비 특검의 묻지마 기소는 정치 탄압\"",
+    "translation": "'一审无罪'金起炫称\"僵尸特检的莫须有起诉是政治打压\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030152300001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[게시판] IPARK현산, 서울 신목초교에 심포니 교실숲 조성",
-    "translation": "[公告栏] IPARK现代建设在首尔新木小学打造交响乐教室森林",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828097900003",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "우체국서 모든 시중, 지방은행 업무 본다...10월부터 수수료 무료",
-    "translation": "邮局可办理所有市营、地方银行业务…10月起免手续费",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828076100017",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "익산 홀로그램 산업에 새 동력...기업 3곳 투자협약",
-    "translation": "益山全息产业获新动力…3家企业签署投资协议",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828092000055",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "포항 기업 62% \"올해 하반기 자금 사정 상반기와 비슷\"",
-    "translation": "浦项62%企业称\"今年下半年资金状况与上半年相似\"",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828091500053",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[게시판] 한국소비자원 ' 2026년 광고감시단' 수료식",
-    "translation": "[公告栏] 韩国消费者院举行'2026年广告监督团'结业仪式",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828087400030",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "300억 빼돌린 '라임사태' 이종필 전 부사장, 징역 10년 선고",
-    "translation": "侵吞300亿韩元的'Lime事件'前副社长李钟弼被判有期徒刑10年",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828077800004",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "드론이 나르고 로봇이 현관까지...진주서 배송 실증",
-    "translation": "无人机运送、机器人送至门口…晋州进行配送实证",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828041600017",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "중기부, '모두의 창업' 소셜벤처 리그 서류평가 100명 선발",
-    "translation": "中小风险企业部选拔'全民创业'社会企业联赛书面评审100人",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828039800030",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "작년 건설기성 외환위기 후 최대폭 줄어...2년전 계약감소 후폭풍",
-    "translation": "去年建设业绩减幅为外汇危机后最大…两年前合同减少的后遗症",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828059400002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "7월 달러예금 1천억달러 넘어...전체 외화예금도 역대 최대",
-    "translation": "7月美元存款超1000亿美元…整体外汇存款也创历史新高",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828060400002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "'문손잡이 도어 스토퍼' 발명한 초등생, 대통령상",
-    "translation": "发明'门把手门挡'的小学生获总统奖",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828073400017",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "오세훈 시장 \"정부 부동산 정책 목적이 '오세훈 힘빼기'인가\"",
-    "translation": "吴世勋市长称\"政府房地产政策目的是'削弱吴世勋'吗\"",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828079900004",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "국고채 금리 일제히 상승...3년물 장중 연 3.787%",
-    "translation": "国债利率齐升…3年期盘中年利率3.787%",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828079100008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[테크스냅] 네이버, 디지털 증서 '네이버 컬렉션'으로 기부참여 인증",
-    "translation": "[科技快讯] Naver以数字证书'Naver Collection'认证捐赠参与",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828077700017",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "\"새만금신항 관할권, 공정 심의하라\"...김제시의회, 릴레이시위",
-    "translation": "\"要求公正审议新万金新港管辖权\"…金堤市议会接力示威",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828076500055",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[게시판] 대방건설, '굿디자인 어워드' 5년 연속 선정",
-    "translation": "[公告栏] 大邦建设连续5年入选'好设计奖'",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828074900003",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "노란봉투법 쟁의기준 결국 시행령 아닌 지침으로...즉시적용 고려",
-    "translation": "黄信封法争议标准最终以指引而非施行令…考虑立即适用",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828071400530",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "카카오뱅크, '핀넥트'로 우수 예비 창업팀 선정...맞춤형 멘토링",
-    "translation": "Kakao银行以'Finect'评选优秀预备创业团队…提供定制化指导",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828073600002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "구의동, 성북동 노후 저층주거지 정비...모아주택 643세대 공급",
-    "translation": "九宜洞、城北洞老旧低层住宅区整修…供应模阿住宅643户",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828047300004",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "서울 중장년 3천명 채용문 활짝...내달 4대 권역별 채용박람회",
-    "translation": "首尔中壮年3000人招聘大门敞开…下月四大区域招聘博览会",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828051800004",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "KB금융, 싱가포르서 국내 스타트업 지원 행사",
-    "translation": "KB金融在新加坡举办国内初创企业支持活动",
+    "content": "조의장, 호주대사 접견...의회교류 확대, 공급망 협력 등 논의",
+    "translation": "赵议长接见澳大利亚大使……讨论扩大议会交流、供应链合作等",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828071700002",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030150900001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[게시판] 하나은행, 교육부장관 표창 수상...금융문해교육 활성화 기여",
-    "translation": "[公告栏] 友利银行获教育部长官表彰…为金融素养教育活性化做出贡献",
-    "difficulty": "medium",
+    "content": "청 \"한미 정보협력 제약 해소해야...SCM서 전작권 실질성과 기대\"",
+    "translation": "青瓦台\"须消除韩美情报合作制约……期待SCM在战时作战指挥权上取得实质成果\"",
+    "difficulty": "hard",
     "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828068800002",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030146800001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "연세유업, 대만에 '연세우유 깨먹는 하트 크림빵' 수출",
-    "translation": "延世乳业向台湾出口‘延世牛奶敲碎心形奶油面包’",
-    "difficulty": "medium",
+    "content": "조태용 등 전국정원 지휘부 재판서 \"내란 종료시점 명시하라\" 지적(종합)",
+    "translation": "赵太庸等全国情院指挥部在审判中被指\"应明确内乱结束时间\"（综合）",
+    "difficulty": "hard",
     "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828062700030",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030118751004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "코스피, 1%대 하락세...삼전닉스 1~2%대 하락",
-    "translation": "KOSPI下跌1%以上…三星电子和SK海力士下跌1~2%",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828069400008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "오산시, 추석 맞아 9월 지역화폐 인센티브 8%에서 10%로",
-    "translation": "乌山市中秋节9月地区货币激励从8%提高到10%",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828070100061",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "충남 K-중소기업, 유럽서 1천231만달러 수출 성과",
-    "translation": "忠南K-中小企业在欧洲取得1231万美元出口成果",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828062500063",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "삼전, 닉스, 6일새 자사주 8조5천억 사들여...\"46조원 더 산다\"",
-    "translation": "三星电子和SK海力士6天内回购自家股票8.5万亿韩元…“还将购买46万亿韩元”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828067200008",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[게시판] HUG, 공사 중단 보증이행사업장 특별점검",
-    "translation": "[公告栏] HUG对停工担保履行项目进行特别检查",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828068300003",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "여행업계 \"네팔 산사태, 제주 실종 영향 제한적...모니터링 유지\"",
-    "translation": "旅游业界“尼泊尔山体滑坡和济州失踪影响有限…保持监控”",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828065400030",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "이촌동 '강촌아파트 수평증축 리모델링' 건설사업계획 승인",
-    "translation": "梨泰院洞‘江村公寓水平增建翻新’建设项目计划获批",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828065000004",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "금감원, 카드사들 불러 중금리대출 독려",
-    "translation": "金融监督院召集信用卡公司鼓励中利率贷款",
+    "content": "진도 등 물김 경매 정상화...마른김가공업자, 위판 참여",
+    "translation": "珍岛等地鲜海苔拍卖恢复正常……干海苔加工商参与投标",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828062200002",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030138100054",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "한국타이어, 독일 상용차 전시서 트레일러, 겨울용 신제품 공개",
-    "translation": "韩国轮胎在德国商用车展上公开拖车和冬季新产品",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828064000003",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "5년만에 16개 광역지자체 수출 모두 증가...반도체 빼도 늘었다",
-    "translation": "5年来16个广域地方政府出口全部增加…即使排除半导体也增长",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828059500002",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "울주군, 9월 1~3일 체납차량 번호판 야간 영치",
-    "translation": "蔚州郡9月1日至3日夜间扣押欠税车辆牌照",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828062400057",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "국내 거주 재외동포, 우체국 EMS 10% 할인받는다",
-    "translation": "国内居住的在外同胞可享受邮政EMS 10%折扣",
-    "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260827166000017",
-    "date": "2026-08-28"
-  },
-  {
-    "content": "[연합뉴스 이 시각 헤드라인] - 10:30",
-    "translation": "[联合新闻此刻头条] - 10:30",
+    "content": "연내 북미회담 개최 가능성에 37.4% \"낮다\", 18.3% \"높다\"",
+    "translation": "年内朝美会谈举行可能性：37.4%认为\"低\"，18.3%认为\"高\"",
     "difficulty": "medium",
     "length": "short",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828057700011",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030138000504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "하나증권, 강원창조경제혁신센터와 혁신기업 육성 업무협약",
-    "translation": "韩亚证券与江原创造经济革新中心签署创新企业培育业务协议",
+    "content": "강원신용보증재단 이사장 인사청문회 '파행'...여야 책임 공방",
+    "translation": "江原信用保证财团理事长人事听证会'搁浅'……朝野互相推责",
     "difficulty": "medium",
-    "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828057400008",
-    "date": "2026-08-28"
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030142400062",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "키움증권, 서울대기술지주와 모험자본 확대 협력 MOU",
-    "translation": "Kiwoom证券与首尔大学技术控股签署扩大风险资本合作MOU",
-    "difficulty": "medium",
+    "content": "중수청, '김승원 로비의혹 신고자 공개' 박선원 피고소건 경찰이첩",
+    "translation": "重搜厅将'金承元游说疑云举报人公开'朴善元被告案移交警方",
+    "difficulty": "hard",
     "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828053000008",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030140300004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   },
   {
-    "content": "[동정] 노동진 수협 회장, 경남 집중호우 피해 어가 점검",
-    "translation": "[动向] 劳动镇水协中央会会长视察庆南集中暴雨受灾渔家",
+    "content": "청 \"DMZ 지뢰 사건에 분명한 원칙...청해부대 활동 확대 고심\"(종합)",
+    "translation": "青瓦台：\"DMZ地雷事件有明确原则……正考虑扩大清海部队活动\"（综合）",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030077551001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "김민석, 최불암 빈소 조문...\"30년 전 총선 대결 영광\"(종합)",
+    "translation": "金民锡赴崔佛岩灵堂吊唁……\"30年前总选对决是荣幸\"（综合）",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030061151001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여, '햄버거회동, 계엄출동' 군인 무죄에 \"내란 가담에 면죄부\"",
+    "translation": "执政党就'汉堡会面、戒严出动'军人无罪判决称\"给参与内乱免罪符\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030129800001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "김원이 의원, 단식농성 돌입 \"목포대도 의대 후보로 심사해야\"",
+    "translation": "金元一议员开始绝食静坐\"木浦大学也应作为医大候选接受审查\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030129900054",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "공소청, '보좌진 성추행 의혹' 장경태 의원 불구속 기소(종합)",
+    "translation": "公诉厅以'辅佐官性骚扰疑云'对张庆泰议员不拘留起诉（综合）",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030059751004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여추궁에 야 \"검열\"...국회 '이진숙 5, 18 토론회 허용' 공방",
+    "translation": "执政党追问、在野党称\"审查\"……国会就'允许李珍淑5·18讨论会'争论",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030108800001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한미일 외교당국, 북한 탄도미사일 발사에 대응방안 논의",
+    "translation": "韩美日外交当局就朝鲜弹道导弹发射讨论应对方案",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030120900504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'내란 가담' 조태용 등 전국정원 지휘부 첫 재판...비공개 진행",
+    "translation": "'参与内乱'赵太庸等全国情院指挥部首次审判……非公开进行",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030118700004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한총리, 민생침해범죄 대응 주역들에 \"국민 지키는 방파제 되길\"",
+    "translation": "韩总理对民生侵害犯罪应对主力称\"希望成为守护国民的防波堤\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030115500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이대통령, 최길수 특별감찰관에 임명장...\"해야 할 일 많다\"",
+    "translation": "李总统向崔吉洙特别监察官颁发任命书……\"要做的事很多\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030113400001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'전북교육감 후보 비방글 작성 선거운동 혐의' 노조위원장 송치",
+    "translation": "'撰写诽谤全北教育监候选人帖文涉嫌竞选活动'工会委员长被移送",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030110700055",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "대구 달서구선관위, 정치자금 영수증 미제출 후보자 고발",
+    "translation": "大邱达西区选管委举报未提交政治资金收据的候选人",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030110600053",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'56년 임대' 마산자유무역지역 분양 전환 논의...창원상의 간담회",
+    "translation": "'56年租赁'马山自由贸易区转换出售讨论……昌原商工会议所座谈会",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030070300052",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "\"한중 전략적협력 동반자관계, 새 단계 발전 기대\"...중대사 기고",
+    "translation": "\"韩中战略合作伙伴关系期待迈上新台阶\"……中大事记投稿",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030054100504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "후임병 성추행하고 폭행한 해병대 선임병 징역 1년 법정구속",
+    "translation": "性侵并殴打后任兵的海军陆战队前辈兵被判处有期徒刑1年并当庭收监",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030079200051",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한총리 \"한독, 신뢰할 수 있는 파트너...협력 폭 넓혀야\"",
+    "translation": "韩总理\"韩德是可信赖的伙伴……应扩大合作范围\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030104600001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "가상자산 업계 '과세 유예' 요청...여 \"1~2주 안에 결론\"",
+    "translation": "虚拟资产业界请求'延后征税'……执政党\"一两周内得出结论\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030090400001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "장동혁 \"육안으로도 많은 문제...특검, 투표지 진실 밝혀야\"",
+    "translation": "张东赫\"肉眼也能看出很多问题……特检应查明投票纸真相\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030088300001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "특검, 오세훈 2심 무죄에 상고...\"명태균 진술 뒷받침 증거 충분\"(종합)",
+    "translation": "特检对吴世勋二审无罪提起上诉……\"有充分证据支撑明太均陈述\"（综合）",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030084351004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "친청계 \"더 미뤄선 안돼\"...여 \"내주 신천지 조사 의총 보고\"",
+    "translation": "亲青系\"不能再拖了\"……执政党\"下周在新天地调查议员总会报告\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030081000001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "영장 받고도 입영 거부한 30대 징역 1년 실형 선고",
+    "translation": "收到入伍通知仍拒绝入伍的30多岁男子被判处有期徒刑1年实刑",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030087800053",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "국힘 \"증인 막고 의혹 덮고 책임 피하는 게 민주당식 국감인가\"",
+    "translation": "国民力量\"阻拦证人、掩盖疑点、逃避责任就是民主党式的国政监查吗\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030086400001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "청 \"DMZ 지뢰폭발 사건에 분명한 원칙 갖고 필요조치 계속\"",
+    "translation": "青瓦台\"对DMZ地雷爆炸事件持明确原则，将继续采取必要措施\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030077500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[속보] 청 \"대사 소환조치와 별개로 우크라 지원 국제노력엔 계속 동참\"",
+    "translation": "[快讯] 青瓦台\"与召见大使措施无关，将继续参与支援乌克兰的国际努力\"",
     "difficulty": "medium",
     "length": "long",
-    "source": "韩联社·economy",
-    "link": "https://www.yna.co.kr/view/AKR20260828056000030",
-    "date": "2026-08-28"
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030071100001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[속보] 청 \"한미, 내년초 SCM 개최...전작권 전환 위한 실질 성과 기대\"",
+    "translation": "[快讯] 青瓦台\"韩美将于明年初举行SCM……期待为战时作战指挥权转换取得实质成果\"",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030070900001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[속보] 청 \"호르무즈서 청해부대 활동 강화, 확대 고심...아직 검토중\"",
+    "translation": "[快讯] 青瓦台\"加强清海部队在霍尔木兹的活动，正慎重考虑扩大……仍在研讨中\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030070500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[속보] 청 \"DMZ 지뢰폭발 사건에 분명한 원칙 갖고 필요조치 계속\"",
+    "translation": "[快讯] 青瓦台\"对DMZ地雷爆炸事件持明确原则，将继续采取必要措施\"",
+    "difficulty": "medium",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030070000001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여 \"주거안정, 교제폭력 대응 등 10대 민생법안 집중 추진\"",
+    "translation": "执政党\"集中推进居住稳定、应对交往暴力等十大民生法案\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030082200001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "조현, 인도네시아와 외교장관회담...전략적소통 강화 논의",
+    "translation": "赵显与印度尼西亚举行外长会谈……讨论加强战略沟通",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030081400504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여, 국힘 김태규, 주진우에 \"국감 흙탕물로 만들어\" 맹공",
+    "translation": "执政党猛烈抨击国民力量金泰圭、朱镇宇\"把国政监查搅成浑水\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030082100001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "특검, 오세훈 정치자금법 2심 무죄에 상고...\"일반 상식 어긋나\"",
+    "translation": "特检对吴世勋政治资金法二审无罪提起上诉……\"违背一般常识\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030084300004",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "국힘, '가상자산 과세' 결론 못낸 여에 '유예' 압박...\"준비미흡\"",
+    "translation": "国民力量就'虚拟资产征税'向未能得出结论的执政党施压要求'延后'……\"准备不足\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030080600001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여 35%로 최저치, 국힘 30%로 최고치...오차내 최소 격차 기록[한국갤럽](종합)",
+    "translation": "执政党支持率35%创新低，国民力量30%创新高……误差范围内最小差距[韩国盖洛普]（综合）",
+    "difficulty": "medium",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030062551001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "대구지법, 선거 현수막 훼손 사범에 잇따라 벌금형",
+    "translation": "大邱地方法院接连对损坏选举横幅的嫌疑人处以罚款",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030076800053",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "'대통령 부친 횡령 인정' 허위사실 공표 언론인 벌금 500만원",
+    "translation": "承认总统父亲贪污属虚假事实 媒体人发布被罚500万韩元",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030071600053",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "정부 \"자살 예방체계 더 촘촘히\"...행정 데이터 모아 대책 수립",
+    "translation": "政府\"自杀预防体系要更严密\"……汇集行政数据制定对策",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030065200001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "부산 동구, 곽규택 의원 \"북항 돔구장 공모 참여 환영\"",
+    "translation": "釜山东区，郭圭泽议员\"欢迎参与北港圆顶球场公开征集\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030072300051",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한미일 외교장관, 30일 미서 회동...한반도 논의 주목(종합)",
+    "translation": "韩美日外长30日在美会晤……聚焦讨论朝鲜半岛(综合)",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029178351504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "육군 첫 여성 '탑헬리건' 탄생...아파치 조종사 편연주 소령",
+    "translation": "陆军首位女性\"顶级直升机\"飞行员诞生……阿帕奇飞行员编延柱少校",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030066000504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이대통령 지지율 39%...여 35%, 국힘 30%로 오차범위 내 기록[한국갤럽]",
+    "translation": "李总统支持率39%……执政党35%、国民力量党30%均在误差范围内[韩国盖洛普]",
+    "difficulty": "medium",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030062500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "김민석, 최불암 별세에 \"국보급 배우와 30년전 총선 대결 영광\"",
+    "translation": "金民锡就崔佛岩去世表示\"与国宝级演员30年前大选对决是荣幸\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030061100001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "포천시, 평화경제특구 예정지 개발행위허가 제한 주민공람",
+    "translation": "抱川市，和平经济特区预定地开发行为许可限制居民公示",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030057400060",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한병도, 정부 신규택지 지정에 \"교통, 정주여건, 착공 챙길 것\"",
+    "translation": "韩秉道就政府新宅地指定表示\"将抓好交通、居住条件、开工\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030056600001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "야유상범 \"내년 정부예산서 각종 신고포상금 8배 늘어 2천500억\"",
+    "translation": "柳相范\"明年政府预算中各举报奖励金增至8倍达2500亿\"",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030051300001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "국힘, 여에 '3+3 부동산협의체' 제안...\"공급, 전월세대책 논의\"",
+    "translation": "国民力量党向执政党提议\"3+3房地产协商机制\"……\"讨论供应、月租房对策\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030052500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "정부, 민간 손잡고 화합물반도체 국산화...공동법인 설립 추진",
+    "translation": "政府携手民间推进化合物半导体国产化……拟成立共同法人",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029177100017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "김민석 \"국힘, 선관위 개혁 동참하라...부정선거 음모 반복 안돼\"",
+    "translation": "金民锡\"国民力量党应参与选举管理委员会改革……不能重演舞弊选举阴谋\"",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030051100001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "보훈장관, 소방청장 만나 노고 격려...교육부와도 협력 논의",
+    "translation": "报勋部长官会见消防厅长予以鼓励……并与教育部讨论合作",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030044900504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "송영길, 내일 2박3일 일정으로 방일...이시바 전총리 등 면담",
+    "translation": "宋永吉明日启程访日为期三天两夜……将会见石破前首相等人",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030039900001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한총리, 최불암 추모...\"국민에 주신 감동 영원히 간직할 것\"",
+    "translation": "韩总理悼念崔佛岩……\"将永远铭记他给国民带来的感动\"",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030044500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이대통령, 최불암 별세에 \"우리 시대의 아버지...깊은 애도\"",
+    "translation": "李总统就崔佛岩去世表示\"我们时代的父亲……深切哀悼\"",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030045600001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "정점식 \"여, 청국감서 '김현지 방탄조끼' 전락...야의원 입틀막\"",
+    "translation": "郑点植\"执政党在国会政务审计中沦为'金贤智防弹背心'……堵住在野议员的嘴\"",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030038200001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "한미일 외교장관, 30일 미서 회동...한반도 논의 주목",
+    "translation": "韩美日外长30日在美会晤……聚焦讨论朝鲜半岛",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029178300504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "11월의 독립운동가에 '단파방송 수신' 문석준, 성기석, 홍익범",
+    "translation": "11月独立运动家：短波广播收听者文锡俊、成基锡、洪益范",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030032900504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "강신철 \"미헤그세스, 한미동맹 이상설은 '가짜뉴스'라고 해\"",
+    "translation": "姜信哲：“米赫格塞斯称韩美同盟李相卨是‘假新闻’”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030032300504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "GS리테일, 국가보훈부와 협약...유공자 지원 확대",
+    "translation": "GS Retail与国家报勋部签署协议……扩大对有功者支援",
+    "difficulty": "easy",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261030028000030",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "[글로컬] 이젠 특검의 시간...'선거참사' 책임 규명해야",
+    "translation": "[Glocal] 现在轮到特检了……应查明‘选举惨案’责任",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029155200546",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여야 통신기록 요구에 이통3사 '진퇴양난'...\"기준부터 세워달라\"",
+    "translation": "朝野要求通信记录，三大通信商‘进退两难’……“请先制定标准”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029162200017",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "KF-21, 미와 첫 편대비행...U-2 정찰기, F-35 전투기와 호흡맞춰",
+    "translation": "KF-21与美首次编队飞行……U-2侦察机与F-35战斗机协同配合",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029163400504",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "예결위, 오늘 내년도 예산안 공청회...정보위, 방첩본부 국감",
+    "translation": "预算决算委员会今天举行明年预算案听证会……情报委员会进行防谍本部国政监查",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029203000001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "장동혁, 오늘 구미 박정희 생가 방문...벼베기 봉사활동도",
+    "translation": "张东赫今天访问龟尾朴正熙故居……还将参加割稻志愿服务",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029179500001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "여, 오늘 가상자산 거래소 CEO와 간담회...과세 관련 의견 청취",
+    "translation": "执政党今天与虚拟资产交易所CEO举行座谈会……听取征税相关意见",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029193700001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "\"국회세종의사당 부지매입 지연에 땅값으로 451억 더 쓸 판\"",
+    "translation": "“国会世宗议事堂购地延迟，恐因地价多花451亿韩元”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029183700001",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "국힘 \"이정부 인사는 '경성공대'\"...여 \"윤정부, 충암파 동창회\"(종합2보)",
+    "translation": "国民力量党：“李政府人事是‘京城工大’”……执政党：“尹政府是冲岩派同学会”（综合2报）",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029170652001",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "하준경, 레버리지에 \"손실 보신 분들도...국민께 심려 끼쳐 송구\"",
+    "translation": "河俊京就杠杆问题表示：“也有遭受损失的民众……给国民带来忧虑深感抱歉”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029209400001",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이대통령, 사우디 왕세자와 통화...\"중동전쟁 피해에 위로, 연대\"",
+    "translation": "李总统与沙特王储通电话……“对中东战争受害者表示慰问与声援”",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029208200001",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "임광현, '황제골프' 의혹에 \"허위주장...사과 우선돼야\" 반박",
+    "translation": "林光贤就‘皇帝高尔夫’疑云反驳：“虚假主张……应先道歉”",
+    "difficulty": "hard",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029207900001",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "경찰, 불법선거운동 의혹 신용한 충북지사 불구속 송치 가닥",
+    "translation": "警方倾向于以不拘留方式将涉嫌非法选举运动的忠北知事申容汉移送检方",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029204100064",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "국정원장 \"한미정보협력 '구성 발언' 등으로 일부 정보 제한\"(종합2보)",
+    "translation": "国情院长：“因‘构成发言’等，韩美情报合作部分信息受限”（综合2报）",
+    "difficulty": "hard",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029156452001",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "이대통령 \"독일 정확하고 한국 빨라...힘 합치면 무궁한 시너지\"(종합)",
+    "translation": "李总统：“德国精准而韩国快速……合力将产生无限协同效应”（综合）",
+    "difficulty": "medium",
+    "length": "long",
+    "source": "韩联社·politics",
+    "link": "https://www.yna.co.kr/view/AKR20261029068651001",
+    "date": "2026-10-29",
+    "difficulty_source": "ai"
+  },
+  {
+    "content": "공주 주택서 액화석유가스 폭발...2명 병원 이송",
+    "translation": "公州住宅液化石油气爆炸……2人送医",
+    "difficulty": "medium",
+    "length": "short",
+    "source": "韩联社·society",
+    "link": "https://www.yna.co.kr/view/AKR20261030185000063",
+    "date": "2026-10-30",
+    "difficulty_source": "ai"
   }
 ]

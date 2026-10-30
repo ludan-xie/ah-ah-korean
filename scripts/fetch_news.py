@@ -4,7 +4,7 @@
 
 用法: python scripts/fetch_news.py
 - 拉取分类: 政治/经济/社会/世界/文化（韩联社公开 RSS，非商业用途合规）
-- 只取标题，按长度自动分 短(5-25) / 长(25-50)，难度统一 medium（浅/深走 AI 生成兜底）
+    - 只取标题，按有效字符自动分短(5-25) / 长(26-50)，并离线 AI 标注难度
 - 各分类**轮流混排**后再截断到 200 条，保证每类各占约 40 条（原实现按顺序拼接，
   politics+economy 就把配额吃满，其余三类永远进不来）
 - 标题归一化：· … ∼ 汉字缩写等键盘打不出的字符转成可输入形式（src/text_normalize.py）
@@ -37,7 +37,7 @@ RSS_FEEDS = [
 
 # 字符归一化：把键盘打不出的字符（· … ∼ 汉字缩写等）转成可输入形式
 sys.path.insert(0, BASE)
-from src.text_normalize import clean_content, has_untypeable  # noqa: E402
+from src.text_normalize import clean_content, has_untypeable, count_content_chars  # noqa: E402
 
 
 def clean_title(s):
@@ -66,7 +66,7 @@ def is_valid_title(t):
     """过滤极端标题：太短/太长/纯数字符号/缺韩文字母/无价值前缀。"""
     if not t:
         return False
-    n = len(t)
+    n = count_content_chars(t)
     if not (5 <= n <= 50):
         return False
     if not re.search(r'[가-힣]', t):  # 必须含韩文
@@ -169,6 +169,51 @@ def translate_missing(merged):
     return total
 
 
+def classify_missing(merged):
+    """只给韩联社原始标题离线标注难度；不改写标题内容。失败时返回 False。"""
+    missing = [it for it in merged if it.get('difficulty_source') != 'ai']
+    if not missing:
+        return True
+    try:
+        sys.path.insert(0, BASE)
+        from src import ai_handler
+    except Exception as e:
+        print(f'[难度分类] 无法加载 AI 模块: {e}')
+        return False
+    if ai_handler.client is None:
+        print('[难度分类] 无 DEEPSEEK_API_KEY，跳过更新')
+        return False
+
+    for i in range(0, len(missing), 30):
+        batch = missing[i:i + 30]
+        prompt = (
+            '你是韩语教育专家，只判断每条韩联社新闻标题对韩语学习者的语言难度，不得改写标题。'
+            'easy 适合初级学习者：常见词汇、直接语序、简单表达；'
+            'medium 适合中级：一般新闻词汇、常见复合结构；'
+            'hard 适合高级：专业或抽象词汇、复杂压缩表达或较难语法。'
+            '只返回 JSON：{"difficulties":["easy|medium|hard", ...]}，数量和顺序必须与输入完全一致。\n'
+            + json.dumps([it['content'] for it in batch], ensure_ascii=False)
+        )
+        try:
+            response = ai_handler.client.chat.completions.create(
+                model=ai_handler.MODEL,
+                messages=[{"role": "user", "content": prompt}],
+                response_format={'type': 'json_object'},
+                temperature=0,
+                extra_body=ai_handler.NO_THINKING,
+            )
+            values = json.loads(response.choices[0].message.content or '').get('difficulties', [])
+            if len(values) != len(batch) or any(v not in ('easy', 'medium', 'hard') for v in values):
+                raise ValueError('分类数量或标签无效')
+            for item, difficulty in zip(batch, values):
+                item['difficulty'] = difficulty
+                item['difficulty_source'] = 'ai'
+        except Exception as e:
+            print(f'[难度分类] 批次 {i // 30 + 1} 失败: {e}')
+            return False
+    return True
+
+
 def interleave_by_category(buckets):
     """按分类轮流各取一条，返回混排后的列表。
 
@@ -214,11 +259,12 @@ def main():
         if content in seen_contents:
             continue
         seen_contents.add(content)
-        length = 'short' if len(content) <= 25 else 'long'
+        char_count = count_content_chars(content)
+        length = 'short' if char_count <= 25 else 'long'
         new_items.append({
             'content': content,
             'translation': '',
-            'difficulty': 'medium',
+            'difficulty': '',  # 后续离线 AI 分类，标题正文保持韩联社原文
             'length': length,
             'source': f'韩联社·{cat}',
             'link': link,
@@ -229,9 +275,18 @@ def main():
     seen_norm = {clean_content(c) for c in seen_contents}
     merged = new_items + [it for it in old_kept
                           if clean_content(it.get('content') or '') not in seen_norm]
+    # 对历史条目也按同一有效字符口径重算长短，并丢弃范围外/无效标题。
+    merged = [it for it in merged
+              if 5 <= count_content_chars(it.get('content') or '') <= 50]
+    for item in merged:
+        item['length'] = 'short' if count_content_chars(item['content']) <= 25 else 'long'
     # 保留最近 MAX_ITEMS 条（新在前，旧的按文件顺序截断）
     if len(merged) > MAX_ITEMS:
         merged = merged[:MAX_ITEMS]
+
+    if not classify_missing(merged):
+        print('[难度分类] 未能完成分类，保留现有 news.json；本次不写入未分类素材')
+        return
 
     # 批量翻译缺失的条目（幂等：已翻译的不再翻；失败留空下次自动补）
     translated = translate_missing(merged)
@@ -242,9 +297,14 @@ def main():
 
     short_n = sum(1 for it in merged if it['length'] == 'short')
     long_n = sum(1 for it in merged if it['length'] == 'long')
+    cell_dist = Counter((it.get('difficulty'), it.get('length')) for it in merged)
     has_tr = sum(1 for it in merged if it.get('translation'))
     print(f'--- 完成: 新抓 {fetched_total} 条, 保留旧 {len(old_kept)} 条, 共 {len(merged)} 条 '
           f'(短 {short_n} / 长 {long_n}), 新翻译 {translated} 条, 已翻译 {has_tr}/{len(merged)} 条')
+    for difficulty in ('easy', 'medium', 'hard'):
+        for length in ('short', 'long'):
+            count = cell_dist[(difficulty, length)]
+            print(f'[素材格] {difficulty}/{length}: {count} 条' + ('（缺素材）' if not count else ''))
     # 分类分布：曾经因为截断 politics/economy 吃满配额，这里打出来便于确认修复生效
     dist = Counter((it.get('source') or '未知').replace('韩联社·', '') for it in merged)
     print('--- 分类分布: ' + '，'.join(f'{k} {v}' for k, v in dist.most_common()))
