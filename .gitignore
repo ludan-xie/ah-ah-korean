@@ -27,6 +27,9 @@ Thumbs.db
 _flask_test.log
 _gen.json
 
+# A/B 测试产物（scripts/ab_test_thinking.py 的输出，脚本本身要进库）
+scripts/ab_thinking_result.json
+
 # AI 工具与会话记忆
 .claude/
 .workbuddy/

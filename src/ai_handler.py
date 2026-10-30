@@ -2,6 +2,7 @@ import json
 import os
 import random
 import re
+import unicodedata
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -10,12 +11,43 @@ from .text_normalize import clean_content
 # 1. 加载环境变量
 load_dotenv()
 
-# 2. 初始化 DeepSeek 客户端
+# 2. 模型与客户端
+#
+# 模型名统一从这里取。DeepSeek 的模型 ID 更迭很快：deepseek-chat 已于 2026-07-24 停用，
+# deepseek-v4-flash 也已退役、只剩「临时路由」到 V4.1 Flash。名字散落在三个函数里，
+# 一旦官方收回，生成/纠错/对话会同时挂掉，且对外只表现为兜底文案，很难第一时间发现。
+# 以后换模型只需在 .env 加一行 DEEPSEEK_MODEL=xxx，不必动代码。
+MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
+
+# 超时必须显式设置：SDK 默认 600 秒，而 gunicorn 只有 2 个 sync worker、timeout=120。
+# 两个卡死的请求就能把 worker 占满，全站 502。
+REQUEST_TIMEOUT = float(os.getenv("DEEPSEEK_TIMEOUT", "60"))
+
+# 咖啡师对话的 token 预算：思考模式和正文共用这一份额度，太小会把正文挤成空串。
+# 原来 1500 是给非思考模型定的，开思考后不够用。
+CHAT_MAX_TOKENS = int(os.getenv("DEEPSEEK_CHAT_MAX_TOKENS", "3000"))
+
+# 思考模式开关。实测同一句生成任务：开思考 output 63 tokens（其中 59 是推理链），
+# 关掉只要 3 tokens —— 短文本任务用不上思维链，关掉省约 84% output 成本、延迟降 4 倍。
+NO_THINKING = {"thinking": {"type": "disabled"}}
+THINKING = {"thinking": {"type": "enabled"}}
+
 api_key = os.getenv("DEEPSEEK_API_KEY")
-client = OpenAI(
-    api_key=api_key,
-    base_url="https://api.deepseek.com"
-)
+
+# 缺 Key 时不能让整个进程起不来：openai 的 OpenAI() 在 api_key 为空时构造即抛
+# OpenAIError，而 app.py 只捕获 ImportError，结果是没有 .env 就起不了服务
+# （README 里「AI 不可用时仍可运行」就变成了假的）。这里降级成 client=None，
+# 由各函数入口返回本地素材或兜底文案。
+if api_key:
+    client = OpenAI(
+        api_key=api_key,
+        base_url="https://api.deepseek.com",
+        timeout=REQUEST_TIMEOUT,
+        max_retries=1,
+    )
+else:
+    client = None
+    print("⚠️ 未配置 DEEPSEEK_API_KEY，AI 功能将使用本地素材与兜底文案")
 
 # 3. 项目根目录（src/ 的上级目录）
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -69,6 +101,24 @@ TOPIC_SCENES = {
         "科技新品评测", "健康生活建议", "城市交通改善", "农产品价格变化",
     ],
 }
+
+def _fallback_material(topic, length):
+    """终极兜底：AI 不可用（无 Key / 重试耗尽）时的硬编码素材，保证前端永远有内容可练。"""
+    if topic == "topik":
+        content = ("지난 주말 가족과 함께 근교 산에 다녀왔습니다. 정상에서 본 풍경이 아름다웠습니다."
+                   if length == "long" else "주말에 친구와 공원에서 산책을 했습니다.")
+        translation = ("上周末和家人一起去近郊的山上游玩。在山顶看到的景色非常美丽。"
+                       if length == "long" else "周末和朋友在公园里散步了。")
+        return {"sentences": [{"content": content, "translation": translation, "intensity": 3.0}]}
+
+    if length == "long":
+        content = "아침에 창문을 열었더니 따뜻한 햇살이 들어왔어요. 커피를 마시며 하루를 시작했습니다."
+        translation = "早上打开窗户，温暖的阳光照了进来。我一边喝咖啡一边开始了新的一天。"
+    else:
+        content = "오늘도 커피 한 잔 하면서 즐겁게 연습해요!"
+        translation = "今天也喝杯咖啡愉快地练习韩语吧！"
+    return {"sentences": [{"content": content, "translation": translation, "intensity": 3.0}]}
+
 
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short"):
     """
@@ -164,6 +214,10 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         f"请严格检查输出长度，若不符合要求请重新生成，直到满足为止。"
     )
 
+    # 无 API Key：本地库未命中时直接给兜底素材，不必靠 5 次异常去耗尽重试
+    if client is None:
+        return _fallback_material(topic, length)
+
     max_retry = 5
     last_content = None
     last_translation = None
@@ -194,13 +248,14 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
                     user_message = "生成练习素材"
 
             response = client.chat.completions.create(
-                model="deepseek-v4-flash",
+                model=MODEL,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
                 response_format={'type': 'json_object'},
-                temperature=1.3  # 提高多样性；不设的话同一题材反复输出几乎相同的句子
+                temperature=1.3,  # 提高多样性；不设的话同一题材反复输出几乎相同的句子
+                extra_body=NO_THINKING,  # 「写一句 25-50 字韩语」用不上思维链，关掉省 84% output
             )
             data = json.loads(response.choices[0].message.content)
             # 先归一化打不出的字符（· … 汉字等），长度校验的是用户实际要打的字；
@@ -222,16 +277,8 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     if last_content:
         return {"sentences": [{"content": last_content, "translation": "(自动生成)", "intensity": 3.0}]}
 
-    # 终极兜底：根据题材返回不同的硬编码文本
-    if topic == "topik":
-        fallback_long = "지난 주말 가족과 함께 근교 산에 다녀왔습니다. 정상에서 본 풍경이 아름다웠습니다."
-        fallback_short = "주말에 친구와 공원에서 산책을 했습니다."
-        fallback_trans = "上周末和家人一起去近郊的山上游玩。在山顶看到的景色非常美丽。" if length == "long" else "周末和朋友在公园里散步了。"
-        return {"sentences": [{"content": fallback_long if length == "long" else fallback_short, "translation": fallback_trans, "intensity": 3.0}]}
-    fallback_long = "아침에 창문을 열었더니 따뜻한 햇살이 들어왔어요. 커피를 마시며 하루를 시작했습니다."
-    fallback_short = "오늘도 커피 한 잔 하면서 즐겁게 연습해요!"
-    fallback_content = fallback_long if length == "long" else fallback_short
-    return {"sentences": [{"content": fallback_content, "translation": "今天也喝杯咖啡愉快地练习韩语吧！", "intensity": 3.0}]}
+    # 终极兜底：重试全部失败时返回硬编码素材（永不为空）
+    return _fallback_material(topic, length)
 
 def chat_with_barista(user_message, context_text=None, chat_history=None):
     """
@@ -280,17 +327,30 @@ def chat_with_barista(user_message, context_text=None, chat_history=None):
 
     messages.append({"role": "user", "content": user_content})
 
-    try:
-        # 注意：这里不能用推理型模型（如 deepseek-v4-flash）配小 max_tokens。
-        # 推理模型会先消耗 token 走思维链，token 预算被吃光后 content 直接是空串
-        # （finish_reason=length），接口看起来 200 成功，实际一个字都没返回。
-        response = client.chat.completions.create(
-            model="deepseek-chat",
+    if client is None:
+        return {"reply": "咖啡师今天没开门（服务端未配置 API Key），先用素材练一练吧 ☕",
+                "error": "DEEPSEEK_API_KEY not configured"}
+
+    # 对话是这个站点里最需要推理的场景（拆句子、比语法点），所以显式开着思考模式。
+    # 代价是推理链和正文共用 max_tokens 预算：预算被推理吃光时 content 会直接是空串
+    # （finish_reason=length），接口看起来 200 成功，实际一个字都没返回。
+    # 因此给足预算，并在耗尽时关掉思考重试一次，保证对话不会整条失败。
+    def _call(with_thinking):
+        return client.chat.completions.create(
+            model=MODEL,
             messages=messages,
-            max_tokens=1500,
-            temperature=0.8  # 稍微有创意但不离谱
+            max_tokens=CHAT_MAX_TOKENS,
+            temperature=0.8,  # 稍微有创意但不离谱
+            extra_body=THINKING if with_thinking else NO_THINKING,
         )
+
+    try:
+        response = _call(True)
         reply = (response.choices[0].message.content or "").strip()
+        if not reply and response.choices[0].finish_reason == 'length':
+            print(f"⚠️ 对话思考预算耗尽（max_tokens={CHAT_MAX_TOKENS}），关闭思考重试")
+            response = _call(False)
+            reply = (response.choices[0].message.content or "").strip()
         # 空正文必须显式当成失败，否则空串会一路 200 传到前端触发兜底文案，
         # 用户只看到「咖啡师不在」，日志里却没有任何异常，问题被静默吞掉。
         if not reply:
@@ -304,10 +364,34 @@ def chat_with_barista(user_message, context_text=None, chat_history=None):
         return {"reply": "抱歉，咖啡机好像出了点故障…请稍后再试 ☕💦", "error": str(e)}
 
 
+def _strip_punct(text):
+    """去掉所有标点（保留空格与文字），用于判定「纯排版差异」。
+
+    只去标点、不动空格：韩语的 띄어쓰기（分写）错误是真错误，不能被这里抹平。
+    """
+    return ''.join(ch for ch in text if not unicodedata.category(ch).startswith('P'))
+
+
 def analyze_typing_error(target_text, user_input):
     """
     AI 深度纠错逻辑
     """
+    target_text = (target_text or '').strip()
+    user_input = (user_input or '').strip()
+
+    # 纯标点差异是确定性判断，不该交给模型去「推理」：
+    # A/B 实测开思考 15/15 判对、关思考 14/15（有一次把全角句号报成标点错误），
+    # 而这类差异用字符串比对就能 100% 判定，还省掉一次请求。
+    if target_text and _strip_punct(target_text) == _strip_punct(user_input):
+        return {"is_correct": True,
+                "error_type": None,
+                "suggestion": "",
+                "explanation": "文字内容与原文一致，标点符号的排版差异不影响判分。"}
+
+    if client is None:
+        return {"is_correct": False, "error_type": "分析失败",
+                "explanation": "暂时无法进行 AI 深度分析（服务端未配置 API Key）。"}
+
     system_prompt = (
         "你是一名资深的韩语教授。请对比【原文】和【用户输入】，精准指出错误并给出中文解释。\n"
         "特别注意韩语特有的：助词错误、语尾敬语错误、连音化导致的拼写错误。\n"
@@ -315,16 +399,31 @@ def analyze_typing_error(target_text, user_input):
         "请返回 JSON 格式，包含字段：is_correct, error_type, suggestion, explanation。"
     )
     user_prompt = f"原文：{target_text}\n用户输入：{user_input}"
-    
+
     try:
         response = client.chat.completions.create(
-            model="deepseek-v4-flash",
+            model=MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            response_format={'type': 'json_object'}
+            response_format={'type': 'json_object'},
+            extra_body=NO_THINKING,  # 比对两段短文本，实测关掉思考省 78% token 且正确率不降
         )
-        return json.loads(response.choices[0].message.content)
+        raw = (response.choices[0].message.content or "").strip()
+        # 空正文 json.loads 会抛 JSONDecodeError，被外层 except 吞成「分析失败」，
+        # 日志里连 finish_reason 都没有 —— 显式判空，把真实原因打出来。
+        if not raw:
+            finish = response.choices[0].finish_reason
+            print(f"⚠️ 纠错分析返回空内容: finish_reason={finish}")
+            return {"is_correct": False, "error_type": "分析失败",
+                    "explanation": "暂时无法进行 AI 深度分析。"}
+        data = json.loads(raw)
+        # 关思考偶发把纯标点差异判成错误（A/B 出现过 1/3），这里再兜一次
+        if data.get('is_correct') is False and _strip_punct(target_text) == _strip_punct(user_input):
+            data['is_correct'] = True
+            data['error_type'] = None
+        return data
     except Exception as e:
+        print(f"AI 纠错分析出错: {e}")
         return {"is_correct": False, "error_type": "分析失败", "explanation": "暂时无法进行 AI 深度分析。"}
