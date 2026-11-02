@@ -65,7 +65,7 @@ ah-ah/
 │   ├── lyrics.json             # K-Pop 歌词（197 条）
 │   ├── drama.json              # 韩剧台词（208 条）
 │   ├── topik.json              # TOPIK 真题句（214 条）
-│   └── news.json               # 韩联社新闻标题（200 条，每日 cron 更新）
+│   └── news.json               # 韩联社新闻（运行时生成，不在 git 里；每日 cron 更新）
 │
 ├── scripts/                    # 离线 / 运维脚本（不在请求链路上）
 │   ├── fetch_news.py           # 韩联社 RSS → news.json

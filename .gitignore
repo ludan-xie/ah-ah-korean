@@ -26,6 +26,12 @@ Thumbs.db
 # 调试残留（本地跑服务/调接口产生，不进版本库）
 _flask_test.log
 _gen.json
+.tmp_*
+
+# 新闻素材库：运行时产物，由 scripts/fetch_news.py 生成（cron 每天改写）。
+# 不进版本库，否则服务器上被 cron 改脏后 git pull 会因冲突整轮中止。
+# 新机器克隆后需先跑一次该脚本（在此之前「新闻时事」返回 503）。
+data/news.json
 
 # A/B 测试产物（scripts/ab_test_thinking.py 的输出，脚本本身要进库）
 scripts/ab_thinking_result.json
