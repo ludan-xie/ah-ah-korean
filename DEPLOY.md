@@ -248,9 +248,19 @@ sudo venv/bin/python scripts/stats.py                            # 读不了 ngi
 在服务器上装一条 cron（`crontab -e` 追加）：
 
 ```cron
-30 4 * * * cd /home/ubuntu/ah-ah-korean && venv/bin/python scripts/fetch_news.py >> logs/fetch_news.log 2>&1
+30 4 * * * cd /home/ubuntu/ah-ah-korean && venv/bin/python scripts/fetch_news.py >> logs/fetch_news.log 2>&1 && sudo systemctl restart ahah
 ```
 
+- **末尾的 `restart` 不是可选项**。`src/ai_handler.py` 的 `REAL_NEWS` 是模块 import 时
+  加载一次、此后常驻内存的，gunicorn 也没开 `reload`（`workers=2, sync`）。所以脚本
+  写完 `data/news.json` 只是换了磁盘上的文件，**跑着的进程照旧用启动那天的标题**，
+  不重启等于白跑。重启会中断写入连接约 1–2 秒，放在凌晨 4:30 无感。
+- `restart` 用 `&&` 串在抓取之后：脚本非 0 退出时不会去重启，避免抓挂了还白断一次服务。
+  注意难度分类失败时脚本是 `return` 而非非 0 退出，那种情况仍会重启一次（文件没变，无害）。
+- cron 里用 `sudo` 需要免密，否则没有 tty 会直接失败。装一条：
+  `echo 'ubuntu ALL=(ALL) NOPASSWD: /bin/systemctl restart ahah' | sudo tee /etc/sudoers.d/ahah-restart && sudo chmod 440 /etc/sudoers.d/ahah-restart`
+- `>> logs/fetch_news.log 2>&1` 只作用于前面的抓取命令，`restart` 的输出会走 cron 邮件。
+  想一并记录就把末尾改成 `sudo systemctl restart ahah >> logs/fetch_news.log 2>&1`。
 - 必须 `cd` 到项目根目录再跑：脚本按相对路径读写 `data/news.json`。
 - `30 4` 是**服务器本地时区**，先 `timedatectl` 确认一下。
 - 翻译与初次难度分类都读 `.env` 里的 `DEEPSEEK_API_KEY`。分类只给韩联社标题打 easy/medium/hard 标签，
@@ -264,7 +274,8 @@ sudo venv/bin/python scripts/stats.py                            # 读不了 ngi
 ```bash
 cd ~/ah-ah-korean && venv/bin/python scripts/fetch_news.py
 crontab -l                                  # 确认 cron 装上了
-tail -20 logs/fetch_news.log                # 确认每天都在跑
+tail -20 logs/fetch_news.log                # 确认每天都在跑（含 restart 失败信息）
+systemctl status ahah                       # 确认每天 04:30 之后 Active since 有更新
 ```
 
 > 历史坑：早期版本按 `RSS_FEEDS` 顺序拼接后才截断 200 条，而每个分类约 88 条，

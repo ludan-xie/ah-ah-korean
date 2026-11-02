@@ -148,8 +148,9 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     根据用户选择生成素材。优化点：严格提示 AI 控制字数。
 
     exclude: 已练过的素材指纹集合（content_key 的结果，见 app.py 的 news_seen）。
-    这些条目会被跳过；全部跳过时自然落到下面的 AI 生成分支 —— 也就是「本地短句练完了，
-    让 AI 补一句」。不传则行为与原来完全一致。
+    这些条目会被跳过。drama / lyrics / topik 全部跳过时会落到下面的 AI 生成分支；
+    news 是例外——本地格子耗尽后从同格子重抽，不调模型（新闻正文必须真实）。
+    不传则行为与原来完全一致。
     """
     exclude = {str(k) for k in (exclude or ())}
     # 字数标准：统计时忽略空白和标点。TOPIK 按真题文档分界（短≤45 / 长>45），
