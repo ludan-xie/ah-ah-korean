@@ -1,14 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-新闻素材自动摘取：从韩联社官方 RSS 拉取韩语新闻标题，写入 data/news.json。
+新闻素材自动摘取：从韩联社官方 RSS 拉取韩语新闻，写入 data/news.json。
 
 用法: python scripts/fetch_news.py
 - 拉取分类: 政治/经济/社会/世界/文化（韩联社公开 RSS，非商业用途合规）
-    - 只取标题，按有效字符自动分短(5-25) / 长(26-50)，并离线 AI 标注难度
-- 各分类**轮流混排**后再截断到 200 条，保证每类各占约 40 条（原实现按顺序拼接，
-  politics+economy 就把配额吃满，其余三类永远进不来）
-- 标题归一化：· … ∼ 汉字缩写等键盘打不出的字符转成可输入形式（src/text_normalize.py）
-- 幂等：按链接去重，重跑不重复；保留最近 200 条，超出淘汰旧条目
+- **两种素材形态**（同一篇文章可同时产出两条，靠 length 字段区分）：
+    - `short` 短标题：RSS 里的标题，有效字符 5-50（前端显示为「短标题」）
+    - `long`  长段落：进文章页取正文，拼成有效字符 80-120 的完整句群（前端显示为「长段」）
+  RSS 的 description 只是被截断的摘要（45-58 字，常以 "..." 收尾），凑不出 80-120
+  字的完整句子，所以长段必须解析文章页正文。这不是标题改写，是原文摘录。
+- 难度 easy/medium/hard 仍由 AI 离线判定（标题与段落同一套 prompt，都不改写原文）
+- 各分类分别**轮流混排**：短标题每类 20 条、长段每类 20 条，合计 200
+- 文本归一化：· … ∼ 汉字缩写等键盘打不出的字符转成可输入形式（src/text_normalize.py）
+- 幂等：按 (link, length) 去重，重跑不重复；旧库里的长段直接复用，不重复抓页面
 部署: 服务器 crontab 每天凌晨执行（见 DEPLOY.md 约定）。
 """
 import html
@@ -17,6 +21,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter, deque
@@ -26,8 +31,15 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEWS_PATH = os.path.join(BASE, 'data', 'news.json')
 MAX_ITEMS = 200
 TIMEOUT = 20
-CLASSIFY_BATCH = 30   # 一次送多少条标题给模型打难度标签
+CLASSIFY_BATCH = 30   # 一次送多少条素材给模型打难度标签
 CLASSIFY_RETRY = 3    # 同一批连续失败几次才降级（30 条 -> 5 条 -> 剔除）
+
+SHORT_PER_CAT = 20    # 每个分类保留多少条短标题
+LONG_PER_CAT = 20     # 每个分类保留多少条长段落
+TITLE_MIN, TITLE_MAX = 5, 50      # 短标题的有效字符区间（标题几乎都远小于 50）
+PARA_MIN, PARA_MAX = 80, 120      # 长段的有效字符区间
+PARA_FETCH_MAX = 45   # 每类最多抓多少个文章页（实测约 7 成能凑出合格段落，含重试余量）
+PARA_DELAY = 0.25     # 抓文章页的间隔，礼节性限速
 
 RSS_FEEDS = [
     ('politics', 'https://www.yna.co.kr/rss/politics.xml'),
@@ -85,13 +97,24 @@ def is_valid_title(t):
 
 
 def fetch_feed(url):
-    """拉取单个 RSS，返回 [(title, link, date), ...]。失败返回 []。"""
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 ah-ah-korean-material-fetch/1.0'})
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            raw = resp.read().decode('utf-8', errors='replace')
-    except Exception as e:
-        print(f'[抓取失败] {url}: {e}')
+    """拉取单个 RSS，返回 [(title, link, date), ...]。失败返回 []。
+
+    这里**不再**过滤标题合法性：标题超长/带无价值前缀的文章，其正文段落仍可能是
+    很好的长段素材。合法性判断交给短标题那一侧（`is_valid_title`），两路互不影响。
+    """
+    raw = None
+    for attempt in range(2):
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 ah-ah-korean-material-fetch/1.0'})
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+                raw = resp.read().decode('utf-8', errors='replace')
+            break
+        except Exception as e:
+            if attempt == 1:
+                print(f'[抓取失败] {url}: {e}')
+            else:
+                time.sleep(1.5)
+    if raw is None:
         return []
     items = []
     try:
@@ -100,11 +123,142 @@ def fetch_feed(url):
             title = clean_title(item.findtext('title') or '')
             link = (item.findtext('link') or '').strip()
             date = (item.findtext('pubDate') or '').strip()
-            if is_valid_title(title) and link:
+            if title and link:
                 items.append((title, link, date))
     except ET.ParseError as e:
         print(f'[解析失败] {url}: {e}')
     return items
+
+
+# ---- 长段落：解析文章页正文 -------------------------------------------------
+STORY_RE = re.compile(r'<article[^>]*id="articleWrap"[^>]*>(.*?)</article>', re.S)
+P_RE = re.compile(r'<p[^>]*>(.*?)</p>', re.S)
+# 图片说明、侧栏推荐、脚本样式：都不是正文。图注在 <figcaption> 里，
+# 且末尾常跟「2026.11.2 홍길동@yna.co.kr」，靠文本特征过滤会漏，必须整块剔掉。
+DROP_BLOCKS_RE = re.compile(r'<(figure|figcaption|aside|script|style)\b[^>]*>.*?</\1>', re.S)
+# 署名前缀：「(전남광주=연합뉴스) 정다움 기자 = 」——去掉但保留其后的正文。
+# 先去掉括号里的发稿地，再去掉「XXX 기자 = 」，两种形态在正文里都出现过
+# （(서울=연합뉴스) 后面不一定跟「기자 =」）。
+BYLINE_RE = re.compile(r'^\([^)]{0,40}연합뉴스\)\s*')
+CREDIT_RE = re.compile(r'^[\w가-힣\s]{0,20}(?:기자|특파원)\s*=\s*')
+# 正文尾部/噪声行：版权声明、记者邮箱、图片来源、「更多新闻」导流文案
+NOISE_PATTERNS = (
+    re.compile(r'무단\s*전재|재배포|재판매|AI\s*학습|송고|©|제보는|구글\s*검색'),
+    re.compile(r'@'),                          # 正文段落不含邮箱，图注几乎都带
+    re.compile(r'^\[[^\]]{0,60}\]$'),          # [한국폴리텍대학 제공] 这类图片说明
+    re.compile(r'제\s*공\s*[,\]]'),            # 「…제공, 재판매 및 DB 금지」
+    re.compile(r'^[◇▲■□◆]'),                  # 小标题，不是句子
+    re.compile(r'\{\{'),                       # 未渲染的模板占位符
+)
+
+
+def _clean_para(s):
+    """段落清洗：去标签/实体、压空白、去署名、归一化键盘打不出的字符。"""
+    t = html.unescape(re.sub(r'<[^>]+>', '', s or ''))
+    t = re.sub(r'\s+', ' ', t.replace('\u3000', ' ')).strip()
+    if not t:
+        return ''
+    t = CREDIT_RE.sub('', BYLINE_RE.sub('', t))
+    return clean_content(t)
+
+
+def _cut_at(text, budget):
+    """截到「有效字符不超过 budget」，优先落在句末，实在不行退到词边界。
+
+    句末只认 `[.!?]` 后跟空白或结尾的位置，避免把 `1.5%`、`U.S.` 里的点当句号。
+    """
+    count = 0
+    limit = 0
+    for i, ch in enumerate(text):
+        if not ch.isspace() and not unicodedata.category(ch).startswith('P'):
+            count += 1
+        if count > budget:
+            break
+        limit = i + 1
+    head = text[:limit]
+    for m in reversed(list(re.finditer(r'[.!?](?=\s|$)', head))):
+        cand = head[:m.end()].strip()
+        if count_content_chars(cand) >= 10:
+            return cand
+    # 没有句界就退到逗号/空格，并去掉尾部的「, 」。韩联社单句常 60-75 字，
+    # 区间只有 80-120，硬等句号会大面积凑不出长度。
+    for sep in (', ', ' '):
+        idx = head.rfind(sep)
+        if idx > 0:
+            cand = head[:idx].rstrip(' ,.').strip()
+            if count_content_chars(cand) >= 10:
+                return cand
+    return ''
+
+
+def build_paragraph(paragraphs):
+    """把正文段落拼成有效字符在 [PARA_MIN, PARA_MAX] 的句群；凑不出来返回 None。
+
+    三级策略，越靠前质量越好：
+    1. 单独一段就落在区间内——句子完整，直接用；
+    2. 连续几段累加不超上限——段落边界天然完整；
+    3. 累加到 80 字后从下一段截到句末（或词边界）补齐。
+    韩联社单句常有 60-75 字，两句相加就破 120，只靠整段/整句会大面积凑不满。
+    """
+    paras = [p for p in paragraphs if count_content_chars(p) >= 15]
+    for p in paras:
+        if PARA_MIN <= count_content_chars(p) <= PARA_MAX:
+            return p
+
+    acc, total = [], 0
+    for p in paras:
+        n = count_content_chars(p)
+        if n > PARA_MAX:               # 超长单段：截到区间内，不行就看下一段
+            cut = _cut_at(p, PARA_MAX)
+            if PARA_MIN <= count_content_chars(cut) <= PARA_MAX:
+                return cut
+            continue
+        if total + n <= PARA_MAX:
+            acc.append(p)
+            total += n
+            if total >= PARA_MIN:
+                return ' '.join(acc)
+            continue
+        cut = _cut_at(p, PARA_MAX - total)
+        if cut:
+            cand = ' '.join(acc + [cut])
+            if PARA_MIN <= count_content_chars(cand) <= PARA_MAX:
+                return cand
+        break
+    return None
+
+
+def fetch_paragraph(link):
+    """抓文章页，返回 80-120 有效字符的正文句群；失败返回 None。"""
+    req = urllib.request.Request(link, headers={
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ah-ah-korean-material-fetch/1.0',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            page = resp.read().decode('utf-8', errors='replace')
+    except Exception:
+        return None
+    m = STORY_RE.search(page)
+    if not m:
+        return None
+    # 先整块剔掉 figure/figcaption/aside，图注和「相关新闻」不会混进正文
+    body = DROP_BLOCKS_RE.sub(' ', m.group(1))
+    paragraphs = []
+    for raw in P_RE.findall(body):
+        t = _clean_para(raw)
+        if not t or any(p.search(t) for p in NOISE_PATTERNS):
+            continue
+        if not re.search(r'[가-힣]', t):
+            continue
+        paragraphs.append(t)
+    text = build_paragraph(paragraphs)
+    if not text:
+        return None
+    # 归一化后仍含打不出的字符（生僻汉字/箭头等）就放弃，不做二次替换
+    if has_untypeable(text):
+        return None
+    return text
 
 
 def format_date(pubdate):
@@ -140,7 +294,8 @@ def translate_missing(merged):
         batch = missing[i:i + 20]
         titles = [it['content'] for it in batch]
         prompt = (
-            '你是韩语新闻标题的翻译。将下列韩语新闻标题逐条翻译成通顺简洁的中文。'
+            '你是韩语新闻的翻译。将下列韩语新闻素材逐条翻译成通顺简洁的中文——'
+            '可能是新闻标题，也可能是新闻正文段落，都按原文完整翻译，不要增删信息。'
             '返回 JSON 对象：{"translations": ["翻译1", "翻译2", ...]}，顺序与输入一一对应。\n'
             + json.dumps(titles, ensure_ascii=False)
         )
@@ -201,10 +356,12 @@ def classify_missing(merged):
     def classify_batch(batch):
         """单次分类调用；返回与 batch 等长的标签。校验不过就抛异常。"""
         prompt = (
-            '你是韩语教育专家，只判断每条韩联社新闻标题对韩语学习者的语言难度，不得改写标题。'
+            '你是韩语教育专家，只判断每条韩联社新闻素材（新闻标题或新闻正文段落）'
+            '对韩语学习者的语言难度，不得改写原文。'
             'easy 适合初级学习者：常见词汇、直接语序、简单表达；'
             'medium 适合中级：一般新闻词汇、常见复合结构；'
             'hard 适合高级：专业或抽象词汇、复杂压缩表达或较难语法。'
+            '注意段落素材按整体句式与词汇判断，不要因为它比标题长就默认更难。'
             '只返回 JSON：{"difficulties":["easy|medium|hard", ...]}，数量和顺序必须与输入完全一致。\n'
             + json.dumps([it['content'] for it in batch], ensure_ascii=False)
         )
@@ -281,12 +438,34 @@ def interleave_by_category(buckets):
     return out
 
 
+def length_kind(text):
+    """按有效字符数判定素材形态：short=短标题(5-50) / long=长段(80-120) / None=不合格。"""
+    n = count_content_chars(text or '')
+    if TITLE_MIN <= n <= TITLE_MAX:
+        return 'short'
+    if PARA_MIN <= n <= PARA_MAX:
+        return 'long'
+    return None
+
+
+def make_item(content, cat, link, date_raw, kind):
+    return {
+        'content': content,
+        'translation': '',
+        'difficulty': '',   # 后续离线 AI 分类，正文保持韩联社原文
+        'length': kind,
+        'source': f'韩联社·{cat}',
+        'link': link,
+        'date': format_date(date_raw),
+    }
+
+
 def main():
     fetched_by_cat = {}
     for cat, url in RSS_FEEDS:
         items = fetch_feed(url)
         print(f'[分类 {cat}] 抓到 {len(items)} 条')
-        fetched_by_cat[cat] = [(title, link, date, cat) for title, link, date in items]
+        fetched_by_cat[cat] = items
     fetched_total = sum(len(v) for v in fetched_by_cat.values())
 
     # 读旧库（可能不存在）
@@ -298,38 +477,73 @@ def main():
         except (json.JSONDecodeError, OSError) as e:
             print(f'[警告] 旧 news.json 读取失败（按空库处理）: {e}')
 
-    # 按 link 去重：新抓的优先（幂等：重跑不重复）
-    seen_links = {link for items in fetched_by_cat.values() for _, link, _, _ in items}
-    old_kept = [it for it in old if it.get('link') not in seen_links]
+    # 旧库按 (link, 形态) 建索引：同一篇文章的段落已经抓过，就不再请求页面
+    old_by_pair = {}
+    for it in old:
+        kind = length_kind(it.get('content'))
+        if kind and it.get('link'):
+            old_by_pair.setdefault((it['link'], kind), it)
 
-    # 组装新条目（按 content 再去重，跨分类重复的标题只保留一条）
-    new_items = []
-    seen_contents = set()
-    for content, link, date_raw, cat in interleave_by_category(fetched_by_cat):
-        if content in seen_contents:
-            continue
-        seen_contents.add(content)
-        char_count = count_content_chars(content)
-        length = 'short' if char_count <= 25 else 'long'
-        new_items.append({
-            'content': content,
-            'translation': '',
-            'difficulty': '',  # 后续离线 AI 分类，标题正文保持韩联社原文
-            'length': length,
-            'source': f'韩联社·{cat}',
-            'link': link,
-            'date': format_date(date_raw),
-        })
+    def get_or_make(content, cat, link, date_raw, kind):
+        """旧库里已有同 (link, 形态) 且正文一致时直接复用——保住已标好的难度和译文。"""
+        cached = old_by_pair.get((link, kind))
+        if cached and cached.get('content') == content:
+            item = dict(cached)
+            item['date'] = format_date(date_raw) or cached.get('date', '')
+            return item
+        return make_item(content, cat, link, date_raw, kind)
 
-    # 旧库条目按同口径归一化后再比对：清洗与抓取上线时间错开时不产生"干净双胞胎"
+    short_by_cat, long_by_cat = {}, {}
+    seen_contents = set()     # 跨分类去重（同一条新闻可能同时出现在多个 RSS）
+    page_fetches = 0
+    for cat, items in fetched_by_cat.items():
+        shorts, longs = [], []
+        attempts = 0
+        for title, link, date_raw in items:
+            if len(shorts) < SHORT_PER_CAT and title not in seen_contents and is_valid_title(title):
+                seen_contents.add(title)
+                shorts.append(get_or_make(title, cat, link, date_raw, 'short'))
+
+            if len(longs) < LONG_PER_CAT:
+                cached = old_by_pair.get((link, 'long'))
+                para = (cached or {}).get('content')
+                if not (para and length_kind(para) == 'long'):
+                    para = None
+                    if attempts < PARA_FETCH_MAX:
+                        attempts += 1
+                        page_fetches += 1
+                        para = fetch_paragraph(link)
+                        time.sleep(PARA_DELAY)
+                if para and para not in seen_contents:
+                    seen_contents.add(para)
+                    longs.append(get_or_make(para, cat, link, date_raw, 'long'))
+
+            if len(shorts) >= SHORT_PER_CAT and len(longs) >= LONG_PER_CAT:
+                break
+        short_by_cat[cat] = shorts
+        long_by_cat[cat] = longs
+        print(f'[分类 {cat}] 短标题 {len(shorts)} 条, 长段 {len(longs)} 条（本轮抓文章页 {attempts} 次）')
+
+    new_items = interleave_by_category(short_by_cat) + interleave_by_category(long_by_cat)
+
+    # 旧库条目按 (link, 形态) 与归一化正文双重去重，避免和本轮新条目重复
+    new_pairs = {(it.get('link'), it.get('length')) for it in new_items}
+    old_kept = [it for it in old
+                if (it.get('link'), length_kind(it.get('content'))) not in new_pairs]
     seen_norm = {clean_content(c) for c in seen_contents}
     merged = new_items + [it for it in old_kept
                           if clean_content(it.get('content') or '') not in seen_norm]
-    # 对历史条目也按同一有效字符口径重算长短，并丢弃范围外/无效标题。
-    merged = [it for it in merged
-              if 5 <= count_content_chars(it.get('content') or '') <= 50]
+
+    # 统一按有效字符重算形态：旧库里 26-50 字的「长标题」会归为 short，仍可用；
+    # 51-79 字既不满足标题上限也不满足段落下限，丢弃。
+    kept = []
     for item in merged:
-        item['length'] = 'short' if count_content_chars(item['content']) <= 25 else 'long'
+        kind = length_kind(item.get('content'))
+        if not kind:
+            continue
+        item['length'] = kind
+        kept.append(item)
+    merged = kept
     # 保留最近 MAX_ITEMS 条（新在前，旧的按文件顺序截断）
     if len(merged) > MAX_ITEMS:
         merged = merged[:MAX_ITEMS]
@@ -359,7 +573,8 @@ def main():
     cell_dist = Counter((it.get('difficulty'), it.get('length')) for it in merged)
     has_tr = sum(1 for it in merged if it.get('translation'))
     print(f'--- 完成: 新抓 {fetched_total} 条, 保留旧 {len(old_kept)} 条, 共 {len(merged)} 条 '
-          f'(短 {short_n} / 长 {long_n}), 新翻译 {translated} 条, 已翻译 {has_tr}/{len(merged)} 条')
+          f'(短标题 {short_n} / 长段 {long_n}), 抓文章页 {page_fetches} 次, '
+          f'新翻译 {translated} 条, 已翻译 {has_tr}/{len(merged)} 条')
     for difficulty in ('easy', 'medium', 'hard'):
         for length in ('short', 'long'):
             count = cell_dist[(difficulty, length)]
