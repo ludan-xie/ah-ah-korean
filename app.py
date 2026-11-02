@@ -332,7 +332,7 @@ def generate_text():
         if topic == 'news' and result and result.get('error'):
             return jsonify(result), 503
         if topic == 'news' and result is None:
-            return jsonify({"error": "当前没有可用的韩联社新闻标题，请稍后重试。"}), 503
+            return jsonify({"error": "当前没有可用的韩联社新闻素材，请稍后重试。"}), 503
         if result is None:
             short_fallback = "커피 한 잔 하면서 즐겁게 연습해요."
             long_fallback = "아침에 커피 한 잔을 내려 마시면서 하루를 시작했습니다. 따뜻한 햇살이 좋았어요."

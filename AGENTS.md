@@ -30,7 +30,8 @@ static/images/bg-coffee.jpg  — 背景图（~1.4MB）
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 真题句本地素材库（同上）
-data/news.json               — 韩联社新闻标题库（cron 每日更新，可能尚未生成）
+data/news.json               — 韩联社新闻素材库（cron 每日更新，可能尚未生成）
+                               short=新闻标题（≤50 有效字符）；long=正文段落（80-120 有效字符）
 scripts/                     — 离线脚本：fetch_news / import_docs / clean_materials / prewarm_tts
 deploy/                      — systemd 与 gunicorn 配置存档副本（服务器上另有独立两份）
 instance/data.db             — SQLite 数据库（gitignore，启动时自动创建）
@@ -82,7 +83,9 @@ tests/test_app.py            — 测试
 
 无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，三个入口各自降级（本地库 → 硬编码素材 / 兜底文案），进程照常启动。
 
-素材长度标准：TOPIK 按真题文档分界（短 ≤45 / 长 >45 字），其余题材与前端标签一致（短 5-25 / 长 25-50 字）。
+素材长度标准：TOPIK 按真题文档分界（短 ≤45 / 长 >45 字）；`news` 按素材形态分（short=新闻标题 ≤50 有效字符 / long=正文段落 80-120 有效字符，见 `scripts/fetch_news.py`）；其余题材与前端标签一致（短 5-25 / 长 26-50 字）。
+
+**`news` 的长短不是字数分档，是两种素材形态**：`short` 是韩联社 RSS 标题，`long` 是从文章页正文摘出来的 80-120 字段落。前端选中「新闻时事」时，`len-select` 的文案会切成「短标题 / 长段」（`ah-ah.html` 的 `LEN_OPTIONS` + `updateLenOptions()`），历史记录里的长短列按 `r.topic` 选 `LEN_NAMES_NEWS`。后端 `match_local` 只按 `length` 字段匹配，不校验字数，所以这两种形态对 `ai_handler` 是透明的。
 
 ### 朗读（`src/tts.py` + `ah-ah.html` 朗读区块）
 

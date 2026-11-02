@@ -196,12 +196,12 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         filtered = match_local(REAL_NEWS)
         if filtered:
             return {"sentences": [random.choice(filtered)]}
-        # 当前难度/长度的标题都练过后，从该格子的韩联社标题中重新抽取。
+        # 当前难度/长度的素材都练过后，从该格子的韩联社素材中重新抽取。
         matching = [item for item in REAL_NEWS
                     if item.get('difficulty') == difficulty and item.get('length') == length]
         if matching:
             return {"sentences": [random.choice(matching)]}
-        return {"error": "当前没有符合所选难度和长度的韩联社新闻标题，请稍后重试。"}
+        return {"error": "当前没有符合所选难度和长度的韩联社新闻素材，请稍后重试。"}
 
     # 生成素材要求
     topic_requirements = {

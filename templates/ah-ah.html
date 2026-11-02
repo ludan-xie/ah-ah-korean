@@ -869,7 +869,21 @@
             }
         } catch (e) {}
     }
+    // 新闻题材的长短叫法不同：短=新闻标题、长=正文段落；其余题材仍是「短句/长句」
+    const LEN_OPTIONS = {
+        news: [['short', '短标题（≤50字）'], ['long', '长段（80-120字）']],
+        default: [['short', '短句（5-25字）'], ['long', '长句（26-50字）']],
+    };
+    function updateLenOptions() {
+        const sel = document.getElementById('len-select');
+        const opts = LEN_OPTIONS[document.getElementById('topic-select').value] || LEN_OPTIONS.default;
+        const prev = sel.value;
+        sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+        sel.value = opts.some(([v]) => v === prev) ? prev : 'short';
+    }
+    document.getElementById('topic-select').addEventListener('change', updateLenOptions);
     loadLastOptions();
+    updateLenOptions();   // 必须在 loadLastOptions 之后：先恢复上次题材，再按题材决定文案
 
     // ========== AI 咖啡师对话 ==========
     let chatHistory = [];  // 对话历史 [{role, content}]
@@ -1462,6 +1476,7 @@
     const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻', topik: 'TOPIK' };
     const DIFF_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
     const LEN_NAMES = { short: '短句', long: '长句' };
+    const LEN_NAMES_NEWS = { short: '短标题', long: '长段' };
 
     let allRecords = [];  // 缓存全量数据，方便筛选
     let currentFilter = 'all';
@@ -1525,7 +1540,7 @@
             let topicIcon = TOPIC_ICONS[r.topic] || '';
             let topicName = TOPIC_NAMES[r.topic] || r.topic || '-';
             let diffName = DIFF_NAMES[r.difficulty] || r.difficulty || '-';
-            let lenName = LEN_NAMES[r.length] || r.length || '-';
+            let lenName = (r.topic === 'news' ? LEN_NAMES_NEWS : LEN_NAMES)[r.length] || r.length || '-';
             let hasContent = r.content ? ' clickable-row' : '';
             let rowMeta = `${topicIcon} ${topicName} · ${diffName} · ${lenName} · ${r.created_at || ''}`;
             let rowClick = r.content ? ` onclick="showContentModal(event, '${escapeAttrJs(r.content)}', '${escapeAttrJs(rowMeta)}')"` : '';
