@@ -577,3 +577,74 @@ class TestAIModelConfig:
         assert ai_handler.analyze_typing_error('저는 학생이에요.', '저가 학생이에요.')['is_correct'] is False
         assert ai_handler.chat_with_barista('hi')['error']
 
+
+class TestTranslationNeverLost:
+    """生成结果必须「有正文就有译文」
+
+    线上故障：句子正常显示，译文位置却是占位符 (自动生成)。根因是模型把一条素材
+    拆成 2-3 个 sentences 对象，而校验/前端只读 sentences[0] —— 合计 41 字（合格）
+    被判成首句 23 字（不合格），重试 5 次耗尽后把最后的正文配上写死的占位译文返回。
+    """
+
+    def _stub(self, monkeypatch, payloads, translate_payload=None):
+        """payloads: 依次返回的响应，用完后重复最后一条。
+
+        translate_payload: 兜底翻译请求（system 提示是「你是韩中翻译」）的响应，
+        不传则照常走 payloads。返回 (ai_handler, 调用 kwargs 列表)。
+        """
+        import types
+        from src import ai_handler
+
+        calls = []
+
+        class _Completions:
+            def create(self, **kwargs):
+                calls.append(kwargs)
+                system = (kwargs.get('messages') or [{}])[0].get('content') or ''
+                if translate_payload is not None and system.startswith('你是韩中翻译'):
+                    payload = translate_payload
+                else:
+                    payload = payloads[min(len(calls) - 1, len(payloads) - 1)]
+                choice = types.SimpleNamespace(
+                    message=types.SimpleNamespace(content=payload), finish_reason='stop')
+                return types.SimpleNamespace(choices=[choice])
+
+        monkeypatch.setattr(ai_handler, 'client', types.SimpleNamespace(
+            chat=types.SimpleNamespace(completions=_Completions())))
+        return ai_handler, calls
+
+    def test_split_sentences_are_merged_not_rejected(self, monkeypatch):
+        """两句各 10 字、合计 21 字（短句合格）→ 应当一次命中并整段返回，不该重试"""
+        payload = json.dumps({'sentences': [
+            {'content': '오늘 날씨가 참 좋네요.', 'translation': '今天天气真好。', 'intensity': 3.0},
+            {'content': '산책하기 딱 좋은 날이에요.', 'translation': '正适合散步的日子。', 'intensity': 3.0},
+        ]})
+        h, calls = self._stub(monkeypatch, [payload])
+        result = h.get_korean_typing_content('easy', 'daily', 'short')
+        item = result['sentences'][0]
+        assert len(calls) == 1, '合并后已满足字数，不应触发重试'
+        assert item['content'] == '오늘 날씨가 참 좋네요. 산책하기 딱 좋은 날이에요.'
+        assert item['translation'] == '今天天气真好。 正适合散步的日子。'
+
+    def test_exhausted_retry_keeps_real_translation(self, monkeypatch):
+        """5 次都太短 → 仍返回模型写的正文，译文必须是真译文而不是 (自动生成)"""
+        payload = json.dumps({'sentences': [
+            {'content': '짧아요.', 'translation': '很短。', 'intensity': 3.0}]})
+        h, calls = self._stub(monkeypatch, [payload])
+        item = h.get_korean_typing_content('easy', 'daily', 'short')['sentences'][0]
+        assert len(calls) == 5
+        assert item['translation'] == '很短。'
+        assert '(自动生成)' not in item['translation']
+
+    def test_missing_translation_is_repaired(self, monkeypatch):
+        """模型漏掉 translation → 补一次纯翻译请求，绝不把占位符交给用户"""
+        no_trans = json.dumps({'sentences': [{'content': '짧아요.', 'intensity': 3.0}]})
+        repair = '这句子太短了。'
+        h, calls = self._stub(monkeypatch, [no_trans], translate_payload=repair)
+        item = h.get_korean_typing_content('easy', 'daily', 'short')['sentences'][0]
+        assert item['content'] == '짧아요.'
+        assert item['translation'] == repair
+        assert '(自动生成)' not in item['translation']
+        assert calls[-1]['temperature'] == 0.2, '最后那次应当是纯翻译请求'
+
+

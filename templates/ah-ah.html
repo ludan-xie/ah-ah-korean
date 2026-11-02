@@ -374,7 +374,8 @@
             currentText = normalizeTyping(item.content);
             target.classList.remove('loading-text');
             target.innerText = currentText;
-            document.getElementById('trans').innerText = item.translation;
+            // 后端已保证「有正文就有译文」；这里再兜一层，避免字段缺失时显示 undefined
+            document.getElementById('trans').innerText = item.translation || '';
             // 出处 + 日期（新闻/歌词/台词/TOPIK 均有 source；旧条目无则隐藏）
             let metaLine = document.getElementById('meta-line');
             let metaSrc = item.source || '';

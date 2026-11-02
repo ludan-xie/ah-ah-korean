@@ -75,7 +75,7 @@ tests/test_app.py            — 测试
 
 三个入口函数：
 
-- `get_korean_typing_content(difficulty, topic, length, exclude=None)` — `lyrics` / `drama` / `topik` / `news` 优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；`news` 的本地格子耗尽后从同格子重抽、**不调模型**（新闻正文必须真实），其余题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。**关思考**，不设 `max_tokens`。
+- `get_korean_typing_content(difficulty, topic, length, exclude=None)` — `lyrics` / `drama` / `topik` / `news` 优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；`news` 的本地格子耗尽后从同格子重抽、**不调模型**（新闻正文必须真实），其余题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。模型返回的多条 sentences 会先被 `_merge_sentences()` 合并成一条再校验（否则只读 `sentences[0]` 会误判字数、并在重试耗尽后吐出占位译文）。**关思考**，不设 `max_tokens`。
 - `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解韩语语法词汇。可带当前练习句作上下文、最近 10 轮历史。**开思考**，`max_tokens=3000`，预算耗尽自动关思考重试一次。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**；纯标点差异由 `_strip_punct()` 确定性判定（只去标点、不去空格，띄어쓰기 错误照旧判错）。
 

@@ -75,7 +75,7 @@ tests/test_app.py            — 测试
 
 三个入口函数：
 
-- `get_korean_typing_content(difficulty, topic, length, exclude=None)` — topic 为 `lyrics` / `drama` / `topik` / `news` 时优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；无命中或其他题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。生成结果先经 `clean_content()` 归一化再校验长度。**关思考**，不设 `max_tokens`。
+- `get_korean_typing_content(difficulty, topic, length, exclude=None)` — topic 为 `lyrics` / `drama` / `topik` / `news` 时优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；无命中或其他题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。生成结果先经 `clean_content()` 归一化、再经 `_merge_sentences()` 把模型返回的多条 sentences **合并成一条**才校验长度（模型习惯把一条素材拆成 2-3 个对象，只看 `sentences[0]` 会把「合计 41 字」误判成「首句 23 字不合格」，重试 5 次耗尽后配占位译文返回——这就是前端「有韩语句子、译文显示 (自动生成)」的成因）。重试耗尽时保留模型给出的真译文，缺译文再用 `_translate_text()` 补一次纯翻译；两者都失败才退回 `_fallback_material()`，**任何路径都不输出占位译文**。**关思考**，不设 `max_tokens`。
   - `exclude` 是「已练过」的素材指纹集合（`content_key()` = md5 前 16 位），命中的本地条目会被跳过。**`news` 是例外**：本地格子耗尽后从同格子 `random.choice` 重抽，**不调模型**（新闻正文必须真实，不能让 AI 编造韩联社报道）；只有 `drama` / `lyrics` / `topik` 才是「全部跳过 → 落到 AI 生成」。仅 `/api/generate` 对 `topic=news` 传入。
   - 清单的存放位置按身份分两路（`app.py`）：**登录用户写 `news_seen` 表**（`user_id` + `content_key`，上限 `NEWS_SEEN_DB_MAX=200`，超了按 `id DESC` 剪枝），关浏览器、换设备、退出重登都不会清零；**匿名访客只能存 session**（`NEWS_SEEN_KEY`，上限 `NEWS_SEEN_MAX=20` 条），关浏览器即失效。登录/注册时 `_merge_session_news()` 把匿名期间的清单并入账号。两条路都只存指纹不存原文。
   - 新闻库各（难度+长度）格子条数很不均：`medium/short` 通常上百条，`easy` 只有十几条。匿名 20 条上限装不下整个格子，所以「练完之前不重样」只有登录用户能完整成立——写测试时别拿匿名 client 去遍历整格。
