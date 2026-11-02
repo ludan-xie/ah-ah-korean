@@ -143,6 +143,70 @@ def _fallback_material(topic, length):
     return {"sentences": [{"content": content, "translation": translation, "intensity": 3.0}]}
 
 
+def _merge_sentences(payload):
+    """把模型返回的 sentences 数组压成一条素材（content / translation 各自拼接）。
+
+    为什么必须合并 —— 线上「句子有了、翻译却显示 (自动生成)」的故障就出在这里：
+    提示词里的字数要求针对的是「整条练习素材」，而模型习惯把它拆成 2-3 个句子对象。
+    校验和前端都只读 sentences[0]，于是实际拿到「两句合计 41 字（合格）但首句 23 字
+    （不合格）」，模型明明写够了，代码却判它不合格；重试反馈「字数不足，建议多加 1-2
+    个句子」还会让它拆得更碎（实测首句 23 → 13 → 8 一路往下掉），5 次耗尽后返回一句
+    残句 + 占位译文。除此之外，前端只显示首句，多出来的句子被静默丢弃，等于每次都
+    白扔一半素材。
+
+    返回合并后的 dict（保留首项的其余字段，如 intensity）；解析不出正文时返回 None。
+    """
+    items = (payload or {}).get('sentences') or []
+    contents, translations = [], []
+    first = None
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        # 先归一化打不出的字符（· … 汉字等）：校验的是用户实际要打的字
+        content = clean_content(item.get('content') or '')
+        if not content:
+            continue
+        if first is None:
+            first = item
+        contents.append(content)
+        translation = (item.get('translation') or '').strip()
+        if translation:
+            translations.append(translation)
+    if first is None:
+        return None
+    merged = dict(first)
+    merged['content'] = ' '.join(contents)
+    merged['translation'] = ' '.join(translations)
+    return merged
+
+
+def _translate_text(text):
+    """只为一段韩语要一次中文译文：保证「有正文就一定有译句」。
+
+    退出重试时若模型没给可用译文（缺字段或混进英文），与其把占位符 "(自动生成)"
+    显示给用户，不如单独要一次纯翻译 —— 单句翻译比「生成整条素材」稳定得多，也便宜。
+    失败返回空串，由调用方决定后续兜底。
+    """
+    if client is None or not text:
+        return ''
+    try:
+        response = client.chat.completions.create(
+            model=MODEL,
+            messages=[
+                {"role": "system",
+                 "content": "你是韩中翻译。把用户给出的韩语翻译成简体中文，"
+                            "只输出译文本身，不要解释、不要注音、不要英文。"},
+                {"role": "user", "content": text},
+            ],
+            temperature=0.2,
+            extra_body=NO_THINKING,
+        )
+        return (response.choices[0].message.content or '').strip()
+    except Exception as e:
+        print(f"⚠️ 兜底翻译失败: {e}")
+        return ''
+
+
 def get_korean_typing_content(difficulty="medium", topic="daily", length="short", exclude=None):
     """
     根据用户选择生成素材。优化点：严格提示 AI 控制字数。
@@ -248,6 +312,8 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         f"7. 标点只用键盘可直接输入的半角符号（如 . , ! ? ' \" ~），省略号统一写成三个英文句点 ...；"
         f"禁止使用 ·（中间点）、…（省略号字符）、汉字、箭头和换行，否则学习者无法打出来。\n"
         f"必须返回 JSON 格式：{{ \"sentences\": [ {{ \"content\": \"韩文内容\", \"translation\": \"中文翻译\", \"intensity\": 3.0 }} ] }}\n"
+        f"sentences 数组里只放 1 个对象，content 写成一个字符串（最多两句，用句点分隔），"
+        f"不要拆成多个对象——字数要求针对的是这个字符串的总长。\n"
         f"请严格检查输出长度，若不符合要求请重新生成，直到满足为止。"
     )
 
@@ -274,7 +340,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
                     user_message = (
                         f"上次你只生成了 {actual} 个字符，远少于要求的 {min_chars}-{max_chars} 个字符。"
                         f"请重新生成，内容必须是 {min_chars} 到 {max_chars} 个韩文字符。"
-                        f"建议多加 1-2 个句子来凑够字数。"
+                        f"请把 content 这个字符串本身写长（多加一个分句），不要拆成多个 sentences 对象。"
                     )
                 elif actual > max_chars:
                     user_message = (
@@ -295,27 +361,39 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
                 extra_body=NO_THINKING,  # 「写一句 25-50 字韩语」用不上思维链，关掉省 84% output
             )
             data = json.loads(response.choices[0].message.content)
-            # 先归一化打不出的字符（· … 汉字等），长度校验的是用户实际要打的字；
-            # last_content 兜底返回的也自然是清洗后的内容
-            content = clean_content(data['sentences'][0]['content'])
-            data['sentences'][0]['content'] = content
-            translation = data['sentences'][0].get('translation', '')
+            # 多条句子先合并成一条再校验：模型把「41 字的两句」拆成两个对象时，
+            # 只看 sentences[0] 会误判成「23 字，不合格」（详见 _merge_sentences）
+            item = _merge_sentences(data)
+            if item is None:
+                continue
+            content = item['content']
+            translation = item['translation']
             last_content = content
             last_translation = translation
             # 翻译含英文 = 不合格，重新生成（与字数校验同一套重试机制）
             if re.search(r'[a-zA-Z]', translation):
                 continue
             if min_chars <= count_content_chars(content) <= max_chars:
-                return data
+                return {"sentences": [item]}
         except Exception as e:
             print(f"⚠️ 素材生成重试 {attempt + 1}/{max_retry} 失败: {e}")
 
-    # 兜底：重试耗尽后用最后生成的内容（比什么都不返回好）
+    # 兜底：重试耗尽后仍旧交回模型写的这一条，但译文必须是真译文。
+    # 原来这里把 translation 写死成 "(自动生成)"，用户看到的就是一条没有翻译的句子
+    # （界面上的故障现象）：模型明明给了准确中文，却被这句占位符覆盖掉了。
     if last_content:
-        return {"sentences": [{"content": last_content, "translation": "(自动生成)", "intensity": 3.0}]}
+        translation = last_translation
+        if not translation or re.search(r'[a-zA-Z]', translation):
+            translation = _translate_text(last_content)
+        # 连补翻都失败：宁可回退到「正文+译文」齐全的硬编码素材，也不交半个成品
+        if translation:
+            return {"sentences": [{"content": last_content,
+                                   "translation": translation,
+                                   "intensity": 3.0}]}
 
     # 终极兜底：重试全部失败时返回硬编码素材（永不为空）
     return _fallback_material(topic, length)
+
 
 def chat_with_barista(user_message, context_text=None, chat_history=None):
     """
