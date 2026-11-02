@@ -26,6 +26,8 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEWS_PATH = os.path.join(BASE, 'data', 'news.json')
 MAX_ITEMS = 200
 TIMEOUT = 20
+CLASSIFY_BATCH = 30   # 一次送多少条标题给模型打难度标签
+CLASSIFY_RETRY = 3    # 同一批连续失败几次才降级（30 条 -> 5 条 -> 剔除）
 
 RSS_FEEDS = [
     ('politics', 'https://www.yna.co.kr/rss/politics.xml'),
@@ -170,22 +172,34 @@ def translate_missing(merged):
 
 
 def classify_missing(merged):
-    """只给韩联社原始标题离线标注难度；不改写标题内容。失败时返回 False。"""
+    """只给韩联社原始标题离线标注难度；不改写标题内容。
+
+    返回 `(ok, unresolved)`：
+      - `ok=False` 表示 AI 整体不可用（缺 key / 模块加载失败），调用方应保留旧库不写；
+      - `unresolved` 是**个别分不出来**的条目，调用方负责剔除后照常写库。
+    空 `unresolved` 表示全部成功。
+
+    为什么改成多级降级：原实现任何一批出错就 `return False` 让整轮不写库，
+    而一批 30 条里只要模型少返一个标签、多带一个空格，这一天就算白跑
+    （线上实测第 6 批「分类数量或标签无效」，整轮作废、news.json 好几天没动）。
+    现在整批失败先重试，仍不行就拆成 5 条一组重试，最后还分不出来的单独剔除，
+    不再让一两条坏数据拖垮当天的全部素材。
+    """
     missing = [it for it in merged if it.get('difficulty_source') != 'ai']
     if not missing:
-        return True
+        return True, []
     try:
         sys.path.insert(0, BASE)
         from src import ai_handler
     except Exception as e:
         print(f'[难度分类] 无法加载 AI 模块: {e}')
-        return False
+        return False, []
     if ai_handler.client is None:
         print('[难度分类] 无 DEEPSEEK_API_KEY，跳过更新')
-        return False
+        return False, []
 
-    for i in range(0, len(missing), 30):
-        batch = missing[i:i + 30]
+    def classify_batch(batch):
+        """单次分类调用；返回与 batch 等长的标签。校验不过就抛异常。"""
         prompt = (
             '你是韩语教育专家，只判断每条韩联社新闻标题对韩语学习者的语言难度，不得改写标题。'
             'easy 适合初级学习者：常见词汇、直接语序、简单表达；'
@@ -194,24 +208,60 @@ def classify_missing(merged):
             '只返回 JSON：{"difficulties":["easy|medium|hard", ...]}，数量和顺序必须与输入完全一致。\n'
             + json.dumps([it['content'] for it in batch], ensure_ascii=False)
         )
-        try:
-            response = ai_handler.client.chat.completions.create(
-                model=ai_handler.MODEL,
-                messages=[{"role": "user", "content": prompt}],
-                response_format={'type': 'json_object'},
-                temperature=0,
-                extra_body=ai_handler.NO_THINKING,
-            )
-            values = json.loads(response.choices[0].message.content or '').get('difficulties', [])
-            if len(values) != len(batch) or any(v not in ('easy', 'medium', 'hard') for v in values):
-                raise ValueError('分类数量或标签无效')
-            for item, difficulty in zip(batch, values):
-                item['difficulty'] = difficulty
-                item['difficulty_source'] = 'ai'
-        except Exception as e:
-            print(f'[难度分类] 批次 {i // 30 + 1} 失败: {e}')
-            return False
-    return True
+        response = ai_handler.client.chat.completions.create(
+            model=ai_handler.MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            response_format={'type': 'json_object'},
+            temperature=0,
+            extra_body=ai_handler.NO_THINKING,
+        )
+        content = (response.choices[0].message.content or '').strip()
+        if not content:
+            raise ValueError('空响应')
+        # 归一化：模型偶尔会返回 "Medium" / " medium"，先统一再校验
+        values = [str(v).strip().lower() for v in json.loads(content).get('difficulties', [])]
+        if len(values) != len(batch):
+            raise ValueError(f'数量不符 {len(values)} vs {len(batch)}')
+        invalid = sorted({v for v in values if v not in ('easy', 'medium', 'hard')})
+        if invalid:
+            raise ValueError(f'标签非法 {invalid[:3]}')
+        return values
+
+    def classify_chunk(chunk):
+        """带重试地给一小批打标签；连续失败返回 None。"""
+        last = ''
+        for attempt in range(CLASSIFY_RETRY):
+            try:
+                return classify_batch(chunk)
+            except Exception as e:
+                last = e
+                if attempt < CLASSIFY_RETRY - 1:
+                    time.sleep(0.4 * (attempt + 1))
+        print(f'[难度分类] {len(chunk)} 条连续 {CLASSIFY_RETRY} 次失败: {last}')
+        return None
+
+    def apply(items, values):
+        for item, difficulty in zip(items, values):
+            item['difficulty'] = difficulty
+            item['difficulty_source'] = 'ai'
+
+    unresolved = []
+    for i in range(0, len(missing), CLASSIFY_BATCH):
+        batch = missing[i:i + CLASSIFY_BATCH]
+        values = classify_chunk(batch)
+        if values is not None:
+            apply(batch, values)
+            continue
+        # 整批失败 -> 拆成小批，一两条脏数据不该连坐整批
+        print(f'[难度分类] 第 {i // CLASSIFY_BATCH + 1} 批整批失败，降级为 5 条一组重试')
+        for j in range(0, len(batch), 5):
+            chunk = batch[j:j + 5]
+            values = classify_chunk(chunk)
+            if values is None:
+                unresolved.extend(chunk)
+            else:
+                apply(chunk, values)
+    return True, unresolved
 
 
 def interleave_by_category(buckets):
@@ -284,9 +334,18 @@ def main():
     if len(merged) > MAX_ITEMS:
         merged = merged[:MAX_ITEMS]
 
-    if not classify_missing(merged):
-        print('[难度分类] 未能完成分类，保留现有 news.json；本次不写入未分类素材')
-        return
+    ok, unresolved = classify_missing(merged)
+    if not ok:
+        print('[难度分类] AI 不可用，保留现有 news.json；本次不写入')
+        sys.exit(1)
+    if unresolved:
+        dropped = {it['content'] for it in unresolved}
+        merged = [it for it in merged if it['content'] not in dropped]
+        print(f'[难度分类] {len(unresolved)} 条无法分类，已从本轮候选剔除（其余素材照常入库）')
+    if not merged:
+        print('[难度分类] 没有任何可用素材，保留现有 news.json；本次不写入')
+        # 非 0 退出：cron 里的 `&& sudo systemctl restart ahah` 就不会白重启一次
+        sys.exit(1)
 
     # 批量翻译缺失的条目（幂等：已翻译的不再翻；失败留空下次自动补）
     translated = translate_missing(merged)
