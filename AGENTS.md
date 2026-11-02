@@ -74,9 +74,9 @@ tests/test_app.py            — 测试
 三个入口函数：
 
 - `get_korean_typing_content(difficulty, topic, length, exclude=None)` — topic 为 `lyrics` / `drama` / `topik` / `news` 时优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；无命中或其他题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。生成结果先经 `clean_content()` 归一化再校验长度。**关思考**，不设 `max_tokens`。
-  - `exclude` 是「已练过」的素材指纹集合（`content_key()` = md5 前 16 位），命中的本地条目会被跳过；**全部跳过时自然落到 AI 生成分支** —— 即「本地短句练完了让 AI 补一句」。仅 `/api/generate` 对 `topic=news` 传入。
-  - 清单的存放位置按身份分两路（`app.py`）：**登录用户写 `news_seen` 表**（`user_id` + `content_key`，上限 `NEWS_SEEN_DB_MAX=200`，超了按 `id DESC` 剪枝），关浏览器、换设备、退出重登都不会清零；**匿名访客只能存 session**（`NEWS_SEEN_KEY`，上限 20 条），关浏览器即失效。登录/注册时 `_merge_session_news()` 把匿名期间的清单并入账号。两条路都只存指纹不存原文。
-  - 新闻库每个（难度+长度）格子只有个位数到几十条，且 `data/news.json` 全部标 `medium`，所以 `easy/hard` 一律走 AI。
+  - `exclude` 是「已练过」的素材指纹集合（`content_key()` = md5 前 16 位），命中的本地条目会被跳过。**`news` 是例外**：本地格子耗尽后从同格子 `random.choice` 重抽，**不调模型**（新闻正文必须真实，不能让 AI 编造韩联社报道）；只有 `drama` / `lyrics` / `topik` 才是「全部跳过 → 落到 AI 生成」。仅 `/api/generate` 对 `topic=news` 传入。
+  - 清单的存放位置按身份分两路（`app.py`）：**登录用户写 `news_seen` 表**（`user_id` + `content_key`，上限 `NEWS_SEEN_DB_MAX=200`，超了按 `id DESC` 剪枝），关浏览器、换设备、退出重登都不会清零；**匿名访客只能存 session**（`NEWS_SEEN_KEY`，上限 `NEWS_SEEN_MAX=20` 条），关浏览器即失效。登录/注册时 `_merge_session_news()` 把匿名期间的清单并入账号。两条路都只存指纹不存原文。
+  - 新闻库各（难度+长度）格子条数很不均：`medium/short` 通常上百条，`easy` 只有十几条。匿名 20 条上限装不下整个格子，所以「练完之前不重样」只有登录用户能完整成立——写测试时别拿匿名 client 去遍历整格。
 - `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解语法词汇，可带当前练习句和最近 10 轮历史。**开思考**（拆句子/比语法点用得上），`max_tokens=3000`（推理与正文共用预算），预算耗尽自动关思考重试一次。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**。纯标点差异（全角/半角、引号弯直）由 `_strip_punct()` 做确定性判定，不进模型；只去标点不去空格，띄어쓰기 错误仍会被判错。
 
@@ -97,4 +97,5 @@ tests/test_app.py            — 测试
 - **思考模式和 `max_tokens` 共用预算**：开思考时推理链先消耗 token，预算被吃光后 `content` 返回空串而 `finish_reason=length`，接口 200 成功但正文为空。咖啡师对话已给到 3000 并在耗尽时自动关思考重试；新增 AI 调用时要么关思考，要么显式检查 `content` 是否为空并当作失败处理。
 - **`deploy/` 里两份配置只是存档副本**：服务器实际使用 `~/ah-ah-korean/gunicorn.conf.py` 和 `/etc/systemd/system/ahah.service`（均未纳入 git）。在服务器上改过配置要同步回仓库，否则换机器就丢。nginx 配置尚未纳入 git。
 - **线上更新必须重启服务**：`src/*.py` 在进程启动时被 import，只 `git pull` 不重启跑的还是旧代码。且**绝不要在服务器上手动执行 `gunicorn`**，会和 systemd 管理的实例抢同一个 unix socket，症状是「服务 active、重启也成功、改动就是不生效」。
+- **新闻素材更新同样要重启**：`ai_handler.REAL_NEWS` 在 import 时一次性加载后常驻内存（gunicorn `workers=2, sync`，未开 `reload`），所以 `scripts/fetch_news.py` 写完 `data/news.json` 只换了磁盘文件，不 `systemctl restart ahah` 线上照旧用旧标题。cron 行末尾已串上 `restart`（含 sudo 免密要求），见 DEPLOY.md。
 - **朗读兜底依赖 edge-tts，国内 IP 有 403 限流风险**：处置顺序（升级库 → 校时钟 → 降速 → 换供应商）与冒烟测试见 DEPLOY.md。`instance/tts_cache/` 别当垃圾清理，预热过的素材靠它秒回。

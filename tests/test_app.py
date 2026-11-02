@@ -44,6 +44,24 @@ def client():
     return app.test_client()
 
 
+@pytest.fixture
+def auth_client(tmp_path, monkeypatch):
+    """已登录的 client。
+
+    /api/save、/api/history 这些接口挂了 @login_required，匿名 client 只会拿到 401；
+    而注册要写 users / news_seen 表，所以必须把 DB_PATH 指到独立数据库，
+    否则会污染真实的 instance/data.db。
+    """
+    import app as app_module
+    monkeypatch.setattr(app_module, 'DB_PATH', str(tmp_path / 'auth.db'))
+    app_module.init_db()
+    app_module.app.config['TESTING'] = True
+    c = app_module.app.test_client()
+    r = c.post('/api/register', json={'username': 'tester', 'password': 'pw123456'})
+    assert r.status_code == 200, r.get_json()
+    return c
+
+
 class TestBasicRoutes:
     def test_index(self, client):
         r = client.get('/')
@@ -57,40 +75,47 @@ class TestBasicRoutes:
 
 
 class TestSaveAPI:
-    def test_save_record(self, client):
-        r = client.post('/api/save', json={
+    def test_save_record(self, auth_client):
+        r = auth_client.post('/api/save', json={
             'wpm': 200, 'accuracy': 95, 'time_spent': '01:30'
         })
         assert r.status_code == 200
         data = r.get_json()
         assert data['status'] == 'success'
 
-        r2 = client.get('/api/history')
+        r2 = auth_client.get('/api/history')
         records = r2.get_json()
         assert len(records) == 1
         assert records[0]['wpm'] == 200
 
-    def test_save_missing_data(self, client):
-        r = client.post('/api/save', json={})
+    def test_save_missing_data(self, auth_client):
+        r = auth_client.post('/api/save', json={})
         assert r.status_code == 200
         data = r.get_json()
         assert data['status'] == 'success'
 
+    def test_save_requires_login(self, client):
+        """匿名调 /api/save 必须是 401，而不是静默写一条 user_id 为空的记录"""
+        assert client.post('/api/save', json={'wpm': 1}).status_code == 401
+
 
 class TestHistoryAPI:
-    def test_history_empty(self, client):
-        r = client.get('/api/history')
+    def test_history_empty(self, auth_client):
+        r = auth_client.get('/api/history')
         assert r.status_code == 200
         assert r.get_json() == []
 
-    def test_history_with_data(self, client):
-        client.post('/api/save', json={'wpm': 100, 'accuracy': 80, 'time_spent': '00:30'})
-        client.post('/api/save', json={'wpm': 150, 'accuracy': 90, 'time_spent': '00:45'})
-        r = client.get('/api/history')
+    def test_history_with_data(self, auth_client):
+        auth_client.post('/api/save', json={'wpm': 100, 'accuracy': 80, 'time_spent': '00:30'})
+        auth_client.post('/api/save', json={'wpm': 150, 'accuracy': 90, 'time_spent': '00:45'})
+        r = auth_client.get('/api/history')
         records = r.get_json()
         assert len(records) == 2
         wpms = {r['wpm'] for r in records}
         assert wpms == {100, 150}
+
+    def test_history_requires_login(self, client):
+        assert client.get('/api/history').status_code == 401
 
 
 class TestGenerateAPI:
@@ -241,10 +266,12 @@ class TestTtsAPI:
 
 
 class TestNewsShortExhaustion:
-    """新闻题材的「已练清单」：本地短句练完之前不重样，练完之后由 AI 补一句
+    """新闻题材的「已练清单」：本地短句练完之前不重样，练完之后从同格子重抽
 
-    背景：新闻库每个（难度+长度）格子只有个位数到几十条，random.choice 会连着刷出同一句；
-    而新增的过滤规则上线后 medium+short 只剩 5 条，重复感更明显。
+    为什么练完不交给 AI：新闻正文要求真实，AI 会编出不存在的韩联社新闻，
+    所以 ai_handler 的 news 分支在本地库耗尽后是 random.choice 重抽，不调模型。
+    背景：新闻库每个（难度+长度）格子只有个位数到几十条，random.choice 会连着刷出同一句，
+    所以才有了这份已练清单。
     """
 
     def _local_short(self):
@@ -269,7 +296,13 @@ class TestNewsShortExhaustion:
                             types.SimpleNamespace(chat=types.SimpleNamespace(completions=_Completions())))
         return ai_handler
 
-    def test_local_served_once_each_then_ai(self, client, monkeypatch):
+    def test_local_served_once_each_then_recycles(self, auth_client, monkeypatch):
+        """本地短句各发一次；练完后重抽本地标题，绝不调 AI 编新闻
+
+        这里必须用登录态 client：匿名访客的已练清单存在 session 里，上限只有 20 条
+        （NEWS_SEEN_MAX，受 cookie 4KB 限制），覆盖不了整个格子；登录用户写
+        news_seen 表、上限 200 条，才装得下库里全部 short 标题。
+        """
         local = self._local_short()
         assert local, '本地新闻短句库为空，无法验证'
         ai_sentence = '오늘 서울은 맑고 기온이 스무 도까지 오릅니다.'
@@ -277,17 +310,19 @@ class TestNewsShortExhaustion:
 
         got = []
         for _ in range(len(local)):
-            r = client.post('/api/generate', json={
+            r = auth_client.post('/api/generate', json={
                 'topic': 'news', 'difficulty': 'medium', 'length': 'short'})
             assert r.status_code == 200
             got.append(r.get_json()['sentences'][0]['content'])
         assert len(set(got)) == len(local), f'本地短句被重复发出: {got}'
         assert set(got) == local, '应有且只有本地条目'
 
-        # 第 N+1 次：本地已无未练条目 -> 落到 AI 生成
-        r = client.post('/api/generate', json={
+        # 第 N+1 次：本地已无未练条目 -> 从该格子重抽，而不是让 AI 现编一条新闻
+        r = auth_client.post('/api/generate', json={
             'topic': 'news', 'difficulty': 'medium', 'length': 'short'})
-        assert r.get_json()['sentences'][0]['content'] == ai_sentence
+        recycled = r.get_json()['sentences'][0]['content']
+        assert recycled in local, f'练完后应重抽本地标题，实际返回: {recycled}'
+        assert recycled != ai_sentence, '新闻正文不能由 AI 生成'
 
     def test_session_stores_fingerprints_not_text(self, client):
         """session 存的是 16 位指纹：原样存 20 条韩语标题会把 4KB cookie 顶爆"""
@@ -364,12 +399,13 @@ class TestNewsSeenPersistence:
             conn.close()
 
     def test_survives_new_device_and_logout(self, env):
+        all_local = {it['content'] for it in self.LOCAL_SHORT}
         c1 = env.app.test_client()
         assert c1.post('/api/register',
                        json={'username': 'u1', 'password': 'p1'}).status_code == 200
-        got = [self._gen(c1) for _ in range(3)]
-        assert set(got) == {it['content'] for it in self.LOCAL_SHORT}
-        assert self._gen(c1) == self.AI_SENTENCE          # 本地练完 -> AI 补一句
+        got = [self._gen(c1) for _ in range(2)]           # 故意留一条没练
+        assert len(set(got)) == 2, f'未练过的不该重样: {got}'
+        assert set(got) <= all_local
 
         assert c1.post('/api/logout').status_code == 200
 
@@ -377,7 +413,12 @@ class TestNewsSeenPersistence:
         c2 = env.app.test_client()
         assert c2.post('/api/login',
                        json={'username': 'u1', 'password': 'p1'}).status_code == 200
-        assert self._gen(c2) == self.AI_SENTENCE, '已练清单没跨会话保留，又发了一次本地条目'
+        third = self._gen(c2)
+        assert third not in got, '已练清单没跨会话保留，重登后又发了练过的条目'
+        assert third in all_local - set(got), '应发剩下那条没练过的'
+
+        # 三条全练完 -> 从本地库重抽，不放行 AI 编新闻
+        assert self._gen(c2) in all_local
 
     def test_logged_in_list_lives_in_db_not_cookie(self, env):
         """登录用户不往 session 里塞指纹：cookie 不会因练得多而膨胀"""

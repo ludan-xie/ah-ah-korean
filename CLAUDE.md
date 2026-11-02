@@ -30,7 +30,7 @@ static/images/bg-coffee.jpg  — 背景图（~1.4MB）
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 风格素材库（同上）
-data/news.json               — 韩联社新闻标题库（服务器 cron 每天更新，见 DEPLOY.md）
+data/news.json               — 韩联社新闻标题库（服务器 cron 每天更新，写完必须重启服务，见 DEPLOY.md）
 scripts/                     — 素材脚本：fetch_news / import_docs / clean_materials / prewarm_tts
 instance/data.db             — SQLite 数据库（gitignore，启动时自动创建）
 instance/secret_key          — Flask session 密钥（gitignore，首次运行自动生成）
@@ -73,7 +73,7 @@ tests/test_app.py            — 测试
 
 三个入口函数：
 
-- `get_korean_typing_content(difficulty, topic, length)` — topic 为 `lyrics` / `drama` / `topik` 时优先查本地 JSON 素材库（难度、长度标注、实际字数三者都匹配才算命中）；无命中或其他题材（daily, coffee, news）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。**关思考**，不设 `max_tokens`。
+- `get_korean_typing_content(difficulty, topic, length, exclude=None)` — `lyrics` / `drama` / `topik` / `news` 优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；`news` 的本地格子耗尽后从同格子重抽、**不调模型**（新闻正文必须真实），其余题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。**关思考**，不设 `max_tokens`。
 - `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解韩语语法词汇。可带当前练习句作上下文、最近 10 轮历史。**开思考**，`max_tokens=3000`，预算耗尽自动关思考重试一次。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**；纯标点差异由 `_strip_punct()` 确定性判定（只去标点、不去空格，띄어쓰기 错误照旧判错）。
 
