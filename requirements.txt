@@ -2,6 +2,7 @@ flask
 flask-cors
 openai
 python-dotenv
+Pillow>=10.0.0
 
 # 朗读兜底（服务端 TTS，给微信等不支持 Web Speech API 的浏览器用）。
 # 国内 IP 出现 403 时优先升级本包（见 DEPLOY.md 的 403 处置顺序）

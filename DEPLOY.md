@@ -17,6 +17,25 @@
 | 反向代理 | nginx（服务以 `Group=www-data` 运行，让 nginx 能读该 socket） |
 | 日志 | `logs/gunicorn_access.log`、`logs/gunicorn_error.log` |
 
+### 照片拉花配置
+
+功能使用百炼视觉模型分析照片（默认 `qwen3.7-plus`），并使用 `DEEPSEEK_API_KEY` 调用现有文本模型评分。在服务器 `.env` 设置：
+
+```env
+VISION_API_KEY=你的百炼APIKey
+VISION_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+VISION_MODEL=qwen3.7-plus
+IMAGE_PER_MINUTE_LIMIT=3
+```
+
+`Pillow` 随 `requirements.txt` 安装。上传请求最大约 6MB（照片本身最多 5MB），nginx 对应站点需允许 multipart 请求：
+
+```nginx
+client_max_body_size 7m;
+```
+
+图片只在请求内存中处理；`image_usage` 仅保存用户 ID 和成功调用时间。视觉模型只收到图片，DeepSeek 评分只收到场景摘要与用户韩文。更新依赖/环境变量后执行 `sudo systemctl restart ahah`。百炼模型 ID 与区域可用性以控制台为准。
+
 配置存档：[deploy/gunicorn.conf.py](deploy/gunicorn.conf.py)、[deploy/ahah.service](deploy/ahah.service)
 
 > ⚠️ 这两份是**存档副本**。服务器上用的是它自己那两份（`~/ah-ah-korean/gunicorn.conf.py` 和 `/etc/systemd/system/ahah.service`，均未纳入 git）。在服务器上改了配置，记得同步回仓库，否则换机器时就丢了。

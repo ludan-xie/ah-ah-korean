@@ -7,6 +7,7 @@
 - 🎯 **主题打字练习** — 支持日常对话、咖啡文化、K-Pop 歌词、韩剧台词等多种题材
 - 🤖 **AI 驱动** — DeepSeek API 生成练习素材 & 智能纠错分析
 - ☕ **AI 咖啡师** — 模拟韩国咖啡师对话，沉浸式练习
+- 📷 **照片拉花** — 上传照片并用韩语描述，获得语法、内容和图文符合度评分
 - 📊 **数据闭环** — 打字成绩记录、历史回顾、进度追踪
 - 👤 **用户系统** — 注册/登录，个人进度独立保存
 - 🎨 **优雅 UI** — 温暖咖啡色调，响应式设计
@@ -39,6 +40,13 @@ python app.py
 | `DEEPSEEK_MODEL` | `deepseek-flash` | 模型 ID。官方下线旧模型时改这一行即可，不用动代码 |
 | `DEEPSEEK_TIMEOUT` | `60` | 单次请求超时（秒） |
 | `DEEPSEEK_CHAT_MAX_TOKENS` | `3000` | 咖啡师对话的 token 预算（推理 + 正文） |
+| `VISION_API_KEY` | 无 | 百炼视觉模型 API Key；配置后启用照片拉花 |
+| `VISION_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | 视觉模型 OpenAI 兼容端点 |
+| `VISION_MODEL` | `qwen3.7-plus` | 视觉模型 ID |
+| `IMAGE_PER_MINUTE_LIMIT` | `3` | 每位用户每分钟成功评分次数 |
+
+照片拉花还需要配置 `DEEPSEEK_API_KEY` 用于韩语文本评分。上传照片和韩文描述分别发送给视觉服务与 DeepSeek；照片仅在请求期间处理，不由本站保存。未配置视觉 API 时该功能不可用，其他功能不受影响。
+图片额度基础为每日 4 张；登录用户连续 7 / 10 / 15 / 21 / 30 天将“今日特调”六个题材的练习次数练满 10 句后，额度永久提升至每日 6 / 8 / 12 / 18 / 24 张。六个题材完成的句子都计入咖啡杯；照片参考句不计入。断练会中断连续天数，但不收回已解锁额度。
 
 ## 📁 项目结构
 
@@ -52,6 +60,7 @@ ah-ah/
 ├── src/                        # 能力层
 │   ├── __init__.py
 │   ├── ai_handler.py           # DeepSeek 封装：素材生成 / 咖啡师对话 / 打字纠错
+│   ├── image_scoring.py        # 照片拉花：图片处理、视觉场景卡与韩语评分
 │   ├── text_normalize.py       # 素材字符归一化（键盘打不出的符号 → 可输入形式）
 │   └── tts.py                  # 服务端朗读兜底（edge-tts + 磁盘缓存）
 │
@@ -59,7 +68,7 @@ ah-ah/
 │   └── ah-ah.html              # 前端 SPA（单文件，内联 CSS + JS）
 ├── static/
 │   ├── css/style.css           # 前端样式
-│   └── images/bg-coffee.jpg    # 背景图（~1.4MB）
+│   └── images/bg-coffee.png    # 页面背景图
 │
 ├── data/                       # 本地素材库（JSON 数组，共 819 条）
 │   ├── lyrics.json             # K-Pop 歌词（197 条）

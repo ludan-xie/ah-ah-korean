@@ -22,11 +22,12 @@ python app.py
 app.py                       — Flask 主程序：路由 + SQLite 初始化 + 用户会话
 wsgi.py                      — WSGI 入口（线上 gunicorn 用）
 src/ai_handler.py            — DeepSeek API 封装：素材生成 + 咖啡师对话 + 打字纠错
+src/image_scoring.py         — 照片拉花：内存图片校验、可配置视觉供应商、韩语文本评分
 src/text_normalize.py        — 素材字符归一化（键盘打不出的标点/汉字 → 可输入形式）
 src/tts.py                   — 服务端语音合成（朗读兜底，edge-tts + 磁盘缓存）
 templates/ah-ah.html         — 前端 SPA（单文件，含内联 JS）
 static/css/style.css         — 前端样式
-static/images/bg-coffee.jpg  — 背景图（~1.4MB）
+static/images/bg-coffee.png  — 页面背景图
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 风格素材库（同上）
@@ -56,6 +57,7 @@ tests/test_app.py            — 测试
 | `/api/logout` | POST | 登出 |
 | `/api/me` | GET | 查询当前登录状态 |
 | `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
+| `/api/describe` | POST | 🔒 照片拉花：图片场景分析 + 韩语描述评分（图片不落盘） |
 | `/api/tts` | GET/POST | 朗读音频（服务端 TTS 兜底；GET 给前端 `<audio>`，POST 给运维 curl） |
 | `/api/chat` | POST | AI 咖啡师对话（带练习句上下文 + 历史消息） |
 | `/api/analyze` | POST | AI 对比原文和用户输入，返回纠错分析 |
@@ -64,6 +66,10 @@ tests/test_app.py            — 测试
 | `/api/history/<id>` | DELETE | 🔒 删除本人某条记录 |
 | `/api/progress` | GET | 🔒 读取最佳成绩与练习天数 |
 | `/api/progress` | POST | 🔒 写入进度（upsert） |
+
+### 照片拉花 (`src/image_scoring.py` + `/api/describe`)
+
+视觉模型通过 `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` 配置，默认百炼 `qwen3.7-plus`；文本评分继续使用 `ai_handler` 的 DeepSeek 客户端。视觉模型只收到图片，评分模型只收到场景卡和用户韩文。图片在内存中校验、转正、缩放、重编码，不落盘、不入库、不写日志；`image_usage` 只记图片评分额度，`practice_cup_days` 只记已登录用户练满咖啡杯的日期。基础每日额度 4 张，“今日特调”六个题材完成句子均计入每日 10 句；照片参考句不计入。连续练满 7/10/15/21/30 天永久升级到 6/8/12/18/24 张，断练不回收已解锁额度。此功能不得修改 `ai_handler.py` 现有函数，所有模型输出必须通过 DOM API / `textContent` 渲染，不得拼进 `innerHTML`，日志不得包含图片、Base64 或用户原文。
 
 ### AI 模块 (`src/ai_handler.py`)
 

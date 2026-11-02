@@ -22,11 +22,12 @@ python app.py
 app.py                       — Flask 主程序：路由 + SQLite 建表/迁移 + 用户 session
 wsgi.py                      — WSGI 入口（线上 gunicorn 用）
 src/ai_handler.py            — DeepSeek API 封装：素材生成 + 咖啡师对话 + 打字纠错
+src/image_scoring.py         — 照片拉花：上传图片内存处理、视觉场景卡与韩语评分
 src/text_normalize.py        — 素材字符归一化（键盘打不出的标点/汉字 → 可输入形式）
 src/tts.py                   — 服务端朗读兜底（edge-tts + 磁盘缓存）
 templates/ah-ah.html         — 前端 SPA（单文件，含内联 CSS 与 JS）
 static/css/style.css         — 前端样式
-static/images/bg-coffee.jpg  — 背景图（~1.4MB）
+static/images/bg-coffee.png  — 页面背景图
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 真题句本地素材库（同上）
@@ -56,6 +57,7 @@ tests/test_app.py            — 测试
 | `/api/logout` | POST | 登出 |
 | `/api/me` | GET | 查询当前登录状态 |
 | `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
+| `/api/describe` | POST | 🔒 照片拉花图片描述评分（图片不保存） |
 | `/api/tts` | GET/POST | 朗读音频（服务端 TTS 兜底；GET 给前端 `<audio>`，POST 给运维 curl） |
 | `/api/chat` | POST | AI 咖啡师对话（带练习句上下文 + 最近 10 轮历史） |
 | `/api/analyze` | POST | AI 对比原文和用户输入，返回纠错分析 |
@@ -93,6 +95,10 @@ tests/test_app.py            — 测试
 原生 Web Speech API 优先；微信内置浏览器不实现该 API、部分设备没有韩语音色、语音引擎假死时，前端自动改播服务端合成音频（`GET /api/tts?text=...`）。后端用 edge-tts（`ko-KR-SunHiNeural`，rate -15%），结果缓存在 `instance/tts_cache/`。
 
 前端两个不能碰的约束：① `primeAudio()` 必须在点击处理器的同步段调用（iOS/微信要求手势内解锁音频元素）；② 所有朗读异步续点都有 `speakSeq` 代际守卫，重构时别丢。
+
+### 照片拉花
+
+视觉模型通过 `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` 配置，默认百炼 `qwen3.7-plus`；韩语评分继续使用 DeepSeek `ai_handler`。不要修改 `ai_handler.py` 现有函数。图片仅在请求内存处理，不落盘、不入库、不写日志；不记录用户原文或 Base64。模型输出必须通过 DOM API / `textContent` 渲染，禁止拼进 `innerHTML`。照片额度从每日 4 张开始，登录用户连续练满“今日特调”第一杯 7/10/15/21/30 天时永久升至 6/8/12/18/24 张；“今日特调”六个题材完成的句子都计入（每日 10 句），照片参考句不计入；断练只重置连续天数，已解锁额度保留。
 
 ## 已知问题
 
