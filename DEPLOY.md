@@ -245,6 +245,15 @@ sudo venv/bin/python scripts/stats.py                            # 读不了 ngi
 「新闻时事」题材靠 `data/news.json` 供料，这个文件由 `scripts/fetch_news.py` 抓韩联社
 公开 RSS 生成。**不跑就是吃老本**——库里日期停在哪天，用户练的就是哪天的标题。
 
+> **`data/news.json` 不在版本控制里**（见 `.gitignore`）。它是 cron 每天改写的运行时产物，
+> 一旦纳入 git，服务器上这份长期处于「已修改」状态，下次 `git pull` 只要提交里带了它就会
+> 报 `local changes would be overwritten` 并**整体中止合并**——表现是「pull 看似执行了、
+> 重启也成功、页面还是旧的」。所以：
+>
+> - 新机器/全新克隆后，先手动跑一次 `scripts/fetch_news.py`，否则「新闻时事」返回 503
+>   （`REAL_NEWS` 兜底成空库，服务本身正常）。
+> - 提交代码时不需要再刻意排除这个文件，它已经不在索引里了。
+
 在服务器上装一条 cron（`crontab -e` 追加）：
 
 ```cron

@@ -30,7 +30,8 @@ static/images/bg-coffee.jpg  — 背景图（~1.4MB）
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 真题句本地素材库（同上）
-data/news.json               — 韩联社新闻素材库（cron 每日更新，可能尚未生成）
+data/news.json               — 韩联社新闻素材库（**gitignore，运行时生成**，cron 每日改写；
+                               新克隆后需先跑一次 scripts/fetch_news.py，否则该题材 503）
                                short=新闻标题（≤50 有效字符）；long=正文段落（80-120 有效字符）
 scripts/                     — 离线脚本：fetch_news / import_docs / clean_materials / prewarm_tts
 deploy/                      — systemd 与 gunicorn 配置存档副本（服务器上另有独立两份）
@@ -101,4 +102,6 @@ tests/test_app.py            — 测试
 - **`deploy/` 里两份配置只是存档副本**：服务器实际使用 `~/ah-ah-korean/gunicorn.conf.py` 和 `/etc/systemd/system/ahah.service`（均未纳入 git）。在服务器上改过配置要同步回仓库，否则换机器就丢。nginx 配置尚未纳入 git。
 - **线上更新必须重启服务**：`src/*.py` 在进程启动时被 import，只 `git pull` 不重启跑的还是旧代码。且**绝不要在服务器上手动执行 `gunicorn`**，会和 systemd 管理的实例抢同一个 unix socket，症状是「服务 active、重启也成功、改动就是不生效」。
 - **新闻素材更新同样要重启**：`ai_handler.REAL_NEWS` 在 import 时一次性加载后常驻内存（gunicorn `workers=2, sync`，未开 `reload`），所以 `scripts/fetch_news.py` 写完 `data/news.json` 只换了磁盘文件，不 `systemctl restart ahah` 线上照旧用旧标题。cron 行末尾已串上 `restart`（含 sudo 免密要求），见 DEPLOY.md。
+- **`git pull` 与 `restart` 必须用 `&&` 串起来**：`git pull && sudo systemctl restart ahah`。分开敲过一次真实事故——pull 因为冲突 `Aborting` 了，紧接着的 restart 照常成功，`systemctl status` 显示 active，页面却还是旧文案，排查方向全跑偏。判断代码是否真的更新要看 `git log --oneline -1`，不是 `systemctl status`。
+- **`git commit -m "..."` 不带路径 = 全量暂存**：会把 `data/news.json`、`.tmp_*` 这类本地残留一起提交，进而在服务器上引发 pull 冲突。只 `git add` 自己改的那个文件；`data/news.json` 现已移出版本控制（gitignore），不再需要刻意排除。
 - **朗读兜底依赖 edge-tts，国内 IP 有 403 限流风险**：处置顺序（升级库 → 校时钟 → 降速 → 换供应商）与冒烟测试见 DEPLOY.md。`instance/tts_cache/` 别当垃圾清理，预热过的素材靠它秒回。

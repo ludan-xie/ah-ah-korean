@@ -30,7 +30,8 @@ static/images/bg-coffee.jpg  — 背景图（~1.4MB）
 data/lyrics.json             — K-Pop 歌词本地素材库（按 difficulty/length 分类）
 data/drama.json              — 韩剧台词本地素材库（同上）
 data/topik.json              — TOPIK 风格素材库（同上）
-data/news.json               — 韩联社新闻素材库（cron 每天更新，写完必须重启服务，见 DEPLOY.md）
+data/news.json               — 韩联社新闻素材库（**gitignore，运行时生成**；cron 每天更新，写完必须
+                               重启服务；新克隆后需先跑一次 fetch_news.py。见 DEPLOY.md）
                                short=新闻标题（≤50 有效字符）/ long=正文段落（80-120 有效字符）
 scripts/                     — 素材脚本：fetch_news / import_docs / clean_materials / prewarm_tts
 instance/data.db             — SQLite 数据库（gitignore，启动时自动创建）
