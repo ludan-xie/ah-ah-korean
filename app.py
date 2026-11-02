@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import sqlite3
 import sys
 from datetime import timedelta
@@ -12,7 +13,10 @@ except Exception:
     pass
 from flask import Flask, request, jsonify, send_from_directory, send_file, session
 from flask_cors import CORS
+from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
+
+load_dotenv()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, 'instance', 'data.db')
@@ -42,9 +46,15 @@ def _load_secret_key():
 
 app = Flask(__name__)
 app.secret_key = _load_secret_key()
+IMAGE_MAX_UPLOAD_BYTES = int(os.getenv('IMAGE_MAX_UPLOAD_BYTES', str(5 * 1024 * 1024)))
+app.config['MAX_CONTENT_LENGTH'] = IMAGE_MAX_UPLOAD_BYTES + 1024 * 1024
 # 登录态保持 30 天（关闭浏览器后 cookie 依然有效）
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 CORS(app, supports_credentials=True)
+
+@app.errorhandler(413)
+def image_too_large(_error):
+    return jsonify({'error': '图片过大，请选择 5MB 以内的照片'}), 413
 
 @app.route("/")
 def index():
@@ -58,6 +68,12 @@ try:
     from src import ai_handler
 except ImportError:
     print("⚠️ 警告: 未找到 ai_handler.py 文件。部分AI功能将无法运行，但服务器仍可启动。")
+
+try:
+    from src import image_scoring
+except ImportError:
+    image_scoring = None
+    print('⚠️ 警告: 图片评分模块不可用')
 
 # 朗读兜底（服务端 TTS）：未装 edge-tts 时模块内部已兜底，不影响启动
 from src import tts
@@ -124,6 +140,25 @@ def init_db():
         )
     ''')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_news_seen_user ON news_seen (user_id, id DESC)')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS image_usage (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            usage_date TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    ''')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_image_usage_user_date ON image_usage (user_id, usage_date)')
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS practice_cup_days (
+            user_id INTEGER NOT NULL,
+            practice_date TEXT NOT NULL,
+            PRIMARY KEY (user_id, practice_date),
+            FOREIGN KEY (user_id) REFERENCES users(id)
+        )
+    ''')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_practice_cup_days_user_date ON practice_cup_days (user_id, practice_date)')
     conn.commit()
     conn.close()
     print("✅ 数据库初始化完成")
@@ -314,7 +349,8 @@ def save_record():
         )
         conn.commit()
         conn.close()
-        return jsonify({"status": "success", "message": "成绩已保存"})
+        cup = _update_practice_cup(user_id)
+        return jsonify({"status": "success", "message": "成绩已保存", "cup": cup})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
@@ -344,6 +380,153 @@ def generate_text():
     except Exception as e:
         print(f"生成文本时出错: {e}")
         return jsonify({"error": "AI生成失败"}), 500
+
+# ---- 照片拉花：用户上传照片并练习韩语描述 ----
+IMAGE_DAILY_LIMIT = 4
+IMAGE_PER_MINUTE_LIMIT = int(os.getenv('IMAGE_PER_MINUTE_LIMIT', '3'))
+IMAGE_MIN_TEXT = 10
+IMAGE_MAX_TEXT = 200
+PHOTO_QUOTA_TIERS = ((7, 6), (10, 8), (15, 12), (21, 18), (30, 24))
+
+def _today_cn():
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d')
+
+def _update_practice_cup(user_id):
+    """Count today's saved daily-topic rounds and persist each full-cup day once."""
+    from datetime import date, timedelta
+    today = _today_cn()
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        daily_count = conn.execute(
+            "SELECT COUNT(*) FROM records WHERE user_id=? "
+            "AND COALESCE(topic, 'daily') IN ('daily', 'coffee', 'lyrics', 'drama', 'news', 'topik') "
+            "AND date(created_at, '+8 hours')=?", (user_id, today)
+        ).fetchone()[0]
+        if daily_count >= 10:
+            conn.execute('INSERT OR IGNORE INTO practice_cup_days (user_id, practice_date) VALUES (?, ?)',
+                         (user_id, today))
+            conn.commit()
+        dates = [date.fromisoformat(row[0]) for row in conn.execute(
+            'SELECT practice_date FROM practice_cup_days WHERE user_id=? ORDER BY practice_date',
+            (user_id,)
+        ).fetchall()]
+    finally:
+        conn.close()
+
+    longest = run = 0
+    previous = None
+    for day in dates:
+        run = run + 1 if previous and day - previous == timedelta(days=1) else 1
+        longest = max(longest, run)
+        previous = day
+
+    current_streak = 0
+    if dates and dates[-1] >= date.fromisoformat(today) - timedelta(days=1):
+        current_streak = 1
+        for idx in range(len(dates) - 1, 0, -1):
+            if dates[idx] - dates[idx - 1] != timedelta(days=1):
+                break
+            current_streak += 1
+
+    unlocked_limit = IMAGE_DAILY_LIMIT
+    for days_required, limit in PHOTO_QUOTA_TIERS:
+        if longest >= days_required:
+            unlocked_limit = max(unlocked_limit, limit)
+    next_milestone = next((days for days, _ in PHOTO_QUOTA_TIERS if longest < days), None)
+    return {
+        'daily_count': min(daily_count, 10),
+        'daily_target': 10,
+        'current_streak': current_streak,
+        'longest_streak': longest,
+        'image_limit': unlocked_limit,
+        'next_milestone': next_milestone,
+    }
+
+def _image_quota(user_id):
+    cup = _update_practice_cup(user_id)
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        used = conn.execute('SELECT COUNT(*) FROM image_usage WHERE user_id=? AND usage_date=?',
+                            (user_id, _today_cn())).fetchone()[0]
+        recent = conn.execute("SELECT COUNT(*) FROM image_usage WHERE user_id=? AND created_at >= datetime('now','-60 seconds')",
+                              (user_id,)).fetchone()[0]
+    finally:
+        conn.close()
+    return {'limit': cup['image_limit'], 'used': used,
+            'remaining': max(0, cup['image_limit'] - used), 'recent': recent,
+            'practice': cup}
+
+def _record_image_usage(user_id):
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute('INSERT INTO image_usage (user_id, usage_date) VALUES (?, ?)', (user_id, _today_cn()))
+        conn.commit()
+    finally:
+        conn.close()
+
+def _public_image_quota(quota):
+    public = {key: quota[key] for key in ('limit', 'used', 'remaining')}
+    public.update(quota.get('practice') or {})
+    return public
+
+@app.route('/api/describe', methods=['POST'])
+@login_required
+def describe_image():
+    if image_scoring is None:
+        return jsonify({'error': '照片拉花暂时不可用'}), 503
+    user_id = session['user_id']
+    consent = (request.form.get('consent') or '').lower() in ('1', 'true', 'on', 'yes')
+    if not consent:
+        return jsonify({'error': '请先同意图片使用说明'}), 400
+    upload = request.files.get('image')
+    if upload is None:
+        return jsonify({'error': '请选择一张图片'}), 400
+    user_text = (request.form.get('user_text') or '').strip()
+    if len(user_text) < IMAGE_MIN_TEXT:
+        return jsonify({'error': f'请用韩语写至少 {IMAGE_MIN_TEXT} 个字符'}), 400
+    if len(user_text) > IMAGE_MAX_TEXT:
+        return jsonify({'error': f'描述请控制在 {IMAGE_MAX_TEXT} 个字符以内'}), 400
+    if not re.search(r'[가-힣]', user_text):
+        return jsonify({'error': '请用韩语描述图片'}), 400
+    difficulty = (request.form.get('difficulty') or 'medium').strip()
+    if difficulty not in ('easy', 'medium', 'hard'):
+        difficulty = 'medium'
+    try:
+        quota = _image_quota(user_id)
+    except sqlite3.Error as exc:
+        print(f'照片拉花额度检查失败: {type(exc).__name__}')
+        return jsonify({'error': '额度检查失败，请稍后再试'}), 503
+    if quota['recent'] >= IMAGE_PER_MINUTE_LIMIT or quota['remaining'] <= 0:
+        message = '操作太频繁，请稍后再试' if quota['recent'] >= IMAGE_PER_MINUTE_LIMIT else '今天的照片拉花次数已用完，明天再来吧 ☕'
+        return jsonify({'error': message, 'quota': _public_image_quota(quota)}), 429
+    image_data = upload.read(IMAGE_MAX_UPLOAD_BYTES + 1)
+    if len(image_data) > IMAGE_MAX_UPLOAD_BYTES:
+        return jsonify({'error': '图片过大，请选择 5MB 以内的照片'}), 413
+    try:
+        image_bytes, mime, meta = image_scoring.normalize_image(image_data)
+        print(f'照片拉花: 图片校验完成 bytes={len(image_bytes)} size={meta["width"]}x{meta["height"]}')
+        result = image_scoring.analyze_image_description(image_bytes, mime, user_text, difficulty)
+    except image_scoring.ImageValidationError as exc:
+        return jsonify({'error': str(exc)}), 400
+    except image_scoring.UnsafeImage:
+        return jsonify({'error': '这张图片暂时无法分析，请换一张生活照试试'}), 422
+    except image_scoring.FeatureUnavailable as exc:
+        print(f'照片拉花不可用: {type(exc).__name__}')
+        return jsonify({'error': '照片拉花暂未配置完整，请稍后再试'}), 503
+    except image_scoring.ImageScoringError as exc:
+        print(f'照片拉花评分失败: {type(exc).__name__}')
+        return jsonify({'error': '咖啡师没看清这张图，请稍后再试'}), 502
+    try:
+        _record_image_usage(user_id)
+    except sqlite3.Error as exc:
+        print(f'照片拉花额度写入失败: {type(exc).__name__}')
+    try:
+        result['quota'] = _public_image_quota(_image_quota(user_id))
+    except sqlite3.Error:
+        result['quota'] = {'limit': quota['limit'], 'used': quota['used'] + 1,
+                           'remaining': max(0, quota['remaining'] - 1)}
+    return jsonify(result)
 
 # ---- 朗读音频（服务端 TTS 兜底：微信等不支持 Web Speech API 的浏览器用）----
 @app.route('/api/tts', methods=['GET', 'POST'])
@@ -447,8 +630,10 @@ def get_progress():
         row = cursor.fetchone()
         conn.close()
         if row:
-            return jsonify({"best_accuracy": row[0], "best_speed_at_100": row[1], "practice_days": json.loads(row[2])})
-        return jsonify({"best_accuracy": 0, "best_speed_at_100": 0, "practice_days": []})
+            return jsonify({"best_accuracy": row[0], "best_speed_at_100": row[1], "practice_days": json.loads(row[2]),
+                            "cup": _update_practice_cup(user_id)})
+        return jsonify({"best_accuracy": 0, "best_speed_at_100": 0, "practice_days": [],
+                        "cup": _update_practice_cup(user_id)})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

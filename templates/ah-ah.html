@@ -89,6 +89,7 @@
         <nav>
             <ul>
                 <li><a href="#" onclick="switchTab('practice');return false;">今日特调</a></li>
+                <li><a href="#" onclick="switchTab('image');return false;">照片拉花</a></li>
                 <li><a href="#" onclick="switchTab('history');return false;">我的咖啡杯</a></li>
                 <li><a href="#" onclick="switchTab('coach');return false;">AI咖啡师</a></li>
             </ul>
@@ -124,6 +125,17 @@
             </div>
             <div class="cup-label">年度练习天数</div>
         </div>
+        <section class="photo-guide" id="photo-guide" style="display:none;">
+            <div class="photo-quota-card"><strong id="photo-daily-limit">4 张 / 天</strong><span>当前图片评分额度</span></div>
+            <p class="photo-streak-copy" id="photo-streak-copy">连续练满 0 天</p>
+            <div class="photo-streak-progress" role="img" id="photo-streak-progress" aria-label="连续练满天数进度"><div class="cup-bar"><div class="cup-fill" id="photo-streak-fill" style="width:0%"></div></div></div>
+            <ul class="photo-guide-notes">
+                <li>连续 7 天每天练满10次，填满今日特调第一个咖啡杯，解锁 6 张 / 天。(10 天 8 张 · 15 天 12 张 · 21 天 18 张 · 30 天 24 张)。</li>
+                <li>未练满会中断连续天数，但已解锁的每日额度永久保留。</li>
+                <li>本站不保存照片。请勿上传人脸、证件或其他敏感信息。</li>
+                <li>AI 从语法、内容覆盖、图文符合度评分，结果仅供学习参考。</li>
+            </ul>
+        </section>
         <div class="topic-panel" id="topic-panel" style="display:none;">
             <h3>💡 快速提问</h3>
             <div class="topic-buttons">
@@ -177,6 +189,19 @@
             </div>
 
             <textarea class="input-area" id="input" placeholder="请在这里开始打字..." disabled></textarea>
+            <div class="keyboard-visibility-control">
+                <label><input type="checkbox" id="keyboard-visible-toggle" checked>显示韩文键盘</label>
+            </div>
+            <section class="typing-keyboard" aria-label="韩文键盘提示">
+                <div class="typing-keyboard-head">
+                    <span>⌨️ 韩文 2-set 键盘</span>
+                    <div class="keyboard-options">
+                        <label><input type="checkbox" id="keyboard-highlight-toggle" checked>实时高亮</label>
+                    </div>
+                </div>
+                <div id="keyboard-hint" class="keyboard-hint">开始练习后提示下一个按键</div>
+                <div id="typing-keyboard" class="keyboard-rows"></div>
+            </section>
             <div id="ime-hint" style="font-size:0.8rem; color:#8b7355; margin-top:0.4rem;">💡 请切换到韩语输入法（Windows: 右侧 Alt | Mac: Cmd+Space）</div>
             <div class="control-buttons">
                 <button class="control-btn start-btn" id="start-btn" onclick="fetchContent()">开始特调 (Start)</button>
@@ -185,6 +210,45 @@
             </div>
         </div>
     </main>
+
+    <section class="image-panel" id="image-panel" style="display:none; grid-column:2 / -1;">
+        <div class="image-panel-head">
+            <h2>📷 照片拉花</h2>
+            <p>上传一张照片，用韩语描述画面。咖啡师会从语法、内容和图文符合度给你反馈。</p>
+        </div>
+        <div class="image-form">
+            <div class="image-upload-row">
+                <label class="image-upload-btn" for="image-input">选择照片</label>
+                <input type="file" id="image-input" accept="image/*" hidden>
+                <span class="image-upload-hint">支持 JPG / PNG / WebP，图片会自动缩小处理。</span>
+            </div>
+            <div class="image-preview-wrap" id="image-preview-wrap" style="display:none;">
+                <img id="image-preview" alt="所选照片预览">
+                <button type="button" class="image-remove-btn" id="image-remove-btn">移除</button>
+            </div>
+            <div class="image-config-row"><label for="image-diff-select">难度</label>
+                <select id="image-diff-select"><option value="easy">Easy (浅烘)</option><option value="medium" selected>Medium (中烘)</option><option value="hard">Hard (深烘)</option></select>
+            </div>
+            <textarea id="image-description" maxlength="200" placeholder="用韩语描述这张照片（10–200 字）..."></textarea>
+            <div class="image-char-count"><span id="image-char-count">0</span> / 200</div>
+            <label class="image-consent"><input type="checkbox" id="image-consent">
+                我同意将照片发送给视觉 AI、将韩语描述发送给文本 AI 用于本次评分。本站不保存照片；请勿上传人脸、证件或其他敏感信息。
+            </label>
+            <div class="image-login-hint" id="image-login-hint" style="display:none;">照片拉花需要登录后使用。 <button type="button" class="filter-btn" onclick="showAuthModal('login')">去登录</button></div>
+            <button type="button" class="control-btn start-btn" id="image-submit" disabled>让咖啡师打分</button>
+            <div class="image-status" id="image-status" aria-live="polite"></div>
+            <div class="image-quota" id="image-quota"></div>
+        </div>
+        <div class="image-result" id="image-result" style="display:none;">
+            <h3>咖啡师看到了</h3><p id="image-scene-summary"></p><ul id="image-key-elements"></ul>
+            <h3>评分</h3><div class="image-scores" id="image-scores"></div>
+            <h3>修改建议</h3><div class="image-feedback" id="image-feedback"></div>
+            <div class="image-annotations" id="image-annotations"></div>
+            <h3>参考表达</h3><div class="image-reference" id="image-reference"></div>
+            <div class="image-result-actions"><button type="button" class="control-btn submit-btn" id="image-practice-reference">参考句再打一遍</button><button type="button" class="control-btn start-btn" id="image-retry">再试一次</button></div>
+        </div>
+        <div class="image-error" id="image-error" style="display:none;" role="alert"></div>
+    </section>
 
     <aside class="sidebar-right" id="sidebar-right">
         <div class="chat-container">
@@ -289,6 +353,11 @@
     let started = false;
     let totalTyped = 0;
     let totalErrors = 0;
+    let imageFile = null;
+    let imagePreviewUrl = null;
+    let imageBusy = false;
+    let lastImageReference = null;
+    let practiceSource = null;
 
     // ===== 素材字符归一化：镜像 src/text_normalize.py 的 MAP（改那边记得同步这里） =====
     // 把键盘打不出的字符（· … ∼ 汉字缩写、全角标点等）转成等价可输入形式。
@@ -325,8 +394,90 @@
         return out.replace(/[^\x20-\x7E가-힣ㄱ-ㅣᄀ-ᇿ]/g, '');
     }
 
+    // 韩文 2-set 键盘布局与音节拆分均在本地计算，不调用 AI。
+    const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+    const KEY_JAMO = {
+        q:'ㅂ', w:'ㅈ', e:'ㄷ', r:'ㄱ', t:'ㅅ', y:'ㅛ', u:'ㅕ', i:'ㅑ', o:'ㅐ', p:'ㅔ',
+        a:'ㅁ', s:'ㄴ', d:'ㅇ', f:'ㄹ', g:'ㅎ', h:'ㅗ', j:'ㅓ', k:'ㅏ', l:'ㅣ',
+        z:'ㅋ', x:'ㅌ', c:'ㅊ', v:'ㅍ', b:'ㅠ', n:'ㅜ', m:'ㅡ',
+        Q:'ㅃ', W:'ㅉ', E:'ㄸ', R:'ㄲ', T:'ㅆ', O:'ㅒ', P:'ㅖ'
+    };
+    const JAMO_KEY = {};
+    Object.keys(KEY_JAMO).forEach(key => { JAMO_KEY[KEY_JAMO[key]] = key; });
+    const COMPOUND_KEYS = { 'ㅘ':'hk', 'ㅙ':'ho', 'ㅚ':'hl', 'ㅝ':'nj', 'ㅞ':'np', 'ㅟ':'nl', 'ㅢ':'ml' };
+    const FINAL_PARTS = { 'ㄳ':'ㄱㅅ', 'ㄵ':'ㄴㅈ', 'ㄶ':'ㄴㅎ', 'ㄺ':'ㄹㄱ', 'ㄻ':'ㄹㅁ', 'ㄼ':'ㄹㅂ', 'ㄽ':'ㄹㅅ', 'ㄾ':'ㄹㅌ', 'ㄿ':'ㄹㅍ', 'ㅀ':'ㄹㅎ', 'ㅄ':'ㅂㅅ' };
+    function syllableKeys(ch) {
+        const code = ch.charCodeAt(0) - 0xAC00;
+        if (code < 0 || code > 11171) return [ch];
+        const onset = Math.floor(code / 588), vowel = Math.floor((code % 588) / 28), final = code % 28;
+        const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+        const vowels = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+        const finals = ['', 'ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+        const parts = [initials[onset], vowels[vowel]];
+        if (final) parts.push(...(FINAL_PARTS[finals[final]] || finals[final]));
+        return parts.flatMap(j => COMPOUND_KEYS[j] ? COMPOUND_KEYS[j].split('') : (JAMO_KEY[j] || j).split(''));
+    }
+    function renderTypingKeyboard() {
+        const root = document.getElementById('typing-keyboard');
+        root.innerHTML = KEY_ROWS.map(row => `<div class="keyboard-row">${Array.from(row).map(key => `<span class="keyboard-key" data-key="${key}"><b>${KEY_JAMO[key]}</b><small>${key}</small></span>`).join('')}</div>`).join('')
+            + '<div class="keyboard-row keyboard-modifiers"><span class="keyboard-key modifier">Shift ⇧</span><span class="keyboard-key space-key" data-key=" ">空格</span><span class="keyboard-key modifier">⇧ Shift</span></div>';
+    }
+    const keyboardPrefs = { visible: true, highlight: true };
+    try {
+        const savedKeyboardPrefs = JSON.parse(localStorage.getItem('keyboardPrefs') || 'null');
+        if (savedKeyboardPrefs) Object.assign(keyboardPrefs, savedKeyboardPrefs);
+    } catch (e) {}
+    function applyKeyboardPrefs() {
+        document.querySelector('.typing-keyboard').hidden = !keyboardPrefs.visible;
+        document.getElementById('keyboard-visible-toggle').checked = keyboardPrefs.visible;
+        document.getElementById('keyboard-highlight-toggle').checked = keyboardPrefs.highlight;
+        document.querySelectorAll('.keyboard-key').forEach(node => node.classList.remove('key-next'));
+        document.getElementById('keyboard-hint').textContent = keyboardPrefs.highlight ? '开始练习后提示下一个按键' : '实时高亮已关闭';
+        if (keyboardPrefs.visible && keyboardPrefs.highlight) updateTypingKeyboard(document.getElementById('input').value, false);
+        try { localStorage.setItem('keyboardPrefs', JSON.stringify(keyboardPrefs)); } catch (e) {}
+    }
+    document.getElementById('keyboard-visible-toggle').addEventListener('change', function() {
+        keyboardPrefs.visible = this.checked;
+        applyKeyboardPrefs();
+    });
+    document.getElementById('keyboard-highlight-toggle').addEventListener('change', function() {
+        keyboardPrefs.highlight = this.checked;
+        applyKeyboardPrefs();
+    });
+    function updateTypingKeyboard(value, composing) {
+        if (!keyboardPrefs.visible || !keyboardPrefs.highlight) return;
+        const hint = document.getElementById('keyboard-hint');
+        const nodes = document.querySelectorAll('.keyboard-key');
+        nodes.forEach(node => node.classList.remove('key-next'));
+        if (!currentText) { hint.textContent = '开始练习后提示下一个按键'; return; }
+        const idx = Math.min(value.length, currentText.length - 1);
+        const targetChar = currentText[idx] || '';
+        if (targetChar === ' ') {
+            document.querySelector('.space-key').classList.add('key-next');
+            hint.textContent = '下一个按键：空格';
+            return;
+        }
+        let queue = syllableKeys(targetChar);
+        if (composing) {
+            const composingChar = Array.from(value.slice(idx))[0];
+            if (composingChar && composingChar === targetChar) queue = queue.slice(1);
+        }
+        const next = queue[0];
+        const key = next && (next === ' ' ? ' ' : next);
+        const hit = Array.from(nodes).find(node => node.dataset.key === String(key).toLowerCase());
+        if (hit) {
+            hit.classList.add('key-next');
+            hint.textContent = `下一个按键：${KEY_JAMO[key] || ''} (${String(key).toUpperCase()}${key !== String(key).toLowerCase() ? ' + Shift' : ''})`;
+        } else {
+            hint.textContent = targetChar ? `下一个字符：${targetChar}` : '练习完成';
+        }
+    }
+    renderTypingKeyboard();
+    applyKeyboardPrefs();
+
     // 对接 V3.1 逻辑：获取内容
     async function fetchContent() {
+        practiceSource = null;
         const topic = document.getElementById('topic-select').value;
         const difficulty = document.getElementById('diff-select').value;
         const length = document.getElementById('len-select').value;
@@ -370,8 +521,10 @@
 
             // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
             const item = data.sentences[0];
+            practiceSource = { topic, difficulty, length };
             // 归一化一次：currentText 是唯一数据源（显示/比对/朗读/保存/AI 分析共用）
             currentText = normalizeTyping(item.content);
+            updateTypingKeyboard('');
             target.classList.remove('loading-text');
             target.innerText = currentText;
             // 后端已保证「有正文就有译文」；这里再兜一层，避免字段缺失时显示 undefined
@@ -686,6 +839,7 @@
         }
         // 输入也归一化后再比对（手机智能标点打出的弯引号等按等价字符处理）
         const val = normalizeTyping(e.target.value);
+        updateTypingKeyboard(val, e.isComposing);
         // 允许提交
         document.getElementById('submit-btn').disabled = false;
         // 高亮对错并统计错误（不累计，finish时再统计）
@@ -811,7 +965,7 @@
         // 目标：每天 10 次练满一杯
         let per = Math.min(Math.floor((count / 10) * 100), 100);
         document.getElementById('cup1').style.width = per + '%';
-        document.getElementById('cup1-text').innerText = count + ' 次';
+        document.getElementById('cup1-text').innerText = Math.min(count, 10) + ' / 10 次';
     }
 
     function markPracticeCount() {
@@ -885,6 +1039,218 @@
     document.getElementById('topic-select').addEventListener('change', updateLenOptions);
     loadLastOptions();
     updateLenOptions();   // 必须在 loadLastOptions 之后：先恢复上次题材，再按题材决定文案
+
+    // ========== 照片拉花：图片只在浏览器内预览、请求内存中处理 ==========
+    function updateImageLoginState() {
+        const hint = document.getElementById('image-login-hint');
+        if (hint) hint.style.display = isLoggedIn ? 'none' : 'block';
+        updateImageSubmitState();
+    }
+    function updateImageSubmitState() {
+        const btn = document.getElementById('image-submit');
+        if (!btn) return;
+        const text = document.getElementById('image-description').value.trim();
+        const consent = document.getElementById('image-consent').checked;
+        btn.disabled = !isLoggedIn || imageBusy || !imageFile || !consent || text.length < 10 || text.length > 200;
+    }
+    async function decodeImageFile(file) {
+        if ('createImageBitmap' in window) {
+            try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
+        }
+        return await new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片解码失败')); };
+            img.src = url;
+        });
+    }
+    async function compressImage(file) {
+        const source = await decodeImageFile(file);
+        const scale = Math.min(1, 1280 / Math.max(source.width, source.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(source.width * scale));
+        canvas.height = Math.max(1, Math.round(source.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('图片处理不可用');
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        if (source.close) source.close();
+        return await new Promise((resolve, reject) => canvas.toBlob(
+            blob => blob ? resolve(blob) : reject(new Error('图片压缩失败')), 'image/jpeg', 0.88));
+    }
+    async function handleImagePick(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const error = document.getElementById('image-error');
+        error.style.display = 'none';
+        document.getElementById('image-result').style.display = 'none';
+        lastImageReference = null;
+        if (file.size > 10 * 1024 * 1024) {
+            error.textContent = '原始照片请控制在 10MB 以内。'; error.style.display = 'block';
+            event.target.value = ''; return;
+        }
+        const status = document.getElementById('image-status');
+        status.textContent = '正在压缩照片…';
+        try {
+            const blob = await compressImage(file);
+            if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+            imagePreviewUrl = URL.createObjectURL(blob);
+            imageFile = blob;
+            document.getElementById('image-preview').src = imagePreviewUrl;
+            document.getElementById('image-preview-wrap').style.display = 'flex';
+            status.textContent = `照片已就绪（${Math.max(1, Math.round(blob.size / 1024))} KB）`;
+        } catch (e) {
+            imageFile = null;
+            document.getElementById('image-preview-wrap').style.display = 'none';
+            error.textContent = '照片无法解码，请换一张 JPG、PNG 或 WebP 图片。'; error.style.display = 'block';
+            status.textContent = '';
+        }
+        updateImageSubmitState();
+    }
+    function clearImage() {
+        imageFile = null;
+        if (imagePreviewUrl) { URL.revokeObjectURL(imagePreviewUrl); imagePreviewUrl = null; }
+        document.getElementById('image-preview').removeAttribute('src');
+        document.getElementById('image-preview-wrap').style.display = 'none';
+        document.getElementById('image-input').value = '';
+        document.getElementById('image-result').style.display = 'none';
+        lastImageReference = null;
+        updateImageSubmitState();
+    }
+    function renderImageQuota(quota) {
+        document.getElementById('image-quota').textContent = `今日剩余 ${quota.remaining} / ${quota.limit} 次`;
+        const limit = document.getElementById('photo-daily-limit');
+        if (limit) limit.textContent = `${quota.limit} 张 / 天`;
+        if (quota.daily_count !== undefined) renderPhotoGuide({
+            daily_count: quota.daily_count, current_streak: quota.current_streak,
+            longest_streak: quota.longest_streak, image_limit: quota.limit,
+            next_milestone: quota.next_milestone
+        });
+    }
+    function renderPhotoGuide(state) {
+        if (!state) return;
+        const streak = Number(state.current_streak) || 0;
+        const currentLevel = Number(state.image_limit) || 4;
+        document.getElementById('photo-daily-limit').textContent = `${currentLevel} 张 / 天`;
+        document.getElementById('photo-streak-copy').textContent = `连续练满 ${streak} 天 · 已解锁 ${currentLevel} 张 / 天`;
+        const next = state.next_milestone;
+        const nextLevel = { 7: 6, 10: 8, 15: 12, 21: 18, 30: 24 }[next];
+        const streakTarget = next || 30;
+        const streakPercent = Math.min(streak / streakTarget, 1) * 100;
+        const streakProgress = document.getElementById('photo-streak-progress');
+        streakProgress.setAttribute('aria-label', `连续练满天数进度：${streak} / ${streakTarget} 天`);
+        document.getElementById('photo-streak-fill').style.width = `${streakPercent}%`;
+        const nextTier = document.getElementById('photo-next-tier');
+        if (nextTier) {
+            nextTier.textContent = next
+                ? `再连续练满 ${Math.max(0, next - streak)} 天（达到 ${next} 天），提升至 ${nextLevel} 张 / 天。`
+                : '已达到每日 24 张的最高额度。';
+        }
+    }
+    function imageEl(tag, className, text) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text != null) el.textContent = String(text);
+        return el;
+    }
+    function renderImageResult(data) {
+        const panel = document.getElementById('image-result'); panel.style.display = 'block';
+        document.getElementById('image-scene-summary').textContent = data.scene?.summary_zh || '';
+        const elements = document.getElementById('image-key-elements'); elements.textContent = '';
+        (data.scene?.key_elements || []).forEach(item => elements.appendChild(imageEl('li', '', item)));
+        const scoreBox = document.getElementById('image-scores'); scoreBox.textContent = '';
+        const labels = { grammar: '语法', content: '内容覆盖', relevance: '图文符合度' };
+        Object.keys(labels).forEach(key => {
+            const value = Math.max(0, Math.min(5, Number(data.scores?.[key]) || 0));
+            const row = imageEl('div', 'image-score-row'); row.appendChild(imageEl('span', 'image-score-label', labels[key]));
+            const bar = imageEl('div', 'score-bar'), fill = imageEl('div', 'score-fill');
+            fill.style.width = `${value / 5 * 100}%`; bar.appendChild(fill); row.appendChild(bar);
+            row.appendChild(imageEl('strong', '', `${value}/5`)); scoreBox.appendChild(row);
+        });
+        scoreBox.appendChild(imageEl('div', 'image-score-total', `总分 ${Number(data.scores?.total) || 0} / 15`));
+        const feedback = document.getElementById('image-feedback'); feedback.textContent = '';
+        if (!(data.feedback || []).length) feedback.appendChild(imageEl('p', 'image-empty', '没有发现明显错误，继续保持！'));
+        (data.feedback || []).forEach(item => {
+            const row = imageEl('div', 'image-feedback-item');
+            if (item.original) row.appendChild(imageEl('div', 'original', item.original));
+            if (item.corrected) row.appendChild(imageEl('div', 'corrected', item.corrected));
+            if (item.reason_zh) row.appendChild(imageEl('div', 'reason', item.reason_zh));
+            feedback.appendChild(row);
+        });
+        const annotations = document.getElementById('image-annotations'); annotations.textContent = '';
+        (data.annotations || []).forEach(item => {
+            const row = imageEl('div', 'image-annotation');
+            row.appendChild(imageEl('span', 'image-annotation-type', item.type || '提示'));
+            row.appendChild(imageEl('span', '', item.note || item.text || '')); annotations.appendChild(row);
+        });
+        const ref = data.reference || {}; lastImageReference = ref;
+        const refBox = document.getElementById('image-reference'); refBox.textContent = '';
+        refBox.appendChild(imageEl('div', 'ko', ref.korean || ''));
+        refBox.appendChild(imageEl('div', 'zh', ref.chinese || ''));
+        if (ref.vocabulary?.length) {
+            const vocab = imageEl('div', 'vocab');
+            ref.vocabulary.forEach(item => vocab.appendChild(imageEl('div', '', `${item.korean} — ${item.chinese}`)));
+            refBox.appendChild(vocab);
+        }
+        if (data.encouragement_zh) refBox.appendChild(imageEl('p', 'image-encouragement', data.encouragement_zh));
+        document.getElementById('image-practice-reference').disabled = !(ref.korean && ref.korean.trim());
+    }
+    async function submitImageDescription() {
+        if (imageBusy) return;
+        if (!isLoggedIn) { showAuthModal('login'); return; }
+        const text = document.getElementById('image-description').value.trim();
+        if (!imageFile || !document.getElementById('image-consent').checked || text.length < 10 || text.length > 200) return;
+        const error = document.getElementById('image-error'), status = document.getElementById('image-status');
+        error.style.display = 'none'; document.getElementById('image-result').style.display = 'none';
+        imageBusy = true; updateImageSubmitState();
+        const button = document.getElementById('image-submit'); button.textContent = '咖啡师正在看图…';
+        status.textContent = '正在分析照片并评分，请稍候…';
+        const form = new FormData();
+        form.append('image', imageFile, 'photo.jpg'); form.append('user_text', text);
+        form.append('difficulty', document.getElementById('image-diff-select').value); form.append('consent', '1');
+        const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 90000);
+        try {
+            const response = await fetch('/api/describe', { method: 'POST', credentials: 'include', body: form, signal: controller.signal });
+            const data = await response.json().catch(() => ({}));
+            if (response.status === 401) { showAuthModal('login'); throw new Error('请先登录后使用照片拉花'); }
+            if (!response.ok || data.error) { if (data.quota) renderImageQuota(data.quota); throw new Error(data.error || '评分失败，请稍后重试'); }
+            renderImageResult(data); if (data.quota) renderImageQuota(data.quota); status.textContent = '';
+        } catch (e) {
+            error.textContent = e.name === 'AbortError' ? '请求超时，请稍后重试。' : (e.message || '评分失败，请稍后重试。');
+            error.style.display = 'block'; status.textContent = '';
+        } finally {
+            clearTimeout(timeout); imageBusy = false; button.textContent = '让咖啡师打分'; updateImageSubmitState();
+        }
+    }
+    function startTypingFromReference(ref, difficulty) {
+        if (!ref?.korean) return;
+        currentText = normalizeTyping(ref.korean);
+        practiceSource = { topic: 'image', difficulty: difficulty || 'medium',
+                           length: currentText.replace(/\s/g, '').length > 25 ? 'long' : 'short' };
+        switchTab('practice');
+        const target = document.getElementById('target'); target.classList.remove('loading-text'); target.textContent = currentText;
+        document.getElementById('trans').textContent = ref.chinese || '';
+        const meta = document.getElementById('meta-line'); meta.style.display = ''; meta.textContent = '📷 照片拉花 · 参考句';
+        const input = document.getElementById('input'); input.disabled = false; input.value = '';
+        document.getElementById('submit-btn').disabled = true; document.getElementById('speak-btn').disabled = false;
+        document.getElementById('quick-analyze').disabled = false; document.getElementById('stats-box').style.display = 'none';
+        document.getElementById('start-btn').disabled = false; document.getElementById('start-btn').textContent = '开始特调 (Start)';
+        updateTypingKeyboard(''); resetStats(); input.focus();
+    }
+    document.getElementById('image-input').addEventListener('change', handleImagePick);
+    document.getElementById('image-remove-btn').addEventListener('click', clearImage);
+    document.getElementById('image-description').addEventListener('input', function() {
+        document.getElementById('image-char-count').textContent = this.value.length;
+        document.getElementById('image-result').style.display = 'none'; updateImageSubmitState();
+    });
+    document.getElementById('image-consent').addEventListener('change', updateImageSubmitState);
+    document.getElementById('image-submit').addEventListener('click', submitImageDescription);
+    document.getElementById('image-retry').addEventListener('click', () => {
+        document.getElementById('image-result').style.display = 'none'; updateImageSubmitState();
+    });
+    document.getElementById('image-practice-reference').addEventListener('click', () => {
+        startTypingFromReference(lastImageReference, document.getElementById('image-diff-select').value);
+    });
 
     // ========== AI 咖啡师对话 ==========
     let chatHistory = [];  // 对话历史 [{role, content}]
@@ -1099,6 +1465,7 @@
                 await loadServerProgress();
             }
         } catch (e) {}
+        updateImageLoginState();
     }
     checkLogin();
 
@@ -1119,6 +1486,10 @@
                 let per = Math.min(Math.floor((data.practice_days.length / 365) * 100), 100);
                 document.getElementById('cup3').style.width = per + '%';
                 document.getElementById('cup3-text').innerText = data.practice_days.length + '天';
+            }
+            if (data.cup) {
+                updateCup1Display(data.cup.daily_count || 0);
+                renderPhotoGuide(data.cup);
             }
         } catch (e) {}
     }
@@ -1254,6 +1625,7 @@
             let data = await res.json();
             if (res.ok) {
                 isLoggedIn = true;
+                updateImageLoginState();
                 closeAuthModal();
                 document.getElementById('login-btn').style.display = 'none';
                 document.getElementById('logout-btn').style.display = '';
@@ -1307,6 +1679,7 @@
             let data = await res.json();
             if (res.ok) {
                 isLoggedIn = true;
+                updateImageLoginState();
                 closeAuthModal();
                 document.getElementById('login-btn').style.display = 'none';
                 document.getElementById('logout-btn').style.display = '';
@@ -1328,6 +1701,7 @@
             await fetch('/api/logout', { method: 'POST', credentials: 'include' });
         } catch (e) {}
         isLoggedIn = false;
+        updateImageLoginState();
         // 清空本地进度显示，避免"已退出但记录还在"的矛盾（服务端副本保留，下次登录自动恢复）
         localStorage.removeItem('bestSpeedAt100');
         localStorage.removeItem('practiceDays');
@@ -1360,8 +1734,9 @@
         updateProgress(val, true);
         // 深烘杯：记录今日练习（任意正确率都计入）
         markPracticeDay();
-        // 浅烘杯：今日练习次数 +1
-        markPracticeCount();
+        // 浅烘杯：统计“今日特调”六个题材的完成句子，照片参考句不计入
+        const completedTopic = (practiceSource || {}).topic || document.getElementById('topic-select').value;
+        if (['daily', 'coffee', 'lyrics', 'drama', 'news', 'topik'].includes(completedTopic)) markPracticeCount();
         // 显示数据
         document.getElementById('stats-box').style.display = '';
         document.getElementById('speed-display').style.display = '';
@@ -1381,9 +1756,12 @@
         let wpm = parseInt(document.getElementById('cpm').innerText) || 0;
         let accuracy = parseInt(document.getElementById('acc').innerText) || 100;
         let timeSpent = document.getElementById('time').innerText;
-        let topic = document.getElementById('topic-select').value;
-        let difficulty = document.getElementById('diff-select').value;
-        let length = document.getElementById('len-select').value;
+        const source = practiceSource || {
+            topic: document.getElementById('topic-select').value,
+            difficulty: document.getElementById('diff-select').value,
+            length: document.getElementById('len-select').value,
+        };
+        let topic = source.topic, difficulty = source.difficulty, length = source.length;
         try {
             let res = await fetch('/api/save', {
                 method: 'POST',
@@ -1394,6 +1772,11 @@
             if (res.status === 401) {
                 showToast('请先登录后再保存成绩', 'error');
                 return;
+            }
+            const saved = await res.json().catch(() => ({}));
+            if (saved.cup) {
+                updateCup1Display(saved.cup.daily_count || 0);
+                renderPhotoGuide(saved.cup);
             }
             showToast('成绩已保存！', 'success');
             syncProgressToServer();
@@ -1437,7 +1820,9 @@
         let sidebarRight = document.getElementById('sidebar-right');
         let historyPanel = document.getElementById('history-panel');
         let cupProgress = document.querySelector('.cup-progress');
+        let photoGuide = document.getElementById('photo-guide');
         let topicPanel = document.getElementById('topic-panel');
+        let imagePanel = document.getElementById('image-panel');
         let title = document.getElementById('sidebar-title');
         if (tab === 'practice') {
             practice.style.display = '';
@@ -1445,7 +1830,9 @@
             sidebarRight.style.display = 'none';
             sidebarRight.style.gridColumn = '';
             historyPanel.style.display = 'none';
+            imagePanel.style.display = 'none';
             cupProgress.style.display = '';
+            photoGuide.style.display = 'none';
             topicPanel.style.display = 'none';
             title.innerText = '☕ 내 커피잔 (我的咖啡杯)';
         } else if (tab === 'history') {
@@ -1454,8 +1841,10 @@
             sidebarRight.style.display = 'none';
             sidebarRight.style.gridColumn = '';
             historyPanel.style.display = '';
+            imagePanel.style.display = 'none';
             loadHistory();
             cupProgress.style.display = '';
+            photoGuide.style.display = 'none';
             topicPanel.style.display = 'none';
             title.innerText = '☕ 내 커피잔 (我的咖啡杯)';
         } else if (tab === 'coach') {
@@ -1464,17 +1853,27 @@
             sidebarRight.style.display = '';
             sidebarRight.style.gridColumn = '2 / -1';
             historyPanel.style.display = 'none';
+            imagePanel.style.display = 'none';
             cupProgress.style.display = 'none';
+            photoGuide.style.display = 'none';
             topicPanel.style.display = '';
             title.innerText = '🧑‍🍳 바리스타 추천 (咖啡师推荐)';
             refreshRandomTopic();
             showDailyTip();
+        } else if (tab === 'image') {
+            practice.style.display = 'none'; practice.style.gridColumn = '';
+            sidebarRight.style.display = 'none'; sidebarRight.style.gridColumn = '';
+            historyPanel.style.display = 'none';
+            imagePanel.style.display = 'block'; imagePanel.style.gridColumn = '2 / -1';
+            cupProgress.style.display = 'none'; photoGuide.style.display = 'block'; topicPanel.style.display = 'none';
+            title.textContent = '🥛 拉花小贴士';
+            updateImageLoginState();
         }
     }
 
     // 题材图标映射
-    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰', topik: '📝' };
-    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻', topik: 'TOPIK' };
+    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰', topik: '📝', image: '📷' };
+    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻', topik: 'TOPIK', image: '照片拉花' };
     const DIFF_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
     const LEN_NAMES = { short: '短句', long: '长句' };
     const LEN_NAMES_NEWS = { short: '短标题', long: '长段' };
