@@ -257,15 +257,32 @@ sudo venv/bin/python scripts/stats.py                            # 读不了 ngi
   不重启等于白跑。重启会中断写入连接约 1–2 秒，放在凌晨 4:30 无感。
 - `restart` 用 `&&` 串在抓取之后：脚本非 0 退出时不会去重启，避免抓挂了还白断一次服务。
   注意难度分类失败时脚本是 `return` 而非非 0 退出，那种情况仍会重启一次（文件没变，无害）。
-- cron 里用 `sudo` 需要免密，否则没有 tty 会直接失败。装一条：
-  `echo 'ubuntu ALL=(ALL) NOPASSWD: /bin/systemctl restart ahah' | sudo tee /etc/sudoers.d/ahah-restart && sudo chmod 440 /etc/sudoers.d/ahah-restart`
+- cron 里用 `sudo` 需要免密，否则没有 tty 会直接失败。**sudoers 是按解析后的绝对路径匹配的**：
+  Ubuntu 做了 usrmerge，`systemctl` 实际是 `/usr/bin/systemctl`，照抄 `/bin/systemctl`
+  会匹配不上，症状是「配置写了、还是要密码」。所以用下面这条自动取真实路径：
+
+  ```bash
+  SYSTEMCTL=$(command -v systemctl)
+  echo "ubuntu ALL=(ALL) NOPASSWD: $SYSTEMCTL restart ahah" | sudo tee /etc/sudoers.d/ahah-restart
+  sudo chmod 440 /etc/sudoers.d/ahah-restart
+  ```
+
+  验证要用 `-n`（非交互：需要密码会立刻报错，不会挂在那里等输入）：
+  `sudo -n systemctl restart ahah && echo 免密OK`
+- 改完 crontab 后**立刻手动跑一次**，别等第二天早上才发现问题：
+  `cd ~/ah-ah-korean && venv/bin/python scripts/fetch_news.py && sudo systemctl restart ahah`
 - `>> logs/fetch_news.log 2>&1` 只作用于前面的抓取命令，`restart` 的输出会走 cron 邮件。
   想一并记录就把末尾改成 `sudo systemctl restart ahah >> logs/fetch_news.log 2>&1`。
 - 必须 `cd` 到项目根目录再跑：脚本按相对路径读写 `data/news.json`。
 - `30 4` 是**服务器本地时区**，先 `timedatectl` 确认一下。
 - 翻译与初次难度分类都读 `.env` 里的 `DEEPSEEK_API_KEY`。分类只给韩联社标题打 easy/medium/hard 标签，
-  不生成或改写标题；缺 key 或分类失败时，本轮不写入新闻库，避免未分类条目进入线上素材池。
+  不生成或改写标题。**分类的容错是三级降级**：30 条一批失败会重试 3 次，仍失败就拆成 5 条一组重试，
+  最后还分不出来的条目单独剔除，其余素材照常入库——**不会再因为一两条脏数据让当天素材全不更新**
+  （旧实现任何一批出错就整轮作废，线上曾连续数日 `news.json` 停在旧日期，日志里只有一行
+  「分类数量或标签无效」）。缺 key 时仍整轮不写库，避免未分类条目进入素材池。
   翻译失败则保留空 `translation`，下次带 key 再跑会自动补翻（幂等，已翻译的不会重翻）。
+- 退出码约定：分类**完全**不可用（缺 key／所有条目都分不出来）或没有任何可入库素材时，脚本以非 0 退出，
+  cron 的 `&& sudo systemctl restart ahah` 就不会白重启一次；只是个别条目被剔除时算成功，照常写库并重启。
 - 新闻长短按有效字符统计（空格和标点不计）：短 5-25，长 26-50。库内标题会在每次更新时按此口径重算。
 - 五个分类（政治/经济/社会/世界/文化）**轮流混排**后保留 200 条，各约 40 条；
   某个分类当天抓取失败只影响它自己的份额，其他分类照常入库。
