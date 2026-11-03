@@ -140,23 +140,31 @@ class TestGenerateAPI:
         data = r.get_json()
         assert 'sentences' in data
 
-    def test_generate_ai_topic(self, client, monkeypatch):
+    def test_generate_ai_topic(self, auth_client, monkeypatch):
         from src import ai_handler
         mock_result = {
             'sentences': [{'content': '안녕하세요', 'translation': '你好', 'intensity': 3.0}]
         }
         monkeypatch.setattr(ai_handler, 'get_korean_typing_content',
                             lambda d, t, l, exclude=None: mock_result)
-        r = client.post('/api/generate', json={
+        r = auth_client.post('/api/generate', json={
             'topic': 'daily', 'difficulty': 'easy', 'length': 'short'
         })
         assert r.status_code == 200
         data = r.get_json()
         assert data['sentences'][0]['content'] == '안녕하세요'
 
+    def test_generate_ai_topic_requires_login(self, client):
+        """匿名用户只能练本地题材；AI 生成需要登录（app.py 的 2026-11 策略）"""
+        r = client.post('/api/generate', json={
+            'topic': 'daily', 'difficulty': 'easy', 'length': 'short'
+        })
+        assert r.status_code == 401
+        assert r.get_json().get('login_required') is True
+
 
 class TestAnalyzeAPI:
-    def test_analyze(self, client, monkeypatch):
+    def test_analyze(self, auth_client, monkeypatch):
         from src import ai_handler
         mock_result = {
             'is_correct': True, 'error_type': 'none',
@@ -164,13 +172,17 @@ class TestAnalyzeAPI:
         }
         monkeypatch.setattr(ai_handler, 'analyze_typing_error',
                             lambda t, u: mock_result)
-        r = client.post('/api/analyze', json={
+        r = auth_client.post('/api/analyze', json={
             'target': '안녕', 'user_input': '안녕'
         })
         assert r.status_code == 200
         data = r.get_json()
         assert data['is_correct'] is True
         assert 'explanation' in data
+
+    def test_analyze_requires_login(self, client):
+        r = client.post('/api/analyze', json={'target': '안녕', 'user_input': '안녕'})
+        assert r.status_code == 401
 
 
 class TestMaterialPurity:
@@ -535,6 +547,23 @@ class TestSpeakFrontendContract:
         # 手势同步段解锁 + 微信"属性在但功能不在"的加固判断，防重构掉这两个关键点
         assert 'primeAudio()' in html
         assert "typeof window.speechSynthesis.speak === 'function'" in html
+
+
+class TestKeyboardHintContract:
+    """键盘提示的契约护栏：必须从输入值反推，不能退回 composition 事件依赖"""
+
+    def _html(self):
+        path = os.path.join(os.path.dirname(__file__), '..', 'templates', 'ah-ah.html')
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+
+    def test_hint_is_value_based_not_composition_event_based(self):
+        html = self._html()
+        assert 'function getTypingHint' in html
+        assert 'function alignTypedKeys' in html
+        # 旧的 composition 状态机被移除，防止半成品音节被误判为已提交、提示跳字
+        assert 'typingCompositionStartLength' not in html
+        assert 'getTypingProgress' not in html
 
 
 class TestAIGeneratedContentCleaned:

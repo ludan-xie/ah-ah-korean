@@ -42,6 +42,17 @@
         }
         .history-panel h3 { color: #81b29a; margin-bottom: 1rem; }
         .history-table { width:100%; border-collapse:collapse; }
+        .history-panel #history-list { overflow-x:visible; }
+        .history-table-wrap { width:100%; min-width:0; max-width:100%; overflow-x:visible; }
+        .history-pagination { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:0.35rem; margin-top:1rem; }
+        .history-pagination button { padding:0.35rem 0.65rem; border:1px solid #d4cdc5; border-radius:8px; background:white; color:#8b7355; cursor:pointer; }
+        .history-pagination button:hover:not(:disabled):not(.history-page-active) { border-color:#7a9d8b; color:#4a3728; }
+        .history-pagination button:disabled { opacity:0.45; cursor:default; }
+        .history-pagination .history-page-active { background:#7a9d8b; border-color:#7a9d8b; color:white; }
+        .history-page-status { color:#999; font-size:0.85rem; margin-left:0.4rem; }
+        @media (max-width:1024px) {
+            .history-table-wrap { overflow-x:auto; overscroll-behavior-x:contain; }
+        }
         .history-table th, .history-table td {
             padding: 0.7rem; text-align: center; border-bottom:1px solid #e0e0e0;
         }
@@ -417,6 +428,16 @@
         if (final) parts.push(...(FINAL_PARTS[finals[final]] || finals[final]));
         return parts.flatMap(j => COMPOUND_KEYS[j] ? COMPOUND_KEYS[j].split('') : (JAMO_KEY[j] || j).split(''));
     }
+    function compositionKeys(text) {
+        return Array.from(text || '').flatMap(ch => {
+            if (/[가-힣]/.test(ch)) return syllableKeys(ch);
+            const parts = FINAL_PARTS[ch] || ch;
+            return Array.from(parts).flatMap(jamo => {
+                if (COMPOUND_KEYS[jamo]) return COMPOUND_KEYS[jamo].split('');
+                return (JAMO_KEY[jamo] || '').split('');
+            });
+        });
+    }
     function renderTypingKeyboard() {
         const root = document.getElementById('typing-keyboard');
         root.innerHTML = KEY_ROWS.map(row => `<div class="keyboard-row">${Array.from(row).map(key => `<span class="keyboard-key" data-key="${key}"><b>${KEY_JAMO[key]}</b><small>${key}</small></span>`).join('')}</div>`).join('')
@@ -433,7 +454,7 @@
         document.getElementById('keyboard-highlight-toggle').checked = keyboardPrefs.highlight;
         document.querySelectorAll('.keyboard-key').forEach(node => node.classList.remove('key-next'));
         document.getElementById('keyboard-hint').textContent = keyboardPrefs.highlight ? '开始练习后提示下一个按键' : '实时高亮已关闭';
-        if (keyboardPrefs.visible && keyboardPrefs.highlight) updateTypingKeyboard(document.getElementById('input').value, false);
+        if (keyboardPrefs.visible && keyboardPrefs.highlight) updateTypingKeyboard(document.getElementById('input').value);
         try { localStorage.setItem('keyboardPrefs', JSON.stringify(keyboardPrefs)); } catch (e) {}
     }
     document.getElementById('keyboard-visible-toggle').addEventListener('change', function() {
@@ -444,29 +465,103 @@
         keyboardPrefs.highlight = this.checked;
         applyKeyboardPrefs();
     });
-    function updateTypingKeyboard(value, composing) {
+    // 把「已经按下的键」与目标文本的按键序列对齐。
+    // 不依赖 composition 事件：移动端输入法的 input 可能早于 compositionstart，
+    // 或 isComposing 为 false；只靠事件会把半成品音节误判成已提交字符，提示会跳字。
+    function alignTypedKeys(keys, startIdx) {
+        let remaining = keys.slice();
+        let idx = startIdx;
+        let matchedAny = false;
+        while (remaining.length && idx < currentText.length) {
+            const targetChar = currentText[idx];
+            if (targetChar === ' ') break;
+            const queue = syllableKeys(targetChar);
+            let matched = 0;
+            while (matched < remaining.length && matched < queue.length && remaining[matched] === queue[matched]) matched++;
+            if (!matched) break;
+            matchedAny = true;
+            remaining = remaining.slice(matched);
+            if (!remaining.length) {
+                if (matched === queue.length) {
+                    // 这个目标字刚好打完，看下一个字
+                    idx++;
+                    break;
+                }
+                // 当前字还没打完，剩下的队列就是接下来的提示
+                return { targetChar, queue: queue.slice(matched), remaining, matchedAny, nextIndex: idx };
+            }
+            if (matched < queue.length) {
+                // 按键在字中间对不上：提示应该按的键（用户需要先删掉错的）
+                return { targetChar, queue: queue.slice(matched), remaining, matchedAny, nextIndex: idx };
+            }
+            // 这个字打完了，但还有剩余按键：可能是「간」的 ㄴ 要移到下一个字
+            idx++;
+        }
+        const targetChar = currentText[idx] || '';
+        return {
+            targetChar,
+            queue: targetChar === ' ' ? [] : (targetChar ? syllableKeys(targetChar) : []),
+            remaining,
+            matchedAny,
+            nextIndex: idx,
+        };
+    }
+
+    function getTypingHint(value) {
+        const chars = Array.from(value || '');
+        const last = chars.length ? chars[chars.length - 1] : '';
+        const activeKeys = compositionKeys(last);
+        if (activeKeys.length) {
+            const { targetChar, queue } = alignTypedKeys(activeKeys, chars.length - 1);
+            return { targetChar, queue };
+        }
+        const idx = chars.length;
+        const targetChar = currentText[idx] || '';
+        return { targetChar, queue: targetChar === ' ' ? [] : (targetChar ? syllableKeys(targetChar) : []) };
+    }
+
+    function getDisplayProgress(value) {
+        const chars = Array.from(value || '');
+        if (!chars.length) return { committedValue: '', cursorIndex: 0 };
+        const lastIndex = chars.length - 1;
+        const last = chars[lastIndex];
+        const keys = compositionKeys(last);
+        if (!keys.length) {
+            return { committedValue: value, cursorIndex: chars.length };
+        }
+        const { remaining, matchedAny } = alignTypedKeys(keys, lastIndex);
+        const validComposition = matchedAny && !remaining.length;
+        if (validComposition && last !== (currentText[lastIndex] || '')) {
+            // 半成品音节，或「간」跨到「가나」的组字：最后一个字符还没提交
+            return { committedValue: chars.slice(0, lastIndex).join(''), cursorIndex: lastIndex };
+        }
+        // 完整打对的字，或确实打错的字：都按已提交处理（打错的会标红）
+        return { committedValue: value, cursorIndex: chars.length };
+    }
+
+    function updateTypingKeyboard(value) {
         if (!keyboardPrefs.visible || !keyboardPrefs.highlight) return;
         const hint = document.getElementById('keyboard-hint');
         const nodes = document.querySelectorAll('.keyboard-key');
         nodes.forEach(node => node.classList.remove('key-next'));
         if (!currentText) { hint.textContent = '开始练习后提示下一个按键'; return; }
-        const idx = Math.min(value.length, currentText.length - 1);
-        const targetChar = currentText[idx] || '';
+
+        const { targetChar, queue } = getTypingHint(value);
+
         if (targetChar === ' ') {
             document.querySelector('.space-key').classList.add('key-next');
             hint.textContent = '下一个按键：空格';
             return;
         }
-        let queue = syllableKeys(targetChar);
-        if (composing) {
-            const composingChar = Array.from(value.slice(idx))[0];
-            if (composingChar && composingChar === targetChar) queue = queue.slice(1);
-        }
         const next = queue[0];
+        if (!targetChar) { hint.textContent = '练习完成'; return; }
         const key = next && (next === ' ' ? ' ' : next);
         const hit = Array.from(nodes).find(node => node.dataset.key === String(key).toLowerCase());
         if (hit) {
             hit.classList.add('key-next');
+            if (key !== String(key).toLowerCase()) {
+                document.querySelectorAll('.keyboard-modifiers .modifier').forEach(node => node.classList.add('key-next'));
+            }
             hint.textContent = `下一个按键：${KEY_JAMO[key] || ''} (${String(key).toUpperCase()}${key !== String(key).toLowerCase() ? ' + Shift' : ''})`;
         } else {
             hint.textContent = targetChar ? `下一个字符：${targetChar}` : '练习完成';
@@ -834,31 +929,12 @@
         }
     }
 
-    // 输入法预编辑期间，textarea.value 可能已经包含尚未确认的韩文音节。
-    // 原文跟踪只按已提交内容推进，避免光标提前越过正在组字的字符。
+    // 键盘提示和原文光标都从 textarea 的当前值反推组字进度，不依赖 composition
+    // 事件：移动端输入法的 input 可能早于 compositionstart，或 isComposing 为
+    // false，只靠事件会把半成品音节误判成已提交字符，导致提示跳字。
     const typingInput = document.getElementById('input');
-    let typingCompositionActive = false;
-    let typingCompositionText = '';
-    typingInput.addEventListener('compositionstart', function() {
-        typingCompositionActive = true;
-        typingCompositionText = '';
-    });
-    typingInput.addEventListener('compositionupdate', function(e) {
-        typingCompositionText = e.data || '';
-    });
-    function committedTypingValue(value, composing) {
-        if (!composing || !value) return value;
-        const chars = Array.from(value);
-        const pending = Array.from(normalizeTyping(typingCompositionText));
-        if (pending.length && pending.length <= chars.length &&
-            chars.slice(-pending.length).join('') === pending.join('')) {
-            return chars.slice(0, -pending.length).join('');
-        }
-        // compositionupdate.data 在部分输入法中为空；韩文 IME 的预编辑通常是末尾一个音节。
-        return chars.slice(0, -1).join('');
-    }
-    function renderTypingTarget(val) {
-        let curIdx = Math.min(val.length, currentText.length - 1);
+    function renderTypingTarget(val, cursorIndex = val.length) {
+        let curIdx = Math.min(cursorIndex, currentText.length - 1);
         let html = '';
         for (let i = 0; i < currentText.length; i++) {
             let char = currentText[i];
@@ -868,6 +944,8 @@
                 } else {
                     html += `<span class=\"incorrect\">${char}</span>`;
                 }
+            } else if (i < cursorIndex) {
+                html += `<span class=\"correct\">${char}</span>`;
             } else if (i === curIdx) {
                 html += `<span class=\"current\">${char}</span>`;
             } else {
@@ -881,13 +959,12 @@
         if (curEl) curEl.scrollIntoView({ block: 'nearest' });
     }
     typingInput.addEventListener('compositionend', function() {
-        typingCompositionActive = false;
-        typingCompositionText = '';
-        // compositionend 与最终 input 事件的先后顺序因浏览器而异，等 DOM 更新后再同步一次标记。
+        // compositionend 与最终 input 事件的先后顺序因浏览器而异，等 DOM 更新后再同步一次
         requestAnimationFrame(function() {
             const val = normalizeTyping(typingInput.value);
-            updateTypingKeyboard(val, false);
-            renderTypingTarget(val);
+            updateTypingKeyboard(val);
+            const display = getDisplayProgress(val);
+            renderTypingTarget(display.committedValue, display.cursorIndex);
         });
     });
 
@@ -906,13 +983,12 @@
         }
         // 输入也归一化后再比对（手机智能标点打出的弯引号等按等价字符处理）
         const val = normalizeTyping(e.target.value);
-        const composing = e.isComposing || typingCompositionActive;
-        updateTypingKeyboard(val, composing);
-        const displayedVal = committedTypingValue(val, composing);
+        updateTypingKeyboard(val);
+        const display = getDisplayProgress(val);
         // 允许提交
         document.getElementById('submit-btn').disabled = false;
         // 高亮对错并统计错误（不累计，finish时再统计）
-        renderTypingTarget(displayedVal);
+        renderTypingTarget(display.committedValue, display.cursorIndex);
         updateProgress(val, false);
     });
 
@@ -1970,6 +2046,8 @@
 
     let allRecords = [];  // 缓存全量数据，方便筛选
     let currentFilter = 'all';
+    let currentPage = 1;
+    const HISTORY_PAGE_SIZE = 10;
 
     async function loadHistory() {
         let list = document.getElementById('history-list');
@@ -1982,6 +2060,7 @@
             }
             allRecords = await res.json();
             currentFilter = 'all';
+            currentPage = 1;
             renderHistory(allRecords);
         } catch (e) {
             list.innerHTML = '<p style="color:#e53e3e;">加载失败，请确认服务器已启动。</p>';
@@ -2024,6 +2103,9 @@
         let bestSpeed = Math.max(...records.map(r => r.wpm));
         let totalPracticeSeconds = records.reduce((s, r) => s + recordDurationSeconds(r.time_spent), 0);
         let totalPracticeTime = formatDuration(totalPracticeSeconds);
+        let totalPages = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
+        currentPage = Math.min(Math.max(1, currentPage), totalPages);
+        let pageRecords = records.slice((currentPage - 1) * HISTORY_PAGE_SIZE, currentPage * HISTORY_PAGE_SIZE);
         let summaryHtml = `
             <div class="history-summary">
                 <div class="summary-item"><span class="summary-num">${total}</span><span class="summary-label">总记录</span></div>
@@ -2041,10 +2123,10 @@
         filterHtml += '</div>';
 
         // 表格
-        let hasContentRows = records.some(r => r.content);
+        let hasContentRows = pageRecords.some(r => r.content);
         let hintHtml = hasContentRows ? '<p class="history-hint">💡 点击行可查看练习原文</p>' : '';
         let tableHtml = hintHtml + '<table class="history-table"><thead><tr><th>速度</th><th>准确率</th><th>用时</th><th>题材</th><th>难度</th><th>长短</th><th>日期</th><th>操作</th></tr></thead><tbody>';
-        records.forEach(r => {
+        pageRecords.forEach(r => {
             let topicIcon = TOPIC_ICONS[r.topic] || '';
             let topicName = TOPIC_NAMES[r.topic] || r.topic || '-';
             let diffName = DIFF_NAMES[r.difficulty] || r.difficulty || '-';
@@ -2065,11 +2147,33 @@
         });
         tableHtml += '</tbody></table>';
 
-        list.innerHTML = summaryHtml + filterHtml + tableHtml;
+        let paginationHtml = '<div class="history-pagination" aria-label="记录分页">';
+        paginationHtml += `<button type="button" onclick="goToHistoryPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ 上一页</button>`;
+        let visiblePages = new Set([1, totalPages]);
+        for (let page = Math.max(1, currentPage - 2); page <= Math.min(totalPages, currentPage + 2); page++) visiblePages.add(page);
+        let previousPage = 0;
+        [...visiblePages].sort((a, b) => a - b).forEach(page => {
+            if (page - previousPage > 1) paginationHtml += '<span class="history-page-status" aria-hidden="true">…</span>';
+            paginationHtml += `<button type="button" class="${page === currentPage ? 'history-page-active' : ''}" ${page === currentPage ? 'aria-current="page"' : ''} onclick="goToHistoryPage(${page})">${page}</button>`;
+            previousPage = page;
+        });
+        paginationHtml += `<button type="button" onclick="goToHistoryPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>下一页 ›</button>`;
+        paginationHtml += `<span class="history-page-status">第 ${currentPage} / ${totalPages} 页</span></div>`;
+
+        list.innerHTML = summaryHtml + filterHtml + '<div class="history-table-wrap">' + tableHtml + '</div>' + paginationHtml;
+    }
+
+    function goToHistoryPage(page) {
+        const records = currentFilter === 'all' ? allRecords : allRecords.filter(r => r.topic === currentFilter);
+        const totalPages = Math.max(1, Math.ceil(records.length / HISTORY_PAGE_SIZE));
+        currentPage = Math.min(Math.max(1, page), totalPages);
+        renderHistory(records);
+        document.getElementById('history-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function filterRecords(topic) {
         currentFilter = topic;
+        currentPage = 1;
         let filtered = topic === 'all' ? allRecords : allRecords.filter(r => r.topic === topic);
         renderHistory(filtered);
     }
@@ -2080,7 +2184,10 @@
             let res = await fetch('/api/history/' + id, { method: 'DELETE', credentials: 'include' });
             if (res.ok) {
                 allRecords = allRecords.filter(r => r.id !== id);
-                renderHistory(currentFilter === 'all' ? allRecords : allRecords.filter(r => r.topic === currentFilter));
+                const records = currentFilter === 'all' ? allRecords : allRecords.filter(r => r.topic === currentFilter);
+                const totalPages = Math.max(1, Math.ceil(records.length / HISTORY_PAGE_SIZE));
+                if (currentPage > totalPages) currentPage = totalPages;
+                renderHistory(records);
                 showToast('记录已删除', 'success');
             } else {
                 let data = await res.json();
