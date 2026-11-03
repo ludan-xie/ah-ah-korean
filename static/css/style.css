@@ -243,7 +243,7 @@ nav a:hover {
 
 .correct { color: var(--green); font-weight: bold; }
 .incorrect { color: #e53e3e; text-decoration: underline wavy #e53e3e; }
-.current { border-right: 2px solid var(--green); animation: blink 1s infinite; }
+.current { border-left: 2px solid var(--green); animation: blink 1s infinite; }
 
 @keyframes blink { 50% { border-color: transparent; } }
 

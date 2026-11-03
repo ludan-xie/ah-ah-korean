@@ -311,7 +311,7 @@
     "content": "아무리 힘들어도 조금만 더 버텨봐.",
     "translation": "无论多辛苦，再坚持一小下就好。",
     "difficulty": "easy",
-    "length": "long",
+    "length": "short",
     "source": "梨泰院Class"
   },
   {
@@ -451,21 +451,21 @@
     "content": "좋으면 좋고 싫으면 싫은 거지, 뭐가 이렇게 어렵고 복잡하냐구?",
     "translation": "喜欢就是喜欢，不喜欢就是不喜欢。为什么要搞的这么复杂?",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "我的名字叫金三顺"
   },
   {
     "content": "분명한 거는 너 어디서든 잘 해낼거라는 거야. 너가 어떤 길을 가든 어떤 선택을 하든 네 자신을 의심하자 마.",
     "translation": "可以明确的是，你无论在何处都能做好。无论你走哪条路，做出何种选择都不要怀疑自己。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "浪漫医生金师傅"
   },
   {
     "content": "공부는 시험을 치기 위해서만 있는 것도 아니야. 모든 인간이 가진 세상에 대한 순수한 호기심 그 호기심을 풀어가는 과정이 공부야.",
     "translation": "学习绝不只是为了考试，努力去解开你对整个世界的好奇的过程才是学习的真谛。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "女王的教室"
   },
   {
@@ -479,21 +479,21 @@
     "content": "근데 선배, 난 왕자님은 필요 없어요. 난 왕자가 아니라 나랑 같이 칼춤 춰줄 망나니가 필요하거든요.",
     "translation": "可是前辈，我不需要王子。我需要的不是王子，而是能与我一起跳行刑舞的刽子手。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "黑暗荣耀"
   },
   {
     "content": "처음에는 차 한잔 못 마신 이 순간을 후회하고, 그다음에는 차 한잔 마시지 못한 이유를 되짚으며.",
     "translation": "刚开始你会后悔为什么不喝那杯茶，后来你会反思没喝那杯茶的原因。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "鬼怪"
   },
   {
     "content": "결국에는 그 어떤 순간도 되돌릴 수 없다는 걸 깨닫고 지옥에서 끝나지 않는 고통에 영원히 시달릴 것.",
     "translation": "再后来你会发现时光不可逆，你将永远被困于地狱这无休止的痛苦中。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "鬼怪"
   },
   {
@@ -507,14 +507,14 @@
     "content": "상처 겁내지 말고 나도 바닥좀 기어봐서 알거든요. 그 분노의 무게.",
     "translation": "别让你的伤继续恶化，我也曾这样挣扎过，所以我明白。明白那愤怒有多么沉重。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "黑暗荣耀"
   },
   {
     "content": "물은 차가울 거고 그럼 다 편해질 거야. 너무 가렵지 않을 거야 그게 어디야 이게 맞을 거야.",
     "translation": "江水很冰冷，那么我就会舒服一点。伤疤不会再痒了，那样就足够了，这么做是对的。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "黑暗荣耀"
   },
   {
@@ -528,21 +528,21 @@
     "content": "남들이 알아주는 게 뭐가 중요해? 내가 행복하면 그만이지. 나 춤추고 사는 인생 즐거워.",
     "translation": "别人的认可有什么重要的？ 只要我幸福就行了。 我跳舞很开心。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
     "content": "클럽에 와서 힐링하는 애들보면 너무 신나. 그러니까 아빠, 제발 부탁인데 날 좀 존중해 줘.",
     "translation": "看到来夜店玩的孩子，我很开心。所以爸爸，拜托你尊重我。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
     "content": "명문대 나온 사람만 사람인 양 착각하는 아빠를 내가 생까기 전에.",
     "translation": "不要以为只有毕业于名牌大学的人才是人。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
@@ -731,7 +731,7 @@
     "content": "그래야 내가 돌아가서 널 살릴 수 있잖아.",
     "translation": "这样我才能回去救你。 ",
     "difficulty": "medium",
-    "length": "long",
+    "length": "short",
     "source": "背着善宰跑 · 임솔(任率)"
   },
   {
@@ -759,7 +759,7 @@
     "content": "나도 너 좋아했어. 그때 내 마음 말 못해서 상처줘서 미안해.",
     "translation": "我也喜欢过你。对不起，当时没能说出我的心意，伤害了你。",
     "difficulty": "medium",
-    "length": "long",
+    "length": "short",
     "source": "背着善宰跑"
   },
   {
@@ -794,7 +794,7 @@
     "content": "그러면서 또 생각을 하게 되는 거야. 이게 진짜여도 괜찮나?",
     "translation": "然后又开始思考另一个问题，这是现实也没关系吗？",
     "difficulty": "medium",
-    "length": "long",
+    "length": "short",
     "source": "Healer"
   },
   {
@@ -829,7 +829,7 @@
     "content": "넌 이런 순간에도 난 댁이 참 예뻐요. 그게 열 받는 거고.",
     "translation": "连这个时候我都觉得你很漂亮，所以我很生气。",
     "difficulty": "medium",
-    "length": "long",
+    "length": "short",
     "source": "绅士的品格"
   },
   {
@@ -843,7 +843,7 @@
     "content": "길라임 씨 몇 살 때부터 그렇게 예뻤나? 작년부터?",
     "translation": "吉罗琳你从几岁开始变得这么漂亮？去年开始吗？",
     "difficulty": "medium",
-    "length": "long",
+    "length": "short",
     "source": "秘密花园"
   },
   {
@@ -913,14 +913,14 @@
     "content": "당신이 세상에서 멀어질 때 누군가 세상 쪽으로 등 떠밀어 준다면 그건 신이 당신 곁에 머물다 간 순간이야.",
     "translation": "在你离世界越来越远的时候，有人将你推向世界的话，那便是神在你身边驻足停留的瞬间。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "鬼怪"
   },
   {
     "content": "행복했던 순간들만 남기래 놓고 당신을 잊으라니 순서가 안 맞지. 당신이 있는 모든 순간이 슬프고 힘들었던 것조차 다 그 조차도 나는 다 좋았네.",
     "translation": "说过只留下幸福的回忆，但你却让我忘记你，这顺序不对。跟你在一起的每个瞬间，即使是那些难过、伤心的瞬间，我也甘之如饴。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "鬼怪"
   },
   {
@@ -941,7 +941,7 @@
     "content": "바둑을 한마디로 정의하면 집이 더 많은 사람이 이기는 싸움이에요. 그래서 끝에서부터 가운데로 자기 집을 잘 지으면서 남의 집을 부수면서 서서히 조여들어와야 해요.",
     "translation": "如果用一句话来定义围棋，那就是一场以目数多者为胜的对决。所以我们要从棋盘边缘向中央，好好围起自己的地盘并破坏对手的领地，慢慢地把中间包围起来。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "黑暗荣耀"
   },
   {
@@ -955,7 +955,7 @@
     "content": "나의 망각이 나의 평안이라 생각하는 당신에게 눈이 마주친 순간 알았죠. 당신도 모르는 기억을 간직하고 있다는 걸.",
     "translation": "致认为我的遗忘即是平安的你。与你对视的时候我就明白了，你还记得所有的事情。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "鬼怪"
   },
   {
@@ -976,14 +976,14 @@
     "content": "이 세상 단 하나뿐인 간절한 이름으로 우연히 마주치면 달려가 인사하는 사이로 언제나 정답인 사랑으로 그렇게 만나지길 빌어요.",
     "translation": "用着世上独一无二的名字。即使偶然相遇的话，也能互相问候。希望下辈子我们能如此相遇。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "鬼怪"
   },
   {
     "content": "임솔: 어딘가엔요, 날이 너무 좋아서, 그래서 살고 싶지 않은 사람도 있거든요. 류선재: 고마워요 살아있어줘서.",
     "translation": "任率：在某个地方，天气很好，但也有人不想活下去了。柳善宰：谢谢你，活了下来。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "背着善宰跑"
   },
   {
@@ -1018,14 +1018,14 @@
     "content": "저를 원망 할 게 아니라, 늦었지만 이제라도 영재한테 아버지로서의 역할을 제대로 하셔야 하는 것 아닙니까?",
     "translation": "您不该怨我，虽然已经迟了，但从现在开始您是不是也应该真正做到父亲的角色呢？",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
     "content": "제 아무리 잘났다고 떠드는 것들도 다 우리 밑에 있어. 자식을 우리한테 맡기면, 그들의 영혼도 우리 손아귀에 있거든.",
     "translation": "就算吹的再了不起，还不是受我们所控。当他们把孩子托付给我们，他们的灵魂就在我们手中。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
@@ -1039,14 +1039,14 @@
     "content": "제 자식을 남들보다 더 뛰어나게 만들고픈 부모들의 욕망이 있는 한, 입시 결과만 좋으면 그 어떤 책임도 질 필요가 없어.",
     "translation": "那些父母只想要自己的孩子比别人更优秀。只要高考成绩好，我们就不必承担任何责任。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
     "content": "뛰어난 아이들 케어하면서 니 상처가 치유되고 있다고. 그걸 믿게 하기 위해서 인생 가여워진 니 새끼까지 팔아먹어?",
     "translation": "你说辅导优秀的孩子，是在治愈你自己。你为了让我相信，连你那可怜的孩子都出卖了？",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
@@ -1067,21 +1067,21 @@
     "content": "대학병원 정형외과 교수 와이프, 전교 1등 딸을 둔 엄마, 세상 모든 여자들이 부러워할 한서진이라고. 한. 서. 진.",
     "translation": "她的丈夫是大学附属医院整形外科的教授，她的女儿全校第一，她是全世界女人都羡慕的对象。 韩、书、珍。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
     "content": "인생에서 중요한건 우정,의리가 아니야. 니들 위치야. 피라미드 어디에 있느냐라고. 밑바닥에 있으면 짓눌리는 거고, 정상에 있으면 누리는 거야.",
     "translation": "人生最重要的不是友情、义气，而是你们的位置。你在金字塔的哪一层？在底层就是被别人踩在脚下，在顶层就是把别人踩在脚下。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "天空之城"
   },
   {
     "content": "저 같은 놈은 어지간해선 절대로 죽지 않아요. 수정 씨 혼자 두고는 죽어도 죽지 않아요. 수정씨를 행복하게 해줄 기회를 주세요.",
     "translation": "像我这样的家伙，因为很普通所以绝对不会死掉，留下秀晶你一个人，我死也不能死掉，请给我一个可以让秀晶你幸福的机会。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "第101次求婚"
   },
   {
@@ -1109,14 +1109,14 @@
     "content": "내가 너한테 프로포즈 하는 거야. 혹시 거절당하면 어쩌나 불안하고 초조한 마음으로. 거절할 이유를 백 가지 정도 댄다고 해도 내 대답은 전부 상관없다야.",
     "translation": "我在向你求婚，怀着害怕被你拒绝的不安和焦躁。但是即使你找出一百个拒绝我的理由，我的回答还是没有关系。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "豪杰春香"
   },
   {
     "content": "붉은 실을 손가락에 엮어서 부부의 연을 맺어 준다는 월화노인?이 너와 나를 묶어버렸어. 하늘 끝. 땅 끝. 천리를 떨어져있더라도 한 번 맺으면 끊을 수가 없데.",
     "translation": "用红绳绕住两人的手指缔结夫妇之缘的月老把我们俩缠在了一起。天的尽头，地的尽头，即使相隔千里，只要缠在了一起，就不能再断开。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": "百年的新娘"
   },
   {
@@ -1165,7 +1165,7 @@
     "content": "그 밑바닥에 있으면 짓눌리는 거고, 정상에 있으면 누리는 거야.",
     "translation": "在底层就是被别人踩在脚下，在顶层就是把别人踩在脚下。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "天空之城"
   },
   {
@@ -1207,7 +1207,7 @@
     "content": "일하라, 돈이 필요하지 않은 것처럼. 살라, 오늘이 마지막 날인 것처럼.",
     "translation": "干活吧，像不需要钱一样。生活吧，像今天是末日一样。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "我的名字叫金三顺"
   },
   {
@@ -1235,7 +1235,7 @@
     "content": "인생은 정해진 답이 없다. 남들이 가는 길을 따라가지 않아도 너만의 길을 걸어가면 충분하다.",
     "translation": "人生没有标准答案。不必追随别人的道路，走好属于你自己的路就足够。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "梨泰院Class"
   },
   {
@@ -1249,7 +1249,7 @@
     "content": "시간이 모든 걸 치유해주지는 않지만 시간이 지나면 적어도 견딜 수 있게 만들어준다.",
     "translation": "时间无法治愈一切，但时间至少会让你拥有扛过去的力量。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "鬼怪"
   },
   {
@@ -1270,154 +1270,154 @@
     "content": "행복은 큰 무언가를 얻는 게 아니다. 일상 속의 작은 순간들을 소중히 여기는 마음 속에 있다.",
     "translation": "幸福不是获取多么宏大的东西，而是来自珍惜日常里那些微小瞬间的内心。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "请回答1988"
   },
   {
     "content": "실패는 너의 끝이 아니다. 포기하는 순간이 바로 너의 진짜 끝이다.",
     "translation": "失败不是你的终点，选择放弃的那一刻，才是你真正的结局。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "梨泰院Class"
   },
   {
     "content": "다른 사람의 인생을 살 필요 없다. 너는 오직 너 자신만으로도 충분히 가치 있는 사람이다.",
     "translation": "不必活成别人期待的样子，仅仅做你自己，就已经足够有价值。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "Yumi的细胞"
   },
   {
     "content": "아무리 긴 어둠도 영원하지 않다. 언젠가는 반드시 새벽이 찾아오기 마련이다.",
     "translation": "再漫长的黑夜也不会永恒，黎明总有一天一定会到来。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "我的大叔"
   },
   {
     "content": "사람은 누구나 약한 부분을 가지고 있다. 약점이 있다고 해서 너가 못난 사람이 되는 건 아니다.",
     "translation": "每个人都有软弱之处，拥有弱点，并不代表你就是差劲的人。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "背着善宰跑"
   },
   {
     "content": "과거의 아픔을 잊으라고 하지 않겠다. 다만 그 아픔에 너의 미래를 빼앗기지 않았으면 좋겠다.",
     "translation": "我不会劝你忘掉过往伤痛，只希望不要让伤痛夺走你的未来。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "鬼怪"
   },
   {
     "content": "서로의 상처를 이해한다는 건 같은 경험을 겪는 게 아니다. 다만 그 고통을 존중해주는 마음이다.",
     "translation": "理解彼此的伤口，不代表要拥有一模一样的经历，而是发自内心去尊重那份痛苦。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "青春时代"
   },
   {
     "content": "너 스스로를 용서하는 일이 세상에서 가장 어렵지만 그만큼 꼭 해내야 하는 일이다.",
     "translation": "原谅自己是世上最难的一件事，可也正是一件你必须完成的事。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "浪漫医生金师傅"
   },
   {
     "content": "사랑은 언제나 완벽하게 찾아오지 않는다. 흔들리고 부딪히면서 서로 맞춰가는 것이 진짜 사랑이다.",
     "translation": "爱情从来不会完美降临。在摇摆碰撞之中互相磨合，这才是真正的爱。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "Soulmate"
   },
   {
     "content": "살아있다는 것 자체가 기적이다. 아무리 힘들어도 오늘 하루만 더 버텨보자.",
     "translation": "活着本身就是奇迹，无论多么煎熬，请再坚持完今天这一天。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "背着善宰跑"
   },
   {
     "content": "남들이 보는 성공만이 전부가 아니다. 네 마음이 평온하고 행복하다면 그것이 진정한 성공이다.",
     "translation": "世俗眼光下的成功不是全部。如果你内心安稳而幸福，那就是真正的成功。",
     "difficulty": "hard",
-    "length": "long",
+    "length": "short",
     "source": "请回答1988"
   },
   {
     "content": "너는 나의 전부야. 너를 잃는다면, 나는 아무것도 남지 않아. 그러니 제발, 살아줘.",
     "translation": "你是我的全部，如果失去你，我将一无所有。所以请你活下来。",
     "difficulty": "easy",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "의사는 남자친구 없을 거예요. 바쁘니까.",
     "translation": "医生应该没有男朋友吧，因为很忙。",
     "difficulty": "easy",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "군인은 여자친구 없을 거예요. 힘드니까.",
     "translation": "军人应该没有女朋友吧，因为很苦。",
     "difficulty": "easy",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "니 아빠도 태어날 때부터 아빠가 아니잖아.",
     "translation": "你爸爸也生来就不是爸爸啊。",
     "difficulty": "easy",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "엄마는 칠흑 같은 담벼락 밑에서도 굳이 햇빛을 찾아내는 들꽃 같았다. 그런 사람이었다. 어둠 속에서도 일부러 한 줄기 빛을 뚫어내는.",
     "translation": "妈妈就像是那种即使在漆黑的墙下也要努力寻找阳光的野花一样的人。就是那样的人，在黑暗中也要努力穿透出一缕光来。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "너와 함께한 시간 모두 눈부셨다. 날이 좋아서, 날이 좋지 않아서, 날이 적당해서... 모든 날이 좋았다.",
     "translation": "和你在一起的时光，全部都很耀眼。因为天气好，因为天气不好，因为天气刚刚好……每一天，都很美好。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "부모가 죽으면 하늘에 보내주면 되지만, 자식이 죽으면 여기(가슴)에 목숨을 걸어둬야 한다. 영원히 벗어날 수 없이, 여기서 목숨을 달고 살아야 한다.",
     "translation": "父母若死了，尚可送他们归天；子女若死了，却只能将他们的命续在这里。永生不得解脱，只能在此处苦苦续命。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "세상에 수많은 사람들이 있지만, 나는 오직 너만을 사랑해. 너를 잃는다면, 세상은 더 이상 아름답지 않을 거야. 그러니 제발, 살아줘.",
     "translation": "世界上有很多人，但我只爱你一个。如果失去你，世界将不再美丽。所以请你活下来。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "너를 사랑해서 결혼하겠다는 것이 아니라, 너만 사랑해서 결혼하겠다는 거잖아, 이 매력적인 여자야.",
     "translation": " 我不是因为爱你而要跟你结婚，而是因为只爱你，所以才要和你结婚的啊，你这个充满魅力的女人啊。",
     "difficulty": "medium",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "당신이 곤란할 때 손을 내미는 사람, 당신을 혼자 남겨두는 사람, 당신을 위험에 빠뜨리는 사람. 인생에는 이 세 가지 사람을 절대 잊어서는 안 된다.",
     "translation": "人生中有三种人绝对不能忘记：当你为难时伸出援手的人、丢下你独自面对困境的人、让你身陷危险的人。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {
     "content": "생이 내게 오고, 죽음이 내게 왔다. 삶을 향해, 죽음을 향해. 네가 망설임 없이 걸어왔다면, 나는 이렇게 말할 수밖에 없다. 나는 억울하지 않다고, 이렇게, 이렇게 말이다.",
     "translation": "生存向我走来，死亡向我走来，向生向死。你毫不犹豫地走来，那我只好如此说道：我不委屈，这样就可以了，可以了。",
     "difficulty": "hard",
-    "length": "short",
+    "length": "long",
     "source": ""
   },
   {

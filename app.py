@@ -1,5 +1,6 @@
 import os
 import json
+import random
 import re
 import sqlite3
 import sys
@@ -11,7 +12,7 @@ try:
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
     pass
-from flask import Flask, request, jsonify, send_from_directory, send_file, session
+from flask import Flask, request, jsonify, send_from_directory, send_file, session, render_template, make_response
 from flask_cors import CORS
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -56,9 +57,23 @@ CORS(app, supports_credentials=True)
 def image_too_large(_error):
     return jsonify({'error': '图片过大，请选择 5MB 以内的照片'}), 413
 
+CSS_PATH = os.path.join(BASE_DIR, "static", "css", "style.css")
+
+
+def _asset_version():
+    """样式表版本号取文件 mtime：每次改 CSS 都会得到新 URL，
+    避免手机浏览器「HTML 已更新、CSS 仍用旧缓存」导致新元素没有样式。"""
+    try:
+        return int(os.path.getmtime(CSS_PATH))
+    except OSError:
+        return 0
+
+
 @app.route("/")
 def index():
-    return send_from_directory(os.path.join(BASE_DIR, "templates"), "ah-ah.html")
+    response = make_response(render_template("ah-ah.html", asset_version=_asset_version()))
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 @app.route("/<path:path>")
 def static_files(path):
@@ -354,6 +369,59 @@ def save_record():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+# ---- 匿名用户可用的本地素材选择 ----
+_ANONYMOUS_LOCAL_RANGES = {
+    "topik": {
+        "easy": {"short": (13, 21), "long": (22, 64)},
+        "medium": {"short": (11, 23), "long": (24, 127)},
+        "hard": {"short": (14, 24), "long": (25, 115)},
+    },
+    "lyrics": {
+        "easy": {"short": (4, 16), "long": (17, 25)},
+        "medium": {"short": (6, 20), "long": (26, 39)},
+        "hard": {"short": (7, 26), "long": (41, 59)},
+    },
+    "drama": {
+        "easy": {"short": (2, 14), "long": (15, 74)},
+        "medium": {"short": (9, 24), "long": (25, 58)},
+        "hard": {"short": (9, 40), "long": (41, 118)},
+    },
+}
+
+
+def _anonymous_local_material(topic, difficulty, length, exclude=None):
+    """Select local-only content for anonymous requests; never calls an AI provider."""
+    source = {
+        "lyrics": ai_handler.REAL_LYRICS,
+        "drama": ai_handler.REAL_DRAMA,
+        "topik": ai_handler.REAL_TOPIK,
+        "news": ai_handler.REAL_NEWS,
+    }.get(topic)
+    if source is None:
+        return None
+
+    excluded = {str(key) for key in (exclude or ())}
+    char_range = None
+    if topic in _ANONYMOUS_LOCAL_RANGES:
+        topic_ranges = _ANONYMOUS_LOCAL_RANGES[topic]
+        char_range = topic_ranges.get(difficulty, topic_ranges["medium"]).get(length)
+
+    def matches(item, skip_seen):
+        content = item.get("content", "")
+        return (
+            item.get("difficulty") == difficulty
+            and item.get("length") == length
+            and (not skip_seen or ai_handler.content_key(content) not in excluded)
+            and (char_range is None or char_range[0] <= ai_handler.count_content_chars(content) <= char_range[1])
+        )
+
+    filtered = [item for item in source if matches(item, skip_seen=True)]
+    if not filtered and topic == "news":
+        # 新闻只允许本地素材；匿名清单装满后可在同一格子重抽，但仍不调用 AI。
+        filtered = [item for item in source if matches(item, skip_seen=False)]
+    return {"sentences": [random.choice(filtered)]} if filtered else None
+
+
 # ---- 生成素材 ----
 @app.route('/api/generate', methods=['POST'])
 def generate_text():
@@ -361,6 +429,25 @@ def generate_text():
     topic = data.get('topic', 'daily')
     difficulty = data.get('difficulty', 'medium')
     length = data.get('length', 'short')
+    logged_in = 'user_id' in session
+    local_topics = {'lyrics', 'drama', 'topik', 'news'}
+
+    if not logged_in:
+        if topic not in local_topics:
+            return jsonify({"error": "请先登录后使用 AI 生成素材。", "login_required": True}), 401
+        seen = _seen_keys() if topic == 'news' else None
+        result = _anonymous_local_material(topic, difficulty, length, exclude=seen)
+        if result is None:
+            if topic == 'news':
+                return jsonify({"error": "当前没有可用的韩联社新闻素材，请稍后重试。"}), 503
+            return jsonify({
+                "error": "当前选项的本地素材暂时用完，请登录后继续使用 AI 生成。",
+                "login_required": True,
+            }), 401
+        if topic == 'news':
+            _remember_news(result)
+        return jsonify(result)
+
     # 只有新闻题材带「已练清单」：其余题材每个格子的本地素材有 20-38 条，不需要
     seen = _seen_keys(session.get('user_id')) if topic == 'news' else None
     try:
@@ -553,6 +640,7 @@ def tts_audio():
 
 # ---- AI 对话 ----
 @app.route('/api/chat', methods=['POST'])
+@login_required
 def chat():
     data = request.json
     message = (data.get('message') or '').strip()
@@ -573,6 +661,7 @@ def chat():
 
 # ---- AI纠错 ----
 @app.route('/api/analyze', methods=['POST'])
+@login_required
 def analyze_error():
     data = request.json
     target = data.get('target', '')
@@ -593,10 +682,16 @@ def get_history():
         conn = sqlite3.connect(DB_PATH)
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM records WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
+        cursor.execute("SELECT *, datetime(created_at, '+8 hours') AS created_at_beijing "
+                       "FROM records WHERE user_id = ? ORDER BY created_at DESC", (user_id,))
         rows = cursor.fetchall()
         conn.close()
-        return jsonify([dict(row) for row in rows])
+        records = []
+        for row in rows:
+            record = dict(row)
+            record['created_at'] = record.pop('created_at_beijing')
+            records.append(record)
+        return jsonify(records)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

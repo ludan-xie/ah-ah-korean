@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>아아 - 韩语打字练习</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v={{ asset_version }}">
     <style>
         /* 在原样式基础上微调，增加选择器的美观度 */
         .config-area {
@@ -517,6 +517,7 @@
                 body: JSON.stringify({ topic, difficulty, length })
             });
             const data = await response.json();
+            if (response.status === 401 && data.login_required) showAuthModal('login');
             if (!response.ok || data.error) throw new Error(data.error || '素材获取失败，请稍后重试。');
 
             // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
@@ -810,6 +811,10 @@
 
     // 对接 V3.1 逻辑：纠错分析
     async function analyzeError(userInput) {
+        if (!isLoggedIn) {
+            document.getElementById('ai-analysis').innerText = '登录后可使用 AI 纠错分析。';
+            return;
+        }
         try {
             const response = await fetch('/api/analyze', {
                 method: 'POST',
@@ -817,6 +822,11 @@
                 body: JSON.stringify({ target: currentText, user_input: userInput })
             });
             const result = await response.json();
+            if (response.status === 401) {
+                document.getElementById('ai-analysis').innerText = '登录后可使用 AI 纠错分析。';
+                showAuthModal('login');
+                return;
+            }
             document.getElementById('ai-analysis').innerText = result.explanation;
         } catch (e) {
             document.getElementById('ai-analysis').innerText = "分析暂时不可用。";
@@ -824,27 +834,30 @@
         }
     }
 
-    // 打字逻辑
-    document.getElementById('input').addEventListener('input', function(e) {
-        document.getElementById('ime-hint').style.display = 'none';
-        if (!started) {
-            startTime = Date.now();
-            timer = setInterval(updateStats, 1000);
-            started = true;
-            // 练习开始时显示时长
-            document.getElementById('stats-box').style.display = '';
-            document.getElementById('time-display').style.display = '';
-            document.getElementById('speed-display').style.display = 'none';
-            document.getElementById('acc-display').style.display = 'none';
+    // 输入法预编辑期间，textarea.value 可能已经包含尚未确认的韩文音节。
+    // 原文跟踪只按已提交内容推进，避免光标提前越过正在组字的字符。
+    const typingInput = document.getElementById('input');
+    let typingCompositionActive = false;
+    let typingCompositionText = '';
+    typingInput.addEventListener('compositionstart', function() {
+        typingCompositionActive = true;
+        typingCompositionText = '';
+    });
+    typingInput.addEventListener('compositionupdate', function(e) {
+        typingCompositionText = e.data || '';
+    });
+    function committedTypingValue(value, composing) {
+        if (!composing || !value) return value;
+        const chars = Array.from(value);
+        const pending = Array.from(normalizeTyping(typingCompositionText));
+        if (pending.length && pending.length <= chars.length &&
+            chars.slice(-pending.length).join('') === pending.join('')) {
+            return chars.slice(0, -pending.length).join('');
         }
-        // 输入也归一化后再比对（手机智能标点打出的弯引号等按等价字符处理）
-        const val = normalizeTyping(e.target.value);
-        updateTypingKeyboard(val, e.isComposing);
-        // 允许提交
-        document.getElementById('submit-btn').disabled = false;
-        // 高亮对错并统计错误（不累计，finish时再统计）
-        let targetDom = document.getElementById('target');
-        // 当前待打字符（闪烁光标标记，手机上随进度滚动跟随）
+        // compositionupdate.data 在部分输入法中为空；韩文 IME 的预编辑通常是末尾一个音节。
+        return chars.slice(0, -1).join('');
+    }
+    function renderTypingTarget(val) {
         let curIdx = Math.min(val.length, currentText.length - 1);
         let html = '';
         for (let i = 0; i < currentText.length; i++) {
@@ -861,10 +874,45 @@
                 html += char;
             }
         }
+        let targetDom = document.getElementById('target');
         targetDom.innerHTML = html;
         // 手机上原文框固定三行高度：当前字符在三行视窗内不动，超出才最小滚动
         let curEl = targetDom.querySelector('.current');
         if (curEl) curEl.scrollIntoView({ block: 'nearest' });
+    }
+    typingInput.addEventListener('compositionend', function() {
+        typingCompositionActive = false;
+        typingCompositionText = '';
+        // compositionend 与最终 input 事件的先后顺序因浏览器而异，等 DOM 更新后再同步一次标记。
+        requestAnimationFrame(function() {
+            const val = normalizeTyping(typingInput.value);
+            updateTypingKeyboard(val, false);
+            renderTypingTarget(val);
+        });
+    });
+
+    // 打字逻辑
+    typingInput.addEventListener('input', function(e) {
+        document.getElementById('ime-hint').style.display = 'none';
+        if (!started) {
+            startTime = Date.now();
+            timer = setInterval(updateStats, 1000);
+            started = true;
+            // 练习开始时显示时长
+            document.getElementById('stats-box').style.display = '';
+            document.getElementById('time-display').style.display = '';
+            document.getElementById('speed-display').style.display = 'none';
+            document.getElementById('acc-display').style.display = 'none';
+        }
+        // 输入也归一化后再比对（手机智能标点打出的弯引号等按等价字符处理）
+        const val = normalizeTyping(e.target.value);
+        const composing = e.isComposing || typingCompositionActive;
+        updateTypingKeyboard(val, composing);
+        const displayedVal = committedTypingValue(val, composing);
+        // 允许提交
+        document.getElementById('submit-btn').disabled = false;
+        // 高亮对错并统计错误（不累计，finish时再统计）
+        renderTypingTarget(displayedVal);
         updateProgress(val, false);
     });
 
@@ -1027,16 +1075,36 @@
     // 新闻题材的长短叫法不同：短=新闻标题、长=正文段落；其余题材仍是「短句/长句」
     const LEN_OPTIONS = {
         news: [['short', '短标题（≤50字）'], ['long', '长段（80-120字）']],
+        lyrics: {
+            easy: [['short', '短句（4-16字）'], ['long', '长句（17-25字）']],
+            medium: [['short', '短句（6-20字）'], ['long', '长句（26-39字）']],
+            hard: [['short', '短句（7-26字）'], ['long', '长句（41-59字）']],
+        },
+        drama: {
+            easy: [['short', '短句（2-14字）'], ['long', '长句（15-74字）']],
+            medium: [['short', '短句（9-24字）'], ['long', '长句（25-58字）']],
+            hard: [['short', '短句（9-40字）'], ['long', '长句（41-118字）']],
+        },
+        topik: {
+            easy: [['short', '短句（13-21字）'], ['long', '长句（22-64字）']],
+            medium: [['short', '短句（11-23字）'], ['long', '长句（24-127字）']],
+            hard: [['short', '短句（14-24字）'], ['long', '长句（25-115字）']],
+        },
         default: [['short', '短句（5-25字）'], ['long', '长句（26-50字）']],
     };
     function updateLenOptions() {
         const sel = document.getElementById('len-select');
-        const opts = LEN_OPTIONS[document.getElementById('topic-select').value] || LEN_OPTIONS.default;
+        const topic = document.getElementById('topic-select').value;
+        const difficulty = document.getElementById('diff-select').value;
+        const opts = ['topik', 'lyrics', 'drama'].includes(topic)
+            ? LEN_OPTIONS[topic][difficulty] || LEN_OPTIONS[topic].medium
+            : LEN_OPTIONS[topic] || LEN_OPTIONS.default;
         const prev = sel.value;
         sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
         sel.value = opts.some(([v]) => v === prev) ? prev : 'short';
     }
     document.getElementById('topic-select').addEventListener('change', updateLenOptions);
+    document.getElementById('diff-select').addEventListener('change', updateLenOptions);
     loadLastOptions();
     updateLenOptions();   // 必须在 loadLastOptions 之后：先恢复上次题材，再按题材决定文案
 
@@ -1318,6 +1386,11 @@
     }
 
     async function sendChat() {
+        if (!isLoggedIn) {
+            showAuthModal('login');
+            showToast('登录后可使用 AI 咖啡师', 'error');
+            return;
+        }
         if (chatLoading) return;
         let input = document.getElementById('chat-input');
         let message = input.value.trim();
@@ -1348,6 +1421,13 @@
                 body: JSON.stringify(payload)
             });
             let data = await res.json();
+            if (res.status === 401) {
+                isLoggedIn = false;
+                setChatLoading(false);
+                addChatMessage('ai', '登录后可使用 AI 咖啡师。');
+                showAuthModal('login');
+                return;
+            }
             let reply = data.reply || '抱歉，咖啡师暂时不在线，请稍后再试 ☕';
             addChatMessage('ai', reply);
             // 只有真正的 AI 回复才进历史：兜底/报错文案入库会被持久化下来，
@@ -1368,6 +1448,11 @@
     }
 
     function quickAsk(type) {
+        if (!isLoggedIn) {
+            showAuthModal('login');
+            showToast('登录后可使用 AI 咖啡师', 'error');
+            return;
+        }
         let msg = '';
         if (type === 'analyze') {
             if (!currentText) {
@@ -1804,6 +1889,11 @@
     // 练习结束后去咖啡师页分析刚练的句子
     function analyzeAfterPractice() {
         closeModal();
+        if (!isLoggedIn) {
+            showAuthModal('login');
+            showToast('登录后可使用 AI 纠错分析', 'error');
+            return;
+        }
         switchTab('coach');
         quickAsk('analyze');
     }
@@ -1899,6 +1989,23 @@
         }
     }
 
+    function recordDurationSeconds(value) {
+        const parts = String(value || '00:00').split(':').map(Number);
+        if (parts.length === 2 && parts.every(Number.isFinite)) return parts[0] * 60 + parts[1];
+        if (parts.length === 3 && parts.every(Number.isFinite)) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return 0;
+    }
+
+    function formatDuration(totalSeconds) {
+        const seconds = Math.max(0, Math.floor(totalSeconds));
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainder = seconds % 60;
+        if (hours) return `${hours}小时${minutes}分`;
+        if (minutes) return `${minutes}分${remainder}秒`;
+        return `${remainder}秒`;
+    }
+
     function renderHistory(records) {
         let list = document.getElementById('history-list');
         if (!records.length) {
@@ -1914,14 +2021,15 @@
         // 统计摘要
         let total = records.length;
         let avgWpm = Math.round(records.reduce((s, r) => s + r.wpm, 0) / total);
-        let bestAcc = Math.max(...records.map(r => r.accuracy));
         let bestSpeed = Math.max(...records.map(r => r.wpm));
+        let totalPracticeSeconds = records.reduce((s, r) => s + recordDurationSeconds(r.time_spent), 0);
+        let totalPracticeTime = formatDuration(totalPracticeSeconds);
         let summaryHtml = `
             <div class="history-summary">
                 <div class="summary-item"><span class="summary-num">${total}</span><span class="summary-label">总记录</span></div>
                 <div class="summary-item"><span class="summary-num">${avgWpm}</span><span class="summary-label">平均 CPM</span></div>
                 <div class="summary-item"><span class="summary-num">${bestSpeed}</span><span class="summary-label">最高 CPM</span></div>
-                <div class="summary-item"><span class="summary-num">${bestAcc}%</span><span class="summary-label">最佳准确率</span></div>
+                <div class="summary-item"><span class="summary-num">${totalPracticeTime}</span><span class="summary-label">累计练习时长</span></div>
             </div>`;
 
         // 筛选按钮

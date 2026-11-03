@@ -3,11 +3,20 @@ import json
 import os
 import random
 import re
+import sys
 import unicodedata
 from openai import OpenAI
 from dotenv import load_dotenv
 
 from .text_normalize import clean_content, count_content_chars
+
+# Windows 下 stdout 被重定向（后台运行/日志文件）时默认 GBK，下面的 emoji 警告会崩。
+# app.py 已做过同样处理；这里再兜一次，保证脚本直接 import 本模块时也不会因编码退出。
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 
 # 1. 加载环境变量
 load_dotenv()
@@ -217,16 +226,27 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     不传则行为与原来完全一致。
     """
     exclude = {str(k) for k in (exclude or ())}
-    # 字数标准：统计时忽略空白和标点。TOPIK 按真题文档分界（短≤45 / 长>45），
-    # 其余题材与前端标签一致（短 5-25 / 长 26-50）。
-    # 该标准仅用于 AI 生成的字数控制；本地素材匹配信任文档标注（长短按语义分组，字数仅参考）。
-    if topic == "topik":
-        if length == "short":
-            min_chars, max_chars = 5, 45
-        elif length == "long":
-            min_chars, max_chars = 46, 200
-        else:
-            min_chars, max_chars = 5, 200
+    # 字数按有效字符计，不含空白和标点。文本库题材按各难度的素材分布设置范围。
+    library_ranges = {
+        "topik": {
+            "easy": {"short": (13, 21), "long": (22, 64)},
+            "medium": {"short": (11, 23), "long": (24, 127)},
+            "hard": {"short": (14, 24), "long": (25, 115)},
+        },
+        "lyrics": {
+            "easy": {"short": (4, 16), "long": (17, 25)},
+            "medium": {"short": (6, 20), "long": (26, 39)},
+            "hard": {"short": (7, 26), "long": (41, 59)},
+        },
+        "drama": {
+            "easy": {"short": (2, 14), "long": (15, 74)},
+            "medium": {"short": (9, 24), "long": (25, 58)},
+            "hard": {"short": (9, 40), "long": (41, 118)},
+        },
+    }
+    topic_ranges = library_ranges.get(topic)
+    if topic_ranges:
+        min_chars, max_chars = topic_ranges.get(difficulty, topic_ranges["medium"]).get(length, (5, 50))
     elif length == "short":
         min_chars, max_chars = 5, 25
     elif length == "long":
@@ -235,11 +255,16 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
         min_chars, max_chars = 5, 50
 
     def match_local(items):
-        # 本地素材：信任文档标注（难度 + 长短），不做字数硬校验
+        # 本地素材先按难度、长短标签筛选；题库标签不准确的档位再按有效字数复核。
+        if topic in library_ranges:
+            char_range = (min_chars, max_chars)
+        else:
+            char_range = None
         return [item for item in items
                 if item.get('difficulty') == difficulty
                 and item.get('length') == length
-                and content_key(item.get('content')) not in exclude]
+                and content_key(item.get('content')) not in exclude
+                and (char_range is None or char_range[0] <= count_content_chars(item.get('content', '')) <= char_range[1])]
 
     # 如果题材是歌词/韩剧台词/TOPIK，优先从本地素材库筛选匹配的素材。
     # 无匹配时不再随机返回不符条目，继续走 AI 生成流程。
