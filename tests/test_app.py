@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import sqlite3
 import pytest
 
@@ -67,6 +68,8 @@ class TestBasicRoutes:
         r = client.get('/')
         assert r.status_code == 200
         assert b'<!DOCTYPE html>' in r.data
+        # 样式表必须带版本号，否则手机浏览器会继续用旧 CSS 缓存
+        assert re.search(rb'/static/css/style\.css\?v=\d+', r.data)
 
     def test_static_file(self, client):
         r = client.get('/static/css/style.css')
@@ -274,9 +277,26 @@ class TestNewsShortExhaustion:
     所以才有了这份已练清单。
     """
 
-    def _local_short(self):
+    LOCAL_SHORT = [
+        {'content': '서울 시내 버스 노선이 다음 달부터 조정됩니다.',
+         'translation': '首尔市内公交线路将从下月起调整。',
+         'difficulty': 'medium', 'length': 'short'},
+        {'content': '국립중앙박물관에서 특별전이 열립니다.',
+         'translation': '国立中央博物馆举办特展。',
+         'difficulty': 'medium', 'length': 'short'},
+        {'content': '내일 서울에 비가 내리겠습니다.',
+         'translation': '明天首尔将下雨。',
+         'difficulty': 'medium', 'length': 'short'},
+    ]
+
+    @pytest.fixture(autouse=True)
+    def local_news(self, monkeypatch):
+        """固定本地新闻库，不依赖运行时生成的 data/news.json（gitignore）"""
         from src import ai_handler
-        return {it['content'] for it in ai_handler.REAL_NEWS
+        monkeypatch.setattr(ai_handler, 'REAL_NEWS', self.LOCAL_SHORT)
+
+    def _local_short(self):
+        return {it['content'] for it in self.LOCAL_SHORT
                 if it.get('difficulty') == 'medium' and it.get('length') == 'short'}
 
     def _ai_stub(self, monkeypatch, content, translation):
@@ -457,16 +477,41 @@ class TestNewsSeenPersistence:
 
 
 class TestNewsFallback:
-    def test_news_fallback_is_news_flavored(self, monkeypatch):
-        """AI 不可用且本地已练完时，不能掉进「今天也喝杯咖啡」的咖啡文案"""
+    LOCAL = [
+        {'content': '서울은 오늘 맑고 기온이 20도까지 오릅니다.',
+         'translation': '首尔今天晴朗，气温最高升至20度。',
+         'difficulty': 'medium', 'length': 'short'},
+    ]
+
+    def test_exhausted_local_news_recycles_without_ai(self, monkeypatch):
+        """本地已练完时从同一格子重抽，不调 AI，也不会掉进「今天也喝杯咖啡」"""
         from src import ai_handler
+        monkeypatch.setattr(ai_handler, 'REAL_NEWS', self.LOCAL)
         monkeypatch.setattr(ai_handler, 'client', None)
-        exclude = {ai_handler.content_key(it['content']) for it in ai_handler.REAL_NEWS}
+        exclude = {ai_handler.content_key(it['content']) for it in self.LOCAL}
         result = ai_handler.get_korean_typing_content(
             'medium', 'news', 'short', exclude=exclude)
         content = result['sentences'][0]['content']
-        assert content
+        assert content == self.LOCAL[0]['content']
         assert '커피' not in content
+
+    def test_empty_news_cell_returns_error(self, monkeypatch):
+        """本地库没有该难度+长度的素材时返回错误（路由转 503），不现编新闻"""
+        from src import ai_handler
+        monkeypatch.setattr(ai_handler, 'REAL_NEWS', [])
+        monkeypatch.setattr(ai_handler, 'client', None)
+        result = ai_handler.get_korean_typing_content('medium', 'news', 'short')
+        assert result.get('error')
+        assert 'sentences' not in result
+        assert '커피' not in json.dumps(result, ensure_ascii=False)
+
+    def test_news_fallback_material_is_news_flavored(self):
+        """兜底文案本身要像新闻：即使将来重新启用新闻兜底，也不能串成咖啡文案。"""
+        from src import ai_handler
+        for length in ('short', 'long'):
+            content = ai_handler._fallback_material('news', length)['sentences'][0]['content']
+            assert content
+            assert '커피' not in content
 
 
 class TestSpeakFrontendContract:
