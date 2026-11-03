@@ -779,6 +779,7 @@ nav a:hover {
 .keyboard-row { display: flex; justify-content: center; gap: clamp(0.18rem, 1vw, 0.4rem); }
 .keyboard-key {
     display: flex;
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
     height: 2.65rem;
@@ -794,6 +795,7 @@ nav a:hover {
 }
 .keyboard-key small { color: #9b918a; font-size: 0.68rem; line-height: 1; }
 .keyboard-key b { color: var(--green-dark); font-size: 1.18rem; font-weight: 700; line-height: 1.1; }
+.keyboard-key .keyboard-shift-jamo { position: absolute; top: 2px; right: 4px; color: #c65f48; font-size: 0.8rem; font-weight: 700; line-height: 1; }
 .keyboard-key.key-next {
     transform: translateY(1px);
     border-color: var(--green-dark);
@@ -803,6 +805,7 @@ nav a:hover {
     box-shadow: 0 0 0 2px rgba(122,157,139,0.2);
 }
 .keyboard-key.key-next small, .keyboard-key.key-next b { color: #fff; }
+.keyboard-key.key-next .keyboard-shift-jamo { color: #fff; }
 .keyboard-modifiers .modifier { flex: 1.5 1 0; color: #9b918a; font-size: 0.68rem; }
 .keyboard-modifiers .space-key { flex: 5 1 0; color: #9b918a; font-size: 0.72rem; }
 @media (max-width: 640px) {

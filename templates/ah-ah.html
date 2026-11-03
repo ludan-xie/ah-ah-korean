@@ -440,7 +440,10 @@
     }
     function renderTypingKeyboard() {
         const root = document.getElementById('typing-keyboard');
-        root.innerHTML = KEY_ROWS.map(row => `<div class="keyboard-row">${Array.from(row).map(key => `<span class="keyboard-key" data-key="${key}"><b>${KEY_JAMO[key]}</b><small>${key}</small></span>`).join('')}</div>`).join('')
+        root.innerHTML = KEY_ROWS.map(row => `<div class="keyboard-row">${Array.from(row).map(key => {
+            const shiftedJamo = KEY_JAMO[key.toUpperCase()];
+            return `<span class="keyboard-key" data-key="${key}"><b>${KEY_JAMO[key]}</b>${shiftedJamo ? `<span class="keyboard-shift-jamo" title="Shift + ${key.toUpperCase()}">${shiftedJamo}</span>` : ''}<small>${key}</small></span>`;
+        }).join('')}</div>`).join('')
             + '<div class="keyboard-row keyboard-modifiers"><span class="keyboard-key modifier">Shift ⇧</span><span class="keyboard-key space-key" data-key=" ">空格</span><span class="keyboard-key modifier">⇧ Shift</span></div>';
     }
     const keyboardPrefs = { visible: true, highlight: true };
@@ -507,46 +510,91 @@
         };
     }
 
-    function getTypingHint(value) {
-        const chars = Array.from(value || '');
-        const last = chars.length ? chars[chars.length - 1] : '';
-        const activeKeys = compositionKeys(last);
-        if (activeKeys.length) {
-            const { targetChar, queue } = alignTypedKeys(activeKeys, chars.length - 1);
-            return { targetChar, queue };
-        }
-        const idx = chars.length;
-        const targetChar = currentText[idx] || '';
-        return { targetChar, queue: targetChar === ' ' ? [] : (targetChar ? syllableKeys(targetChar) : []) };
+    // 输入值和目标句的最长公共字符前缀 = 已经确认的文本。
+    // 后面的部分都当作本轮预编辑，整段参与对齐；不能只看最后一个字。
+    function confirmedPrefixLength(chars) {
+        let i = 0;
+        while (i < chars.length && i < currentText.length && chars[i] === currentText[i]) i++;
+        return i;
     }
 
-    function getDisplayProgress(value) {
+    function getCompositionProgress(value, composing) {
+        const chars = Array.from(value || '');
+        let confirmed = confirmedPrefixLength(chars);
+        let preedit = chars.slice(confirmed).join('');
+        if (composing && typingCompositionStartValue !== null) {
+            const startChars = Array.from(typingCompositionStartValue);
+            const startMatchesInput = startChars.length <= chars.length &&
+                startChars.every((ch, index) => chars[index] === ch);
+            if (startMatchesInput && confirmedPrefixLength(startChars) === startChars.length) {
+                confirmed = confirmedPrefixLength(startChars);
+                const eventText = Array.from(normalizeTyping(typingCompositionText || ''));
+                const eventTextMatchesSuffix = eventText.length > 0 && eventText.length <= chars.length - startChars.length &&
+                    chars.slice(-eventText.length).join('') === eventText.join('');
+                preedit = eventTextMatchesSuffix
+                    ? eventText.join('')
+                    : chars.slice(startChars.length).join('');
+            }
+        }
+        return { confirmed, preedit };
+    }
+
+    function getTypingHint(value, composing = false) {
+        const { confirmed, preedit } = getCompositionProgress(value, composing);
+        if (!preedit) {
+            const targetChar = currentText[confirmed] || '';
+            return { targetChar, queue: targetChar === ' ' ? [] : (targetChar ? syllableKeys(targetChar) : []) };
+        }
+        const activeKeys = compositionKeys(preedit);
+        if (!activeKeys.length) {
+            // 预编辑里有空格/标点/英文等无法映射的内容：保守停在当前目标字
+            if (confirmed >= currentText.length) return { targetChar: '', queue: [], extra: true };
+            const targetChar = currentText[confirmed] || '';
+            return { targetChar, queue: targetChar === ' ' ? [] : (targetChar ? syllableKeys(targetChar) : []) };
+        }
+        const aligned = alignTypedKeys(activeKeys, confirmed);
+        if (!aligned.matchedAny || aligned.remaining.length) {
+            const targetChar = currentText[confirmed] || '';
+            return { targetChar, queue: targetChar === ' ' ? [] : (targetChar ? syllableKeys(targetChar) : []), uncertain: true };
+        }
+        return {
+            targetChar: aligned.targetChar,
+            queue: aligned.queue,
+            extra: confirmed >= currentText.length && aligned.remaining.length > 0,
+        };
+    }
+
+    function getDisplayProgress(value, composing = false) {
         const chars = Array.from(value || '');
         if (!chars.length) return { committedValue: '', cursorIndex: 0 };
-        const lastIndex = chars.length - 1;
-        const last = chars[lastIndex];
-        const keys = compositionKeys(last);
-        if (!keys.length) {
+        const { confirmed, preedit } = getCompositionProgress(value, composing);
+        if (!preedit) return { committedValue: value, cursorIndex: chars.length };
+        const activeKeys = compositionKeys(preedit);
+        if (!activeKeys.length) {
             return { committedValue: value, cursorIndex: chars.length };
         }
-        const { remaining, matchedAny } = alignTypedKeys(keys, lastIndex);
-        const validComposition = matchedAny && !remaining.length;
-        if (validComposition && last !== (currentText[lastIndex] || '')) {
-            // 半成品音节，或「간」跨到「가나」的组字：最后一个字符还没提交
-            return { committedValue: chars.slice(0, lastIndex).join(''), cursorIndex: lastIndex };
+        const aligned = alignTypedKeys(activeKeys, confirmed);
+        const validComposition = aligned.matchedAny && !aligned.remaining.length;
+        if (validComposition) {
+            // 整段预编辑都是目标按键序列的合法前缀：尚未确认，原文停在当前字
+            return { committedValue: chars.slice(0, confirmed).join(''), cursorIndex: confirmed };
         }
-        // 完整打对的字，或确实打错的字：都按已提交处理（打错的会标红）
+        if (composing) {
+            // 组合期间无法可靠对齐时，不把预编辑内容标错，也不推进追踪标记。
+            return { committedValue: chars.slice(0, confirmed).join(''), cursorIndex: confirmed };
+        }
+        // 预编辑和目标对不上：按已提交处理，让错误标红
         return { committedValue: value, cursorIndex: chars.length };
     }
 
-    function updateTypingKeyboard(value) {
+    function updateTypingKeyboard(value, composing = false) {
         if (!keyboardPrefs.visible || !keyboardPrefs.highlight) return;
         const hint = document.getElementById('keyboard-hint');
         const nodes = document.querySelectorAll('.keyboard-key');
         nodes.forEach(node => node.classList.remove('key-next'));
         if (!currentText) { hint.textContent = '开始练习后提示下一个按键'; return; }
 
-        const { targetChar, queue } = getTypingHint(value);
+        const { targetChar, queue } = getTypingHint(value, composing);
 
         if (targetChar === ' ') {
             document.querySelector('.space-key').classList.add('key-next');
@@ -560,9 +608,14 @@
         if (hit) {
             hit.classList.add('key-next');
             if (key !== String(key).toLowerCase()) {
-                document.querySelectorAll('.keyboard-modifiers .modifier').forEach(node => node.classList.add('key-next'));
+                document.querySelector('.keyboard-modifiers .modifier:first-child').classList.add('key-next');
             }
-            hint.textContent = `下一个按键：${KEY_JAMO[key] || ''} (${String(key).toUpperCase()}${key !== String(key).toLowerCase() ? ' + Shift' : ''})`;
+            if (/^[a-z]$/i.test(targetChar)) {
+                const shiftText = key !== String(key).toLowerCase() ? ' + Shift' : '';
+                hint.textContent = `英文输入：切换到英文/英数模式，再按 ${String(key).toUpperCase()}${shiftText}`;
+            } else {
+                hint.textContent = `下一个按键：${KEY_JAMO[key] || ''} (${String(key).toUpperCase()}${key !== String(key).toLowerCase() ? ' + Shift' : ''})`;
+            }
         } else {
             hint.textContent = targetChar ? `下一个字符：${targetChar}` : '练习完成';
         }
@@ -933,6 +986,17 @@
     // 事件：移动端输入法的 input 可能早于 compositionstart，或 isComposing 为
     // false，只靠事件会把半成品音节误判成已提交字符，导致提示跳字。
     const typingInput = document.getElementById('input');
+    let typingCompositionActive = false;
+    let typingCompositionStartValue = null;
+    let typingCompositionText = '';
+    typingInput.addEventListener('compositionstart', function() {
+        typingCompositionActive = true;
+        typingCompositionStartValue = normalizeTyping(typingInput.value);
+        typingCompositionText = '';
+    });
+    typingInput.addEventListener('compositionupdate', function(e) {
+        typingCompositionText = normalizeTyping(e.data || '');
+    });
     function renderTypingTarget(val, cursorIndex = val.length) {
         let curIdx = Math.min(cursorIndex, currentText.length - 1);
         let html = '';
@@ -959,6 +1023,9 @@
         if (curEl) curEl.scrollIntoView({ block: 'nearest' });
     }
     typingInput.addEventListener('compositionend', function() {
+        typingCompositionActive = false;
+        typingCompositionStartValue = null;
+        typingCompositionText = '';
         // compositionend 与最终 input 事件的先后顺序因浏览器而异，等 DOM 更新后再同步一次
         requestAnimationFrame(function() {
             const val = normalizeTyping(typingInput.value);
@@ -983,8 +1050,9 @@
         }
         // 输入也归一化后再比对（手机智能标点打出的弯引号等按等价字符处理）
         const val = normalizeTyping(e.target.value);
-        updateTypingKeyboard(val);
-        const display = getDisplayProgress(val);
+        const composing = e.isComposing || typingCompositionActive;
+        updateTypingKeyboard(val, composing);
+        const display = getDisplayProgress(val, composing);
         // 允许提交
         document.getElementById('submit-btn').disabled = false;
         // 高亮对错并统计错误（不累计，finish时再统计）
@@ -1535,9 +1603,9 @@
                 addChatMessage('ai', '请先点击 <b>"开始特调"</b> 获取练习素材，我才能帮你分析哦~ ☕');
                 return;
             }
-            msg = '请帮我分析这句韩语的语法结构和词汇。';
+            msg = '请用简体中文为主分析当前练习句：先概括整句意思，再用中文拆解重要词语和语法，说明它们在本句语境中的作用。韩语只用于引用原句、词语和例句，并请紧跟中文释义。';
         } else if (type === 'grammar') {
-            msg = '请随机讲一个韩语语法点，要有例句和简单解释。';
+            msg = '请用简体中文为主随机讲解一个适合初学者的韩语语法点，说明核心意思和常见使用语境，再给出韩语例句及紧跟其后的中文翻译。不要用韩语解释语法。';
         }
         if (msg) {
             document.getElementById('chat-input').value = msg;
