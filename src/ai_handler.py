@@ -514,6 +514,57 @@ def _strip_punct(text):
     return ''.join(ch for ch in text if not unicodedata.category(ch).startswith('P'))
 
 
+def _has_batchim(syllable):
+    """Whether the final Hangul syllable has a 받침 (jongseong)."""
+    if not syllable or not ('가' <= syllable[-1] <= '힣'):
+        return False
+    return (ord(syllable[-1]) - 0xAC00) % 28 != 0
+
+
+def _detect_grammar_rule_ids(target_text, user_input):
+    """Detect grammar patterns by form, independent of the specific noun used."""
+    detected = {}
+    particle_rules = {
+        'wa_gwa_by_batchim': ('와', '과'),
+        'subject_iga_by_batchim': ('가', '이'),
+    }
+    for rule_id, (no_batchim_form, batchim_form) in particle_rules.items():
+        forms_pattern = f'([가-힣]+)({no_batchim_form}|{batchim_form})'
+        target_forms = set(re.findall(forms_pattern, target_text))
+        for stem, particle in re.findall(forms_pattern, user_input):
+            expected = batchim_form if _has_batchim(stem) else no_batchim_form
+            if particle != expected and (stem, expected) in target_forms:
+                detected[rule_id] = particle
+    return detected
+
+
+def _matching_grammar_cases(target_text, user_input, limit=3):
+    """Find curated cases by reusable grammar rules, then exact reviewed forms."""
+    filepath = os.path.join(BASE_DIR, 'data', 'grammar_cases.json')
+    try:
+        with open(filepath, 'r', encoding='utf-8-sig') as f:
+            cases = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"⚠️ 语法案例库读取失败: {e}")
+        return []
+
+    detected_rules = _detect_grammar_rule_ids(target_text, user_input)
+    combined = f"{target_text} {user_input}"
+    matches = []
+    for case in cases:
+        if case.get('review_status') != 'approved':
+            continue
+        rule_id = case.get('rule_id')
+        if (rule_id and rule_id in detected_rules
+                and case.get('rule_variant') in ('*', detected_rules[rule_id])):
+            matches.append(case)
+        elif not rule_id and any(term and term in combined for term in case.get('match_terms', [])):
+            matches.append(case)
+        if len(matches) >= limit:
+            break
+    return matches
+
+
 def analyze_typing_error(target_text, user_input):
     """
     AI 深度纠错逻辑
@@ -539,12 +590,28 @@ def analyze_typing_error(target_text, user_input):
         "explanation 字段必须始终使用简体中文解释，表达清楚、易懂；不要用韩语写解释，也不要中韩夹杂解释。韩语只可用于引用原文、用户写法和正确写法。\n"
         "如果只有一个错误，直接说明，不加序号。如果有多个错误，在 explanation 中逐项说明，每项单独一行，编号严格使用“1. ”、“2. ”、“3. ”，不要使用括号编号、韩语序数词或其他编号格式。\n"
         "每项说明错误位置、用户写法与正确写法，并用简体中文解释相关词义或语法原因；例如区分助词和副词时，要说明它们各自的意思及为何当前句子应使用哪一个。\n"
+        "如果用户写法与原文不同但本身语法成立，应区分“未复现原文”和“语法错误”，不要把表达差异判成语法错误；需要时说明原文形式更自然或符合目标句。\n"
+        "解释否定形式 않다 时，应说明它是 아니하다 的缩约形式；不要说成 안 与 하다 直接合并。\n"
         "如果输入正确，explanation 用简体中文简短肯定，不要添加编号。suggestion 字段填写完整的正确韩语句子。\n"
         "特别注意韩语特有的：助词错误、语尾敬语错误、连音化导致的拼写错误。\n"
+        "若提供已审核的语法案例，只将其作为参考；必须以当前原文、输入和语境独立判断，不得照搬案例结论或扩大适用范围。\n"
         "引号弯直、全角半角、中间点与逗号等纯排版差异不算拼写错误，不必报告。\n"
         "请返回 JSON 格式，包含字段：is_correct, error_type, suggestion, explanation。"
     )
     user_prompt = f"原文：{target_text}\n用户输入：{user_input}"
+    grammar_cases = _matching_grammar_cases(target_text, user_input)
+    if grammar_cases:
+        examples = []
+        for case in grammar_cases:
+            examples.append(
+                f"案例（{case['category']}）：\n"
+                f"原文：{case['target_example']}\n"
+                f"输入：{case['input_example']}\n"
+                f"修正：{case['correction']}\n"
+                f"解释参考：{case['explanation']}"
+                + (f"\n判定处理：{case['judgment_guidance']}" if case.get('judgment_guidance') else "")
+            )
+        user_prompt += "\n\n以下是相似的已审核语法案例，仅供参考：\n" + "\n\n".join(examples)
 
     try:
         response = client.chat.completions.create(

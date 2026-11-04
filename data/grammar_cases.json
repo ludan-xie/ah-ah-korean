@@ -1,0 +1,309 @@
+[
+  {
+    "id": "purpose-eureo-go",
+    "category": "连接语尾",
+    "match_terms": [
+      "받으러고"
+    ],
+    "target_example": "통장을 잃어버려서 재발급 받으러 왔어요.",
+    "input_example": "통장을 잃어버려서 재발급 받으러고 왔어요.",
+    "correction": "재발급 받으러 왔어요",
+    "explanation": "表示来或去做某事的目的时用 -(으)러。-(으)러 后不能再接 고。-(으)려고 也可表示意图，但与表示移动目的的 -(으)러 含义和用法不同。",
+    "review_status": "approved"
+  },
+  {
+    "id": "wa-gwa-president",
+    "category": "助词",
+    "match_terms": [
+      "대통령와"
+    ],
+    "target_example": "이대통령, 오늘 튀르키예 대통령과 정상회담...중동 정세 논의.",
+    "input_example": "이대통령, 오늘 튀르키예 대통령와 정상회담...중동 정세 논의",
+    "correction": "대통령과",
+    "explanation": "并列或伴随助词 와/과 根据前一名词末音节是否带收音选择：带收音用 과，无收音用 와。대통령 的末音节 령 带收音 ㅇ，因此用 대통령과。",
+    "review_status": "approved",
+    "rule_id": "wa_gwa_by_batchim",
+    "rule_variant": "와"
+  },
+  {
+    "id": "wa-gwa-neo",
+    "category": "助词",
+    "match_terms": [
+      "너과"
+    ],
+    "target_example": "멀어지려 애를 쓰는 너와 또 어떻게든 그런 널 붙잡으려는 나의 이 모습이 아파",
+    "input_example": "멀어지리 애를 쓰는 너과 또 어떻게든 그런 널 붙잡으려는 나의 이 모습이 아파",
+    "correction": "너와",
+    "explanation": "너 的末音节无收音，因此并列助词用 와，写作 너와。",
+    "review_status": "approved",
+    "rule_id": "wa_gwa_by_batchim",
+    "rule_variant": "과"
+  },
+  {
+    "id": "topic-vs-subject-heart",
+    "category": "助词",
+    "match_terms": [
+      "마음은 담겨서"
+    ],
+    "target_example": "조각보에는 복을 기원하는 정성스러운 마음이 담겨 있다.",
+    "input_example": "조각보에 복을 기원하는 정성스러운 마음은 담겨서 있다.",
+    "correction": "마음이 담겨 있다",
+    "explanation": "本句里 마음 是 담겨 있다 所描述状态的主体，用主格助词 이。은/는 可用于主题化，不能脱离上下文说 마음은 一概不合语法；本句还需修正 담겨서 있다。",
+    "review_status": "approved"
+  },
+  {
+    "id": "eo-isseo-vs-eoseo-isseo",
+    "category": "连接语尾与状态表达",
+    "match_terms": [
+      "담겨서 있다"
+    ],
+    "target_example": "조각보에는 복을 기원하는 정성스러운 마음이 담겨 있다.",
+    "input_example": "조각보에 복을 기원하는 정성스러운 마음은 담겨서 있다.",
+    "correction": "담겨 있다",
+    "explanation": "本句表达心意被 담다 后形成的状态持续，用 담기다 与 -어 있다 结合的 담겨 있다。-어서 通常连接原因、顺序等关系，不适合表达此处的结果状态。",
+    "review_status": "approved"
+  },
+  {
+    "id": "conditional-vs-simultaneous-pour",
+    "category": "连接语尾",
+    "match_terms": [
+      "부으면 향"
+    ],
+    "target_example": "물을 천천히 부으며 향을 느껴 보세요.",
+    "input_example": "물을 천천히 부으면 향을 느끼 보세요.",
+    "correction": "부으며 향을 느껴 보세요",
+    "explanation": "-(으)면 表示条件；本句表达倒水和感受香气同时进行，用 -(으)며，写作 부으며。느끼다 与 -어 结合后写作 느껴。",
+    "review_status": "approved"
+  },
+  {
+    "id": "daga-during-walking-dog",
+    "category": "连接语尾",
+    "match_terms": [
+      "산책시켜 주차"
+    ],
+    "target_example": "강아지 산책시키다가 주차할 곳을 못 찾았어.",
+    "input_example": "강아지 산책시켜 주차하는 곳이 못 찾았어.",
+    "correction": "산책시키다가 주차할 곳을 못 찾았어",
+    "explanation": "本句表达正在遛狗时发生后续情况，用 -다가，写作 산책시키다가。 산책시켜 是 산책시키다 与 -어 结合的形式，但不表达这里需要的“正在做某事时”。",
+    "review_status": "approved"
+  },
+  {
+    "id": "quotation-mianhada",
+    "category": "引用表达与词形",
+    "match_terms": [
+      "미안한다는 말"
+    ],
+    "target_example": "미안하다는 말로 모든 걸 덮을 수는 없다.",
+    "input_example": "미안한다는 말로 모든 것 덮을 수가 없다.",
+    "correction": "미안하다는 말",
+    "explanation": "这里表示“说抱歉的话”，引用 미안하다 时写作 미안하다는 말，而不是 미안한다는 말。",
+    "review_status": "approved"
+  },
+  {
+    "id": "headline-gareunda",
+    "category": "终结语尾与语体",
+    "match_terms": [
+      "접전지이 가르다"
+    ],
+    "target_example": "보수의 심장도 등돌리나...미중간선거 승부 7개 접전지가 가른다.",
+    "input_example": "보수의 심장도 등돌리나...미중간선거 승부 7개 접전지이 가르다.",
+    "correction": "접전지가 가른다",
+    "explanation": "접전지 末音节无收音，主格助词用 가。 가르다 是词典形；新闻标题中词干 가르- 接简体叙述终结形式 -ㄴ다，写作 가른다。",
+    "review_status": "approved",
+    "rule_id": "subject_iga_by_batchim",
+    "rule_variant": "*"
+  },
+  {
+    "id": "gada-vs-gattaga",
+    "category": "连接语尾与时序",
+    "match_terms": [
+      "시장을 가다가",
+      "넘어지시고 말했다"
+    ],
+    "target_example": "할머니는 시장에 갔다가 넘어지시고 말았다.",
+    "input_example": "할머니는 시장을 가다가 넘어지시고 말했다.",
+    "correction": "시장에 갔다가 넘어지시고 말았다",
+    "explanation": "移动目的地用 에；갔다가 表示去市场后发生后续情况，가다가 表示前往过程中。-고 말다 表示最终发生某结果，말했다 则是“说了”。",
+    "review_status": "approved"
+  },
+  {
+    "id": "barame-fixed-expression",
+    "category": "固定表达与词形",
+    "match_terms": [
+      "바람이 기차",
+      "놓지다"
+    ],
+    "target_example": "아침에 늦게 일어나는 바람에 기차를 놓쳤다.",
+    "input_example": "아침에 늦게 ㅇ러나는 바람이 기차를 놓지다.",
+    "correction": "일어나는 바람에 기차를 놓쳤다",
+    "explanation": "表示因某事导致不理想结果时用惯用表达 -는 바람에。놓치다 的过去式是 놓쳤다。用户输入中也有 자모 拼写错误。",
+    "review_status": "approved"
+  },
+  {
+    "id": "passive-tickets-sold-out",
+    "category": "被动表达",
+    "match_terms": [
+      "표가 다 팔아서"
+    ],
+    "target_example": "주말에 친구랑 영화 보기로 했는데 표가 다 팔려서 다음 회차로 예매했어.",
+    "input_example": "주말에 친구랑 영화 보기로 하는데 표가 다 팔아서 다음 회차로 예매했다.",
+    "correction": "표가 다 팔려서",
+    "explanation": "这里“票”是售卖动作的承受者，使用 팔다 的被动形式 팔리다，连接语尾后写作 팔려서，表示票都卖完了。",
+    "review_status": "approved"
+  },
+  {
+    "id": "do-particle-also",
+    "category": "助词与副词",
+    "match_terms": [
+      "봉투또"
+    ],
+    "target_example": "편의점에서 삼각김밥하고 물 하나 주세요. 그리고 봉투도 하나 주세요.",
+    "input_example": "편의점에서 삼각김밥하고 물 하나 주세요. 그리고 봉투또 하나 주세요.",
+    "correction": "봉투도",
+    "explanation": "도 是表示“也”的助词；또 是表示“又、再”的副词，不能在这里代替助词 도。",
+    "review_status": "approved"
+  },
+  {
+    "id": "close-form-and-genitive-door",
+    "category": "词形与助词",
+    "match_terms": [
+      "닫히였던",
+      "마음에 문"
+    ],
+    "target_example": "닫혀 있던 마음의 문을 열고 숨겨 왔던 나의 진실을 세상 앞에 드러내 보려 해.",
+    "input_example": "닫히였던 마음에 문을 열고 숨겨왔던 나의 진실을 세상 앞에 드러내보려 해.",
+    "correction": "닫혀 있던 마음의 문",
+    "explanation": "닫히다 的相关形式应按含义写作 닫혀 있던 或 닫혔던；닫히였던 是错误活用。这里表示“心之门”，写作 마음의 문。",
+    "review_status": "approved"
+  },
+  {
+    "id": "bichuda-vs-bichida",
+    "category": "易混动词",
+    "match_terms": [
+      "나를 비치는"
+    ],
+    "target_example": "나를 비추는 저 달빛이 너라는 걸 알게 됐어.",
+    "input_example": "나를 비치는 저 달빛이 너라는 것 알게 됐어.",
+    "correction": "나를 비추는",
+    "explanation": "비추다 表示“照亮、映照某物”，本句月光照着“我”，所以用 나를 비추는。비치다 表示光线照到或显现出来，不能在本句中替代带宾语的 비추다。",
+    "review_status": "approved"
+  },
+  {
+    "id": "obligation-and-suggestion-endings",
+    "category": "语尾与句型",
+    "match_terms": [
+      "해서 되는데",
+      "청소는 내일 해"
+    ],
+    "target_example": "빨래 좀 해야 되는데 청소는 내일 하자.",
+    "input_example": "빨래 좀 해서 되는데 청소는 내일 해.",
+    "correction": "해야 되는데; 청소는 내일 하자",
+    "explanation": "해야 되다 表示“必须做、得做”；해서 되다 不能表达这里的义务。句末 하자 是共动形式，表示提议“明天做吧”；해 不能保留原句的提议语气。",
+    "review_status": "approved"
+  },
+  {
+    "id": "alda-conjugation-continuative",
+    "category": "动词活用",
+    "match_terms": [
+      "알어 있었지만"
+    ],
+    "target_example": "후배가 한 잘못을 알고 있었지만 미안해할까 봐 모르는 척했다.",
+    "input_example": "후배가 할 잘못을 알어 있었지만 미안해할까 봐 모른 척했다.",
+    "correction": "알고 있었지만",
+    "explanation": "알다 与 -아/어 结合写作 알아，不写 알어；但本句表示持续知道的状态，应使用 알고 있다，故写作 알고 있었지만。",
+    "review_status": "approved"
+  },
+  {
+    "id": "subject-and-object-marker-employee",
+    "category": "助词",
+    "match_terms": [
+      "직원들을 옮기"
+    ],
+    "target_example": "...직원들이 옮기고 적성에 맞는 일을 주는...",
+    "input_example": "...직원들을 옮기고 적성이 맞는 일을 주다...",
+    "correction": "직원들이; 적성에 맞는; 준다",
+    "explanation": "직원들이 是 옮기다 动作的主体，使用主格助词 이；表示符合某人特质时用 적성에 맞다；句末根据句子语体将 주다 活用为 준다。此案例保留的是审核材料中的片段，具体应用仍需结合完整句子。",
+    "review_status": "approved"
+  },
+  {
+    "id": "eonde-vs-oneunde",
+    "category": "连接语尾与时态",
+    "match_terms": [
+      "비가 온데 우산"
+    ],
+    "target_example": "비가 오는데 우산이 없어.",
+    "input_example": "비가 온데 우산이 없다.",
+    "correction": "비가 오는데 우산이 없어",
+    "explanation": "온데 不能简单当作 오는데 的拼写错误。这里需要表示背景情况的连接语尾 -는데，动词现在时写作 오는데；过去背景可写 왔는데。온 是 오다 的冠形词形，不是这里需要的连接语尾。句末 없어요/없어 等应结合原文语体保持一致。",
+    "review_status": "approved"
+  },
+  {
+    "id": "adnominal-tense-before-noun-and-degree",
+    "category": "冠形词时制与惯用结构",
+    "match_terms": [
+      "어제 보는 공연",
+      "눈물이 난 정도로"
+    ],
+    "target_example": "어제 본 공연은 눈물이 날 정도로 감동적이었다.",
+    "input_example": "어제 보는 공연은 눈물이 난 정도로 감동적이었다.",
+    "correction": "어제 본 공연; 눈물이 날 정도로",
+    "explanation": "本句的 어제 表明观看发生在过去，修饰 공연 时用 보다 的过去冠形词形 본，而 보는 表示现在或持续。表示“到流泪的程度”时使用固定结构 눈물이 날 정도로；난 不适合这个表达。",
+    "review_status": "approved",
+    "source": "打字练习语法纠错情况.docx 示例 3"
+  },
+  {
+    "id": "subject-topic-vs-object-with-adjective-predicate",
+    "category": "句子成分与助词",
+    "match_terms": [
+      "세상을 더 이상 아름답지",
+      "세상은 더 이상 아름답지"
+    ],
+    "target_example": "너를 잃는다면, 세상은 더 이상 아름답지 않을 거야.",
+    "input_example": "너를 잃는다면, 세상을 더 이상 아름답지 않을 거야.",
+    "correction": "세상은 더 이상 아름답지 않을 거야",
+    "explanation": "这里 아름답다 描述“世界”的状态，세상 应作为主题或主语成分使用 은/는（也可视上下文用 이/가）；宾格助词 을/를 会把它标成宾语，不符合这里的句子结构。此判断针对当前谓语和语境，不表示 세상 뒤永远不能接 을/를。",
+    "review_status": "approved",
+    "source": "打字练习 语法纠错情况二.docx 示例 4"
+  },
+  {
+    "id": "ju-contraction-command",
+    "category": "词形变化与句末表达",
+    "match_terms": [
+      "살아주.",
+      "살아줘"
+    ],
+    "target_example": "그러니 제발, 살아줘.",
+    "input_example": "그러니 제발, 살아주.",
+    "correction": "살아줘",
+    "explanation": "주다 与连接语尾 -어 结合为 주어，口语中可缩约为 줘。因此请求“请活下去”时写作 살아줘；살아주 在这里缺少完整的句末形式。",
+    "review_status": "approved",
+    "source": "打字练习 语法纠错情况二.docx 示例 4"
+  },
+  {
+    "id": "ara-vs-araseo-valid-variant",
+    "category": "连接语尾与自然度差异",
+    "match_terms": [
+      "배가 아파 병원에 갔어요"
+    ],
+    "target_example": "오늘 아침부터 배가 아파서 병원에 갔어요.",
+    "input_example": "오늘 아침부터 배가 아파 병원에 갔어요.",
+    "correction": "目标原文使用 아파서；用户写的 아파 在此也可作连接形式，不应说成语法错误",
+    "explanation": "-아/-어 和 -아서/-어서 都可作连接语尾，表示原因或依据时在不少语境中可以互换。此句的 아파 병원에 갔어요 可以成立；若按打字练习要求复现原文，可提示原文写作 아파서，但应说明差异主要是表达选择或自然度，不要断言 아파 不能连接后句。",
+    "judgment_guidance": "如果 is_correct 表示是否与练习原文一致，可判为不一致；explanation 不得将其标为语法错误。",
+    "review_status": "approved",
+    "source": "人工盲评 id.docx；国立国语院 https://www.korean.go.kr/front/onlineQna/onlineQnaView.do?mn_id=73&pageIndex=1&qna_seq=325417"
+  },
+  {
+    "id": "anhda-not-simple-an-hada",
+    "category": "否定形式与拼写",
+    "match_terms": [
+      "안ㅎ으면"
+    ],
+    "target_example": "지금부터라도 대책을 마련하지 않으면 피해가 커질 것이다.",
+    "input_example": "지금부터라도 대책을 마련하지 안ㅎ으면 피해가 커질 것이다.",
+    "correction": "않으면",
+    "explanation": "않다 是 아니하다 的缩约形式，因此表示“如果不……”时写作 않으면。这里可以说明正确形式和错误输入，但不要解释成否定副词 안 与 하다 直接合并成 않。",
+    "review_status": "approved",
+    "source": "人工盲评 id.docx"
+  }
+]
