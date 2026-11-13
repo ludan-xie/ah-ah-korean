@@ -420,12 +420,7 @@ def get_korean_typing_content(difficulty="medium", topic="daily", length="short"
     return _fallback_material(topic, length)
 
 
-def chat_with_barista(user_message, context_text=None, chat_history=None):
-    """
-    AI 咖啡师对话 —— 韩语学习助手
-    context_text: 当前正在练习的韩语句子（可选，用于针对性解答）
-    chat_history: 历史消息列表 [{"role": "user/assistant", "content": "..."}]
-    """
+def _barista_messages(user_message, context_text=None, chat_history=None):
     system_prompt = (
         "你是一名亲切、博学的韩语咖啡师兼韩语导师，名字叫 '바리스타 (barista)'。\n"
         "你的咖啡店里弥漫着咖啡香，你一边手冲咖啡一边回答客人关于韩语的任何问题。\n"
@@ -468,10 +463,19 @@ def chat_with_barista(user_message, context_text=None, chat_history=None):
         user_content = f"【当前正在练习的韩语句子】\n{context_text}\n\n【用户提问】\n{user_message}"
 
     messages.append({"role": "user", "content": user_content})
+    return messages
 
+
+def chat_with_barista(user_message, context_text=None, chat_history=None):
+    """
+    AI 咖啡师对话 —— 韩语学习助手
+    context_text: 当前正在练习的韩语句子（可选，用于针对性解答）
+    chat_history: 历史消息列表 [{"role": "user/assistant", "content": "..."}]
+    """
     if client is None:
         return {"reply": "咖啡师今天没开门（服务端未配置 API Key），先用素材练一练吧 ☕",
                 "error": "DEEPSEEK_API_KEY not configured"}
+    messages = _barista_messages(user_message, context_text, chat_history)
 
     # 对话是这个站点里最需要推理的场景（拆句子、比语法点），所以显式开着思考模式。
     # 代价是推理链和正文共用 max_tokens 预算：预算被推理吃光时 content 会直接是空串
@@ -504,6 +508,30 @@ def chat_with_barista(user_message, context_text=None, chat_history=None):
     except Exception as e:
         print(f"AI 对话出错: {e}")
         return {"reply": "抱歉，咖啡机好像出了点故障…请稍后再试 ☕💦", "error": str(e)}
+
+
+def stream_chat_with_barista(user_message, context_text=None, chat_history=None):
+    """流式生成咖啡师回复；关闭思考模式以尽快返回首段正文。"""
+    if client is None:
+        raise RuntimeError("DEEPSEEK_API_KEY not configured")
+
+    messages = _barista_messages(user_message, context_text, chat_history)
+    response = client.chat.completions.create(
+        model=MODEL,
+        messages=messages,
+        max_tokens=CHAT_MAX_TOKENS,
+        temperature=0.8,
+        extra_body=NO_THINKING,
+        stream=True,
+    )
+    for chunk in response:
+        choices = getattr(chunk, "choices", None)
+        if not choices:
+            continue
+        delta = getattr(choices[0], "delta", None)
+        content = getattr(delta, "content", None) if delta else None
+        if content:
+            yield content
 
 
 def _strip_punct(text):

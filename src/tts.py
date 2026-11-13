@@ -28,7 +28,11 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 PROVIDER_TAG = 'edge'
 VOICE = 'ko-KR-SunHiNeural'
-RATE = '-15%'           # 稍慢语速，便于跟读（与原前端 speechSynthesis 的 rate 0.85 对齐）
+LANG_VOICES = {
+    'ko': VOICE,
+    'zh': 'zh-CN-XiaoxiaoNeural',
+}
+RATE = '+0%'            # 常速，避免对话朗读听起来拖沓
 MAX_TEXT_LEN = 300      # 素材最长实测 174 字，留足余量
 SYNTH_TIMEOUT = 10      # 秒；gunicorn 只有 2 个 sync worker，挂死必须变成有界失败
 CACHE_DIR = os.path.join(BASE_DIR, 'instance', 'tts_cache')
@@ -48,14 +52,14 @@ def is_available():
     return edge_tts is not None
 
 
-def _cache_path(text):
-    key = hashlib.sha1(f'{PROVIDER_TAG}|{VOICE}|{RATE}|{text}'.encode('utf-8')).hexdigest()
+def _cache_path(text, voice=VOICE):
+    key = hashlib.sha1(f'{PROVIDER_TAG}|{voice}|{RATE}|{text}'.encode('utf-8')).hexdigest()
     return os.path.join(CACHE_DIR, key + '.mp3')
 
 
-def _synthesize_to_file(text, path):
+def _synthesize_to_file(text, path, voice=VOICE):
     """调用 edge-tts 生成 mp3 文件。save 在 6.x/7.x 都是协程，用 isawaitable 兼容未来形状。"""
-    comm = edge_tts.Communicate(text, VOICE, rate=RATE,
+    comm = edge_tts.Communicate(text, voice, rate=RATE,
                                 connect_timeout=5, receive_timeout=10)
     result = comm.save(path)
     if inspect.isawaitable(result):
@@ -88,25 +92,27 @@ def _prune_cache():
             pass
 
 
-def is_cached(text):
+def is_cached(text, voice=VOICE):
     """该文本是否已有可用缓存（不触发合成）。"""
-    path = _cache_path(text)
+    path = _cache_path(text, voice)
     return os.path.exists(path) and os.path.getsize(path) >= MIN_AUDIO_BYTES
 
 
-def get_audio_path(text):
+def get_audio_path(text, voice=VOICE):
     """返回可发送的 mp3 文件路径（缓存命中零联网）；失败抛 TtsError。"""
     if not is_available():
         raise TtsError('TTS 依赖未安装')
-    cached = _cache_path(text)
-    if is_cached(text):
+    if voice not in LANG_VOICES.values():
+        raise TtsError('不支持的语音')
+    cached = _cache_path(text, voice)
+    if is_cached(text, voice):
         return cached
     os.makedirs(CACHE_DIR, exist_ok=True)
     # 先写临时文件，成功后再 os.replace 原子改名，避免半截文件被当成缓存命中
     fd, tmp = tempfile.mkstemp(suffix='.part', dir=CACHE_DIR)
     os.close(fd)
     try:
-        future = _EXECUTOR.submit(_synthesize_to_file, text, tmp)
+        future = _EXECUTOR.submit(_synthesize_to_file, text, tmp, voice)
         future.result(timeout=SYNTH_TIMEOUT)
     except Exception as e:
         try:

@@ -59,7 +59,8 @@ tests/test_app.py            — 测试
 | `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
 | `/api/describe` | POST | 🔒 照片拉花图片描述评分（图片不保存） |
 | `/api/tts` | GET/POST | 朗读音频（服务端 TTS 兜底；GET 给前端 `<audio>`，POST 给运维 curl） |
-| `/api/chat` | POST | AI 咖啡师对话（带练习句上下文 + 最近 10 轮历史） |
+| `/api/chat` | POST | 🔒 AI 咖啡师非流式对话（带练习句上下文 + 最近 10 轮历史） |
+| `/api/chat/stream` | POST | 🔒 AI 咖啡师流式回复（关闭思考以降低首段延迟） |
 | `/api/analyze` | POST | AI 对比原文和用户输入，返回纠错分析 |
 | `/api/save` | POST | 🔒 保存打字成绩 |
 | `/api/history` | GET | 🔒 返回本人历史打字记录 |
@@ -75,16 +76,17 @@ tests/test_app.py            — 测试
 
 **思考模式显式声明**：`NO_THINKING = {"thinking": {"type": "disabled"}}` / `THINKING = {"thinking": {"type": "enabled"}}`，通过 `extra_body` 传入。实测生成任务开思考 63 output tokens（其中 59 是推理链）、关掉只要 3 tokens，延迟从 6.7s 降到 1.6s，质量无差异。
 
-三个入口函数：
+主要能力函数：
 
 - `get_korean_typing_content(difficulty, topic, length, exclude=None)` — topic 为 `lyrics` / `drama` / `topik` / `news` 时优先查本地 JSON 素材库（难度与长度标注都匹配才算命中）；无命中或其他题材（daily, coffee）调用 DeepSeek 生成，带字数校验和最多 5 次重试，失败后多级兜底到硬编码文本（`_fallback_material()`）。生成结果先经 `clean_content()` 归一化、再经 `_merge_sentences()` 把模型返回的多条 sentences **合并成一条**才校验长度（模型习惯把一条素材拆成 2-3 个对象，只看 `sentences[0]` 会把「合计 41 字」误判成「首句 23 字不合格」，重试 5 次耗尽后配占位译文返回——这就是前端「有韩语句子、译文显示 (自动生成)」的成因）。重试耗尽时保留模型给出的真译文，缺译文再用 `_translate_text()` 补一次纯翻译；两者都失败才退回 `_fallback_material()`，**任何路径都不输出占位译文**。**关思考**，不设 `max_tokens`。
   - `exclude` 是「已练过」的素材指纹集合（`content_key()` = md5 前 16 位），命中的本地条目会被跳过。**`news` 是例外**：本地格子耗尽后从同格子 `random.choice` 重抽，**不调模型**（新闻正文必须真实，不能让 AI 编造韩联社报道）；只有 `drama` / `lyrics` / `topik` 才是「全部跳过 → 落到 AI 生成」。仅 `/api/generate` 对 `topic=news` 传入。
   - 清单的存放位置按身份分两路（`app.py`）：**登录用户写 `news_seen` 表**（`user_id` + `content_key`，上限 `NEWS_SEEN_DB_MAX=200`，超了按 `id DESC` 剪枝），关浏览器、换设备、退出重登都不会清零；**匿名访客只能存 session**（`NEWS_SEEN_KEY`，上限 `NEWS_SEEN_MAX=20` 条），关浏览器即失效。登录/注册时 `_merge_session_news()` 把匿名期间的清单并入账号。两条路都只存指纹不存原文。
   - 新闻库各（难度+长度）格子条数很不均：`medium/short` 通常上百条，`easy` 只有十几条。匿名 20 条上限装不下整个格子，所以「练完之前不重样」只有登录用户能完整成立——写测试时别拿匿名 client 去遍历整格。
-- `chat_with_barista(user_message, context_text, chat_history)` — AI 咖啡师对话，中韩双语讲解语法词汇，可带当前练习句和最近 10 轮历史。**开思考**（拆句子/比语法点用得上），`max_tokens=3000`（推理与正文共用预算），预算耗尽自动关思考重试一次。
+- `chat_with_barista(user_message, context_text, chat_history)` — 兼容的非流式 AI 咖啡师接口，带练习句上下文和最近 10 轮历史。**开思考**，`max_tokens=3000`，预算耗尽自动关思考重试一次。
+- `stream_chat_with_barista(...)` — `/api/chat/stream` 使用的流式接口，共用相同 prompt，关闭思考模式以尽快返回正文；前端以 `textContent` 增量渲染。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**。纯标点差异（全角/半角、引号弯直）由 `_strip_punct()` 做确定性判定，不进模型；只去标点不去空格，띄어쓰기 错误仍会被判错。
 
-无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，三个入口各自降级（本地库 → 硬编码素材 / 兜底文案），进程照常启动。
+无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，生成/纠错/非流式对话各自降级（本地库 → 硬编码素材 / 兜底文案），流式对话接口返回 503；进程照常启动。
 
 素材长度标准：TOPIK 按真题文档分界（短 ≤45 / 长 >45 字）；`news` 按素材形态分（short=新闻标题 ≤50 有效字符 / long=正文段落 80-120 有效字符，见 `scripts/fetch_news.py`）；其余题材与前端标签一致（短 5-25 / 长 26-50 字）。
 
@@ -92,7 +94,9 @@ tests/test_app.py            — 测试
 
 ### 朗读（`src/tts.py` + `ah-ah.html` 朗读区块）
 
-原生 Web Speech API 优先；微信内置浏览器不实现该 API、部分设备没有韩语音色、语音引擎假死时，前端自动改播服务端合成音频（`GET /api/tts?text=...`）。后端用 edge-tts（`ko-KR-SunHiNeural`，rate -15%），结果缓存在 `instance/tts_cache/`。
+原生 Web Speech API 优先；微信内置浏览器不实现该 API、部分设备没有韩语音色、语音引擎假死时，前端自动改播服务端合成音频（`GET /api/tts?text=...`）。后端用 edge-tts（`ko-KR-SunHiNeural`，rate +0%），结果缓存在 `instance/tts_cache/`。`/api/tts` 也支持 `lang=ko|zh`，供咖啡师回复按韩文/中文字符分段选择对应音色。咖啡师回复只在用户点击朗读后播放；已生成句子与模型后续生成并行处理，不要改成默认自动播放。对话语音提供从头朗读、继续朗读和暂停控件。
+咖啡师流式回复由 `src/text_normalize.py:extract_prosodic_chunks()` 按韩语连接语尾（AP）和句末（IP）发出语音块；当前 edge-tts 会转义输入中的 `<`/`>`，不要直接传自定义 `<break>` SSML。前端按块间短暂停顿连续播放，避免整段等完才开始合成。
+流式回复到达前端后会按序预热 TTS 音频（单个在途请求），用户点击时优先复用内存中的音频 Blob；此举会为未点击朗读的回复也生成音频，若要降低 TTS 请求量，应调整 `prewarmChatSpeech()` 的预热范围。
 
 前端两个不能碰的约束：① `primeAudio()` 必须在点击处理器的同步段调用（iOS/微信要求手势内解锁音频元素）；② 所有朗读异步续点都有 `speakSeq` 代际守卫，重构时别丢。
 

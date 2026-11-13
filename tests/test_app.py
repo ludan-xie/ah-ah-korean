@@ -121,6 +121,36 @@ class TestHistoryAPI:
         assert client.get('/api/history').status_code == 401
 
 
+class TestStreamingChatAPI:
+    def test_stream_returns_incremental_sse(self, auth_client, monkeypatch):
+        import app as app_module
+        monkeypatch.setattr(app_module.ai_handler, 'client', object())
+        monkeypatch.setattr(
+            app_module.ai_handler, 'stream_chat_with_barista',
+            lambda *args, **kwargs: iter(['첫 문장. ', '第二句。']))
+        response = auth_client.post('/api/chat/stream', json={
+            'message': '안녕하세요', 'history': []
+        })
+        assert response.status_code == 200
+        assert response.mimetype == 'text/event-stream'
+        body = response.get_data(as_text=True)
+        assert '"type": "delta"' in body
+        assert '"type": "speech"' in body
+        assert '첫 문장. ' in body
+        assert '第二句。' in body
+        assert '"type":"done"' in body
+
+    def test_stream_requires_login(self, client):
+        response = client.post('/api/chat/stream', json={'message': 'hi'})
+        assert response.status_code == 401
+
+    def test_stream_rejects_malformed_history(self, auth_client):
+        response = auth_client.post('/api/chat/stream', json={
+            'message': '안녕하세요', 'history': ['bad history']
+        })
+        assert response.status_code == 400
+
+
 class TestGenerateAPI:
     def test_generate_lyrics(self, client):
         r = client.post('/api/generate', json={
@@ -219,6 +249,23 @@ class TestMaterialPurity:
         assert js_keys == set(MAP), (
             f'仅前端有: {sorted(js_keys - set(MAP))}；仅后端有: {sorted(set(MAP) - js_keys)}')
 
+    def test_extracts_korean_prosodic_boundaries(self):
+        from src.text_normalize import extract_prosodic_chunks
+        chunks, remainder = extract_prosodic_chunks(
+            '비가 와서 우산이 없어요. 비가 오지만 친구를 만났어요.', final=True)
+        assert [chunk['text'] for chunk in chunks] == [
+            '비가 와서', '우산이 없어요.', '비가 오지만', '친구를 만났어요.'
+        ]
+        assert [chunk['boundary'] for chunk in chunks] == ['ap', 'ip', 'ap', 'ip']
+        assert [chunk['pause_ms'] for chunk in chunks] == [40, 240, 40, 240]
+        assert remainder == ''
+
+    def test_keeps_unfinished_stream_tail(self):
+        from src.text_normalize import extract_prosodic_chunks
+        chunks, remainder = extract_prosodic_chunks('비가 와서 우산')
+        assert chunks == [{'text': '비가 와서', 'boundary': 'ap', 'pause_ms': 40}]
+        assert remainder == '우산'
+
 
 class TestTtsAPI:
     """服务端 TTS 接口（不打真实微软接口：monkeypatch 合成与缓存目录）"""
@@ -228,9 +275,11 @@ class TestTtsAPI:
         from src import tts
         monkeypatch.setattr(tts, 'CACHE_DIR', str(tmp_path / 'tts_cache'))
         self.calls = []
+        self.voices = []
 
-        def fake_synth(text, path):
+        def fake_synth(text, path, voice=tts.VOICE):
             self.calls.append(text)
+            self.voices.append(voice)
             with open(path, 'wb') as f:
                 f.write(b'ID3' + b'\x00' * 500)
 
@@ -251,13 +300,28 @@ class TestTtsAPI:
         assert r2.data == r.data
         assert len(self.calls) == 1
 
+    def test_chinese_voice_has_a_separate_cache(self, client):
+        from src import tts
+        if not tts.is_available():
+            pytest.skip('本机未安装 edge-tts')
+        zh = client.get('/api/tts', query_string={'text': '你好', 'lang': 'zh'})
+        assert zh.status_code == 200
+        assert self.voices[-1] == tts.LANG_VOICES['zh']
+        assert client.get('/api/tts', query_string={'text': '你好', 'lang': 'zh'}).status_code == 200
+        assert len(self.calls) == 1
+        assert client.get('/api/tts', query_string={'text': '你好'}).status_code == 200
+        assert len(self.calls) == 2
+        assert self.voices[-1] == tts.LANG_VOICES['ko']
+
     def test_post_and_validation(self, client):
         from src import tts
         if not tts.is_available():
             pytest.skip('本机未安装 edge-tts')
         assert client.post('/api/tts', json={'text': '안녕'}).status_code == 200
+        assert client.get('/api/tts?text=hello&lang=xx').status_code == 400
         assert client.get('/api/tts?text=').status_code == 400
         assert client.post('/api/tts', json={}).status_code == 400
+        assert client.post('/api/tts', json={'text': ['not', 'text']}).status_code == 400
         too_long = '가' * (tts.MAX_TEXT_LEN + 1)
         assert client.post('/api/tts', json={'text': too_long}).status_code == 400
 
@@ -272,7 +336,7 @@ class TestTtsAPI:
         if not tts.is_available():
             pytest.skip('本机未安装 edge-tts')
 
-        def boom(text, path):
+        def boom(text, path, voice=None):
             raise RuntimeError('boom')
 
         monkeypatch.setattr(tts, '_synthesize_to_file', boom)
@@ -548,6 +612,53 @@ class TestSpeakFrontendContract:
         assert 'primeAudio()' in html
         assert "typeof window.speechSynthesis.speak === 'function'" in html
 
+    def test_chat_tts_strips_markdown_asterisks(self):
+        html = self._html()
+        assert 'function cleanChatSpeechText(text)' in html
+        assert ".replace(/\\*+/g, '')" in html
+        assert 'state.buffer += cleanChatSpeechText(text);' in html
+        assert 'cleanChatSpeechText(reply);' in html
+        assert 'chatHistory.push({role: \'assistant\', content: reply});' in html
+        assert 'cleanChatSpeechText(reply)' in html
+
+    def test_chat_tts_skips_punctuation_only_segments(self):
+        html = self._html()
+        assert "if (/[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9\\u3400-\\u9fff]/.test(text))" in html
+
+    def test_chat_tts_prefetches_next_segment_during_playback(self):
+        html = self._html()
+        assert 'async function nextChatSpeechBlob(state)' in html
+        assert 'pending = nextChatSpeechBlob(state).then(' in html
+        assert 'await playChatAudio(result.value.blob, seq);' in html
+
+    def test_chat_tts_prewarm_audio_before_playback(self):
+        html = self._html()
+        assert 'replySpeech.prewarm = true;' in html
+        assert 'if (state.prewarm) prewarmChatSpeech(state);' in html
+        assert 'async function prewarmChatSpeech(state)' in html
+        assert 'while (batch.length < 2 && state.prewarmCursor < state.segments.length)' in html
+        assert 'async function getChatAudio(state, index, seq, checkSequence)' in html
+        assert 'getChatAudio(state, index, seq, true)' in html
+
+    def test_chat_tts_retries_transient_errors_without_skipping_segment(self):
+        html = self._html()
+        assert 'for (let attempt = 0; attempt < 2; attempt++)' in html
+        assert 'if (response.status < 500 || attempt === 1)' in html
+        assert 'pending = fetchChatAudio(state.segments[index], seq, checkSequence);' in html
+        assert 'state.fetchCursor = Math.max(state.fetchCursor, index + 1);' in html
+        assert 'state.cursor = result.value.index + 1;' in html
+
+    def test_chat_tts_has_restart_continue_and_pause_controls(self):
+        html = self._html()
+        assert "restartButton.textContent = '⏮ 从头朗读';" in html
+        assert "continueButton.textContent = '▶ 继续朗读';" in html
+        assert 'function pauseChatSpeech(state)' in html
+        assert 'state.fetchCursor = state.cursor;' in html
+
+    def test_tts_uses_normal_rate(self):
+        from src import tts
+        assert tts.RATE == '+0%'
+
 
 class TestKeyboardHintContract:
     """键盘提示的契约护栏：必须从输入值反推，不能退回 composition 事件依赖"""
@@ -594,8 +705,7 @@ class TestAIGeneratedContentCleaned:
 class TestAIModelConfig:
     """模型名与思考模式的护栏
 
-    改动前三个函数各自硬编码 'deepseek-v4-flash' / 'deepseek-chat'：
-    前者已退役、后者已停用，官方收回后三个功能会同时静默降级。
+    所有 AI 请求都必须复用配置的模型名，并明确思考模式。
     """
 
     def _stub(self, monkeypatch, payload, captured):
@@ -629,6 +739,28 @@ class TestAIModelConfig:
         assert h.chat_with_barista('hi')['reply'] == '안녕하세요'
         assert captured[-1]['model'] == h.MODEL
         assert captured[-1]['extra_body'] == {'thinking': {'type': 'enabled'}}
+
+    def test_stream_chat_disables_thinking_and_yields_deltas(self, monkeypatch):
+        import types
+        from src import ai_handler
+        captured = []
+
+        class _Completions:
+            def create(self, **kwargs):
+                captured.append(kwargs)
+                return iter([
+                    types.SimpleNamespace(choices=[types.SimpleNamespace(
+                        delta=types.SimpleNamespace(content='첫 문장'))]),
+                    types.SimpleNamespace(choices=[types.SimpleNamespace(
+                        delta=types.SimpleNamespace(content=' 이어집니다'))]),
+                ])
+
+        stub = types.SimpleNamespace(chat=types.SimpleNamespace(completions=_Completions()))
+        monkeypatch.setattr(ai_handler, 'client', stub)
+        assert ''.join(ai_handler.stream_chat_with_barista('hi')) == '첫 문장 이어집니다'
+        assert captured[0]['stream'] is True
+        assert captured[0]['model'] == ai_handler.MODEL
+        assert captured[0]['extra_body'] == ai_handler.NO_THINKING
 
     def test_analyze_punct_only_short_circuits(self, monkeypatch):
         captured = []
@@ -720,5 +852,3 @@ class TestTranslationNeverLost:
         assert item['translation'] == repair
         assert '(自动生成)' not in item['translation']
         assert calls[-1]['temperature'] == 0.2, '最后那次应当是纯翻译请求'
-
-
