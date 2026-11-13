@@ -12,10 +12,11 @@ try:
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
     pass
-from flask import Flask, request, jsonify, send_from_directory, send_file, session, render_template, make_response
+from flask import Flask, Response, request, jsonify, send_from_directory, send_file, session, render_template, make_response
 from flask_cors import CORS
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
+from src.text_normalize import extract_prosodic_chunks
 
 load_dotenv()
 
@@ -620,18 +621,26 @@ def describe_image():
 def tts_audio():
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
-        text = (data.get('text') or '').strip()
+        raw_text = data.get('text')
+        lang = data.get('lang') or 'ko'
     else:
         # GET 是前端主路径：<audio src="/api/tts?text=..."> 直接吃浏览器 HTTP 缓存
-        text = (request.args.get('text') or '').strip()
+        raw_text = request.args.get('text')
+        lang = request.args.get('lang') or 'ko'
+    text = raw_text.strip() if isinstance(raw_text, str) else ''
     if not text:
         return jsonify({"error": "text 不能为空"}), 400
+    if not isinstance(lang, str):
+        return jsonify({"error": "不支持的语音类型"}), 400
+    voice = tts.LANG_VOICES.get(lang)
+    if not voice:
+        return jsonify({"error": "不支持的语音类型"}), 400
     if len(text) > tts.MAX_TEXT_LEN:
         return jsonify({"error": f"text 过长（上限 {tts.MAX_TEXT_LEN} 字）"}), 400
     if not tts.is_available():
         return jsonify({"error": "服务端朗读暂不可用"}), 503
     try:
-        path = tts.get_audio_path(text)
+        path = tts.get_audio_path(text, voice=voice)
     except tts.TtsError:
         return jsonify({"error": "语音合成失败，请稍后再试"}), 502
     resp = send_file(path, mimetype='audio/mpeg', conditional=True)
@@ -658,6 +667,75 @@ def chat():
     except Exception as e:
         print(f"对话接口出错: {e}")
         return jsonify({"reply": "抱歉，咖啡师暂时不在，请稍后再试~", "error": str(e)}), 500
+
+
+@app.route('/api/chat/stream', methods=['POST'])
+@login_required
+def chat_stream():
+    data = request.get_json(silent=True) or {}
+    raw_message = data.get('message')
+    raw_context = data.get('context') or ''
+    history = data.get('history') or []
+
+    if not isinstance(raw_message, str) or not isinstance(raw_context, str):
+        return jsonify({"error": "消息格式不正确"}), 400
+    if not isinstance(history, list) or any(
+            not isinstance(item, dict)
+            or item.get('role') not in ('user', 'assistant')
+            or not isinstance(item.get('content'), str)
+            for item in history):
+        return jsonify({"error": "对话历史格式不正确"}), 400
+
+    message = raw_message.strip()
+    context = raw_context.strip()
+    if not message:
+        return jsonify({"error": "消息不能为空"}), 400
+    if len(message) > 500:
+        return jsonify({"error": "消息过长，请控制在500字以内"}), 400
+    if ai_handler.client is None:
+        return jsonify({"error": "AI 咖啡师未配置，请稍后再试"}), 503
+
+    def generate():
+        has_content = False
+        speech_buffer = ''
+        try:
+            for text in ai_handler.stream_chat_with_barista(
+                    message, context_text=context or None, chat_history=history):
+                has_content = True
+                speech_buffer += text
+                yield 'data: ' + json.dumps(
+                    {"type": "delta", "text": text}, ensure_ascii=False) + '\n\n'
+                speech_chunks, speech_buffer = extract_prosodic_chunks(speech_buffer)
+                for chunk in speech_chunks:
+                    yield 'data: ' + json.dumps({
+                        "type": "speech",
+                        **chunk,
+                    }, ensure_ascii=False) + '\n\n'
+            if has_content:
+                speech_chunks, speech_buffer = extract_prosodic_chunks(speech_buffer, final=True)
+                for chunk in speech_chunks:
+                    yield 'data: ' + json.dumps({
+                        "type": "speech",
+                        **chunk,
+                    }, ensure_ascii=False) + '\n\n'
+                yield 'data: {"type":"done"}\n\n'
+            else:
+                yield 'data: ' + json.dumps({
+                    "type": "error",
+                    "message": "咖啡师没有生成回复，请换个说法再试 ☕"
+                }, ensure_ascii=False) + '\n\n'
+        except Exception as exc:
+            print(f"流式对话失败: {type(exc).__name__}")
+            yield 'data: ' + json.dumps({
+                "type": "error",
+                "message": "咖啡师暂时不在线，请稍后再试 ☕"
+            }, ensure_ascii=False) + '\n\n'
+
+    response = Response(generate(), mimetype='text/event-stream')
+    response.headers['Cache-Control'] = 'no-cache'
+    response.headers['X-Accel-Buffering'] = 'no'
+    return response
+
 
 # ---- AI纠错 ----
 @app.route('/api/analyze', methods=['POST'])

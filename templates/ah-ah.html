@@ -836,55 +836,137 @@
     }
 
     // 播放服务端音频。必须同步调用（原因见 primeAudio 的注释）
-    function serverPlay(text) {
+    function serverPlay(text, onDone) {
         let mySeq = speakSeq;
         let el = getAudioEl();
+        let finished = false;
+        function finish() {
+            if (finished) return;
+            finished = true;
+            clearTimeout(serverWatchdog);
+            if (mySeq !== speakSeq) return;
+            setSpeakState('idle');
+            if (typeof onDone === 'function') onDone();
+        }
         setSpeakState('pending');
         el.src = ttsUrl(text);
         el.currentTime = 0;
+        el.onended = function() {
+            if ((el.getAttribute('src') || '').indexOf('/api/tts') !== 0) return;
+            finish();
+        };
+        el.onerror = function() {
+            if ((el.getAttribute('src') || '').indexOf('/api/tts') !== 0) return;
+            finish();
+            showToast('朗读暂不可用，请稍后再试', 'error');
+        };
         try {
             let p = el.play();
             if (p && p.catch) p.catch(function() { /* 失败统一走 error 事件 */ });
         } catch (e) {
-            setSpeakState('idle');
+            finish();
             showToast('朗读暂不可用，请稍后再试', 'error');
         }
         // 看门狗：既不 playing 也不 error 的静默挂起（网络卡死）兜底
         clearTimeout(serverWatchdog);
         serverWatchdog = setTimeout(function() {
             if (mySeq !== speakSeq) return;
-            if (el.readyState < 3 && el.paused) {
-                setSpeakState('idle');
+            if (!finished && el.readyState < 3 && el.paused) {
+                finish();
                 showToast('朗读暂不可用，请稍后再试', 'error');
             }
         }, 12000);
     }
 
     // ---- 朗读主流程 ----
+    function splitTextForSpeech(text) {
+        const raw = String(text || '').replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!raw) return [];
+
+        const chunks = [];
+        let buf = '';
+        for (let i = 0; i < raw.length; i++) {
+            const ch = raw[i];
+            buf += ch;
+            const isSentenceEnd = /[.!?。！？…]/.test(ch);
+            const isPause = /[,，、;；:：]/.test(ch);
+            const next = raw[i + 1] || '';
+            if (isSentenceEnd || (isPause && (next === ' ' || next === '' || /[가-힣A-Za-z0-9]/.test(next)))) {
+                const chunk = buf.trim();
+                if (chunk) chunks.push(chunk);
+                buf = '';
+            }
+        }
+        if (buf.trim()) chunks.push(buf.trim());
+
+        const finalChunks = [];
+        for (const chunk of chunks) {
+            const trimmed = chunk.trim();
+            if (!trimmed) continue;
+            if (trimmed.length <= 80) {
+                finalChunks.push(trimmed);
+                continue;
+            }
+            let current = '';
+            const parts = trimmed.split(/(\s+)/);
+            for (const part of parts) {
+                if (!part) continue;
+                const next = current + part;
+                if (next.length <= 80) {
+                    current = next;
+                } else {
+                    if (current.trim()) finalChunks.push(current.trim());
+                    current = part;
+                }
+            }
+            if (current.trim()) finalChunks.push(current.trim());
+        }
+        return finalChunks.filter(Boolean);
+    }
+
     function speakText(text) {
-        if (!text) return;
+        const segments = splitTextForSpeech(text);
+        if (!segments.length) return;
+
         let mySeq = ++speakSeq;
         stopAllAudio();
         setSpeakState('pending');
-        // ① 浏览器没有 Web Speech API（微信）：直接服务端（此刻仍在手势同步段内）
-        if (!HAS_TTS) {
-            serverPlay(text);
-            return;
-        }
-        // ② 原生可用：等语音列表就绪后选韩语音色；③ 没有韩语音色 → 服务端
-        waitForVoices(function() {
+
+        function playNextSegment(index) {
             if (mySeq !== speakSeq) return;
-            let voice = pickKoreanVoice(false);
-            if (!voice) {
-                // 原来会用中/英嗓子硬念韩文，现在直接服务端（音质好得多）
-                serverPlay(text);
+            const segment = segments[index];
+            if (!segment) {
+                setSpeakState('idle');
                 return;
             }
-            speakWith(text, voice, voice.localService);
-        });
+
+            // ① 浏览器没有 Web Speech API（微信）：按句子逐段服务端朗读
+            if (!HAS_TTS) {
+                serverPlay(segment, function() {
+                    playNextSegment(index + 1);
+                });
+                return;
+            }
+
+            waitForVoices(function() {
+                if (mySeq !== speakSeq) return;
+                let voice = pickKoreanVoice(false);
+                if (!voice) {
+                    serverPlay(segment, function() {
+                        playNextSegment(index + 1);
+                    });
+                    return;
+                }
+                speakWith(segment, voice, voice.localService, function() {
+                    playNextSegment(index + 1);
+                });
+            });
+        }
+
+        playNextSegment(0);
     }
 
-    function speakWith(text, voice, isFinal) {
+    function speakWith(text, voice, isFinal, onDone) {
         let mySeq = speakSeq;
         speechSynthesis.cancel();  // 连点不叠加，取消上一次
         let u = new SpeechSynthesisUtterance(text);
@@ -893,6 +975,15 @@
         if (voice) u.voice = voice;
 
         let done = false, timer = null;
+        let finish = function() {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            if (mySeq !== speakSeq) return;
+            setSpeakState('idle');
+            if (typeof onDone === 'function') onDone();
+        };
+
         // 本地音色几乎立刻出声；网络音色要等厂商服务器返回，给宽一点
         let waitMs = isFinal ? 3000 : 1500;
 
@@ -902,7 +993,9 @@
             done = true;
             clearTimeout(timer);
             if (mySeq !== speakSeq) return;
-            serverPlay(text);
+            serverPlay(text, function() {
+                if (typeof onDone === 'function') onDone();
+            });
         };
         let retryLocal = function() {
             if (done) return;
@@ -910,7 +1003,7 @@
             clearTimeout(timer);
             if (mySeq !== speakSeq) return;
             let local = pickKoreanVoice(true);
-            if (local) speakWith(text, local, true);
+            if (local) speakWith(text, local, true, onDone);
             else fallbackToServer();  // 没有本地音色就别用中/英嗓子硬念，直接服务端
         };
 
@@ -920,10 +1013,7 @@
             setSpeakState('speaking');
         };
         u.onend = function() {
-            if (mySeq !== speakSeq) return;
-            done = true;
-            clearTimeout(timer);
-            setSpeakState('idle');
+            finish();
         };
         u.onerror = function(e) {
             if (mySeq !== speakSeq) return;
@@ -1492,7 +1582,9 @@
                 localStorage.setItem('chatHistory', JSON.stringify(cleaned));
             }
             chatHistory = cleaned.slice(-20);
-            chatHistory.forEach(function(msg) { addChatMessage(msg.role, msg.content); });
+            chatHistory.forEach(function(msg) {
+                addChatMessage(msg.role, msg.content, msg.role === 'assistant');
+            });
         } catch (e) {}
     }
     loadChatHistory();
@@ -1508,14 +1600,325 @@
             '也可以直接在下面自由提问~</div>';
     }
 
-    function addChatMessage(role, text) {
+    function addChatMessage(role, text, withSpeech) {
         let container = document.getElementById('chat-messages');
         let div = document.createElement('div');
         // 实时消息传 'ai'，从历史恢复时传的是存储用的 'assistant'，两者都算 AI 气泡
         div.className = 'chat-bubble ' + (role === 'ai' || role === 'assistant' ? 'ai-bubble' : 'user-bubble');
-        div.innerHTML = text.replace(/\n/g, '<br>');
+        const textNode = document.createElement('span');
+        textNode.className = 'chat-message-text';
+        textNode.textContent = text;
+        div.appendChild(textNode);
+        div.style.whiteSpace = 'pre-wrap';
         container.appendChild(div);
         container.scrollTop = container.scrollHeight;
+        if (withSpeech && text) {
+            const speechState = createChatSpeechState();
+            appendChatSpeechText(speechState, text, true);
+            addChatSpeechButton(div, speechState);
+        }
+        return div;
+    }
+
+    let chatSpeechSeq = 0;
+    let chatAudioEl = null;
+    let activeChatSpeech = null;
+    const CHAT_SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
+    function createChatSpeechState() {
+        return {segments: [], buffer: '', cursor: 0, fetchCursor: 0, done: false,
+                playing: false, paused: false, seq: 0, currentIndex: null,
+                wake: null, restartButton: null, continueButton: null,
+                prewarm: false, prewarmCursor: 0, prewarming: false,
+                audioCache: new Map()};
+    }
+
+    function splitChatSpeech(text) {
+        const chunks = [];
+        let current = '';
+        let lang = '';
+        const flush = function() {
+            const text = current.trim();
+            if (/[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9\u3400-\u9fff]/.test(text)) {
+                chunks.push({text: text, lang: lang || 'zh'});
+            }
+            current = '';
+        };
+        for (const ch of String(text || '')) {
+            const nextLang = /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ch) ? 'ko' : 'zh';
+            if (current && nextLang !== lang && !/[.!?。！？…，,、;；:：\s]/.test(ch)) flush();
+            if (!current) lang = nextLang;
+            current += ch;
+            if (/[.!?。！？…]/.test(ch) || current.length >= 100) flush();
+        }
+        flush();
+        return chunks;
+    }
+
+    function cleanChatSpeechText(text) {
+        // AI 回复中的 Markdown 粗体/斜体符号只用于显示，不应送进 TTS。
+        return String(text || '').replace(/\*+/g, '');
+    }
+
+    function appendChatSpeechText(state, text, done) {
+        state.buffer += cleanChatSpeechText(text);
+        let boundary;
+        while ((boundary = state.buffer.search(/[.!?。！？…]/)) !== -1) {
+            const sentence = state.buffer.slice(0, boundary + 1);
+            state.buffer = state.buffer.slice(boundary + 1);
+            state.segments.push(...splitChatSpeech(sentence));
+        }
+        while (state.buffer.length > 100) {
+            let boundary = state.buffer.lastIndexOf(' ', 100);
+            if (boundary < 20) boundary = 100;
+            state.segments.push(...splitChatSpeech(state.buffer.slice(0, boundary)));
+            state.buffer = state.buffer.slice(boundary);
+        }
+        if (done) {
+            state.segments.push(...splitChatSpeech(state.buffer));
+            state.buffer = '';
+            state.done = true;
+        }
+        if (state.wake) {
+            const wake = state.wake;
+            state.wake = null;
+            wake();
+        }
+    }
+
+    function appendChatSpeechChunk(state, text, pauseMs) {
+        const chunks = splitChatSpeech(cleanChatSpeechText(text));
+        if (chunks.length) {
+            chunks[chunks.length - 1].pauseAfterMs = pauseMs || 0;
+            state.segments.push(...chunks);
+            if (state.prewarm) prewarmChatSpeech(state);
+        }
+        if (state.wake) {
+            const wake = state.wake;
+            state.wake = null;
+            wake();
+        }
+    }
+
+    function addChatSpeechButton(bubble, state) {
+        const controls = document.createElement('div');
+        controls.className = 'chat-speech-controls';
+
+        const restartButton = document.createElement('button');
+        restartButton.className = 'chat-speak-btn';
+        restartButton.type = 'button';
+        restartButton.textContent = '⏮ 从头朗读';
+        restartButton.onclick = function() { playChatReply(state, true); };
+
+        const continueButton = document.createElement('button');
+        continueButton.className = 'chat-speak-btn';
+        continueButton.type = 'button';
+        continueButton.textContent = '▶ 继续朗读';
+        continueButton.disabled = true;
+        continueButton.onclick = function() {
+            if (state.playing) pauseChatSpeech(state);
+            else playChatReply(state, false);
+        };
+        state.restartButton = restartButton;
+        state.continueButton = continueButton;
+        controls.append(restartButton, continueButton);
+        bubble.appendChild(controls);
+    }
+
+    function updateChatSpeechControls(state) {
+        state.continueButton.textContent = state.playing ? '⏸ 暂停' : '▶ 继续朗读';
+        state.continueButton.disabled = !state.playing
+            && (!state.paused && state.cursor === 0 || state.done && state.cursor >= state.segments.length);
+        state.restartButton.disabled = state.playing;
+    }
+
+    function pauseChatSpeech(state) {
+        if (!state.playing) return;
+        if (state.currentIndex !== null) {
+            const audioIsPlaying = chatAudioEl && !chatAudioEl.paused && !chatAudioEl.ended;
+            state.cursor = state.currentIndex + (audioIsPlaying ? 0 : 1);
+        }
+        state.fetchCursor = state.cursor;
+        state.playing = false;
+        state.paused = true;
+        updateChatSpeechControls(state);
+        if (state.wake) {
+            const wake = state.wake;
+            state.wake = null;
+            wake();
+        }
+        if (activeChatSpeech === state) activeChatSpeech = null;
+        chatSpeechSeq++;
+        if (chatAudioEl) chatAudioEl.pause();
+    }
+
+    function playChatAudio(blob, seq) {
+        return new Promise(function(resolve, reject) {
+            if (seq !== chatSpeechSeq) { resolve(); return; }
+            const audio = chatAudioEl;
+            const url = URL.createObjectURL(blob);
+            audio.src = url;
+            const cleanup = function() {
+                audio.removeEventListener('ended', onEnded);
+                audio.removeEventListener('error', onError);
+                audio.removeEventListener('pause', onPause);
+                URL.revokeObjectURL(url);
+            };
+            const onEnded = function() { cleanup(); resolve(); };
+            const onError = function() { cleanup(); reject(new Error('语音播放失败')); };
+            const onPause = function() {
+                if (seq !== chatSpeechSeq) { cleanup(); resolve(); }
+            };
+            audio.addEventListener('ended', onEnded, { once: true });
+            audio.addEventListener('error', onError, { once: true });
+            audio.addEventListener('pause', onPause);
+            const playback = audio.play();
+            if (playback && playback.catch) playback.catch(onError);
+        });
+    }
+
+    async function fetchChatAudio(chunk, seq, checkSequence) {
+        const params = new URLSearchParams({text: chunk.text, lang: chunk.lang});
+        for (let attempt = 0; attempt < 2; attempt++) {
+            let response;
+            try {
+                response = await fetch('/api/tts?' + params.toString());
+            } catch (e) {
+                if (attempt === 1) throw e;
+                await new Promise(function(resolve) { setTimeout(resolve, 300); });
+                continue;
+            }
+            if (response.ok) {
+                if (checkSequence && seq !== chatSpeechSeq) return null;
+                return await response.blob();
+            }
+            if (response.status < 500 || attempt === 1) throw new Error('语音合成失败');
+            await new Promise(function(resolve) { setTimeout(resolve, 300); });
+        }
+        throw new Error('语音合成失败');
+    }
+
+    async function prewarmChatSpeech(state) {
+        if (state.prewarming) return;
+        state.prewarming = true;
+        try {
+            while (state.prewarmCursor < state.segments.length) {
+                const batch = [];
+                while (batch.length < 2 && state.prewarmCursor < state.segments.length) {
+                    const index = state.prewarmCursor++;
+                    batch.push(getChatAudio(state, index, null, false));
+                }
+                await Promise.all(batch.map(function(pending) {
+                    return pending.catch(function() {});
+                }));
+            }
+        } finally {
+            state.prewarming = false;
+            if (state.prewarmCursor < state.segments.length) prewarmChatSpeech(state);
+        }
+    }
+
+    async function getChatAudio(state, index, seq, checkSequence) {
+        let pending = state.audioCache.get(index);
+        if (!pending) {
+            pending = fetchChatAudio(state.segments[index], seq, checkSequence);
+            state.audioCache.set(index, pending);
+        }
+        try {
+            const blob = await pending;
+            if (!blob && state.audioCache.get(index) === pending) state.audioCache.delete(index);
+            return blob;
+        } catch (e) {
+            if (state.audioCache.get(index) === pending) state.audioCache.delete(index);
+            throw e;
+        }
+    }
+
+    async function nextChatSpeechBlob(state) {
+        const seq = state.seq;
+        while (state.playing && state.seq === seq && seq === chatSpeechSeq) {
+            if (state.fetchCursor < state.segments.length) {
+                const index = state.fetchCursor;
+                const blob = await getChatAudio(state, index, seq, true);
+                if (!blob || !state.playing || state.seq !== seq || seq !== chatSpeechSeq) return null;
+                state.audioCache.delete(index);
+                state.fetchCursor = Math.max(state.fetchCursor, index + 1);
+                return {blob: blob, index: index};
+            }
+            if (state.done) return null;
+            await new Promise(function(resolve) { state.wake = resolve; });
+        }
+        return null;
+    }
+
+    async function pumpChatSpeech(state) {
+        const seq = state.seq;
+        try {
+            let pending = nextChatSpeechBlob(state).then(
+                function(value) { return {value: value}; },
+                function(error) { return {error: error}; }
+            );
+            while (state.playing && state.seq === seq && seq === chatSpeechSeq) {
+                const result = await pending;
+                if (result.error) throw result.error;
+                if (!result.value || !state.playing || state.seq !== seq || seq !== chatSpeechSeq) break;
+
+                // 开始播放当前片段时，就请求下一段；TTS 合成与当前片段播放并行。
+                state.currentIndex = result.value.index;
+                pending = nextChatSpeechBlob(state).then(
+                    function(value) { return {value: value}; },
+                    function(error) { return {error: error}; }
+                );
+                await playChatAudio(result.value.blob, seq);
+                if (state.seq === seq && seq === chatSpeechSeq) {
+                    state.cursor = result.value.index + 1;
+                    state.currentIndex = null;
+                    const pauseMs = state.segments[result.value.index].pauseAfterMs || 0;
+                    if (pauseMs) await new Promise(function(resolve) {
+                        setTimeout(resolve, pauseMs);
+                    });
+                }
+            }
+            if (state.playing && state.seq === seq && seq === chatSpeechSeq) {
+                state.playing = false;
+                state.paused = false;
+                state.currentIndex = null;
+                updateChatSpeechControls(state);
+                if (activeChatSpeech === state) activeChatSpeech = null;
+            }
+        } catch (e) {
+            if (state.seq === seq && seq === chatSpeechSeq) {
+                pauseChatSpeech(state);
+                showToast('语音暂时中断，可点击“继续朗读”重试', 'error');
+            }
+        }
+    }
+
+    function playChatReply(state, fromStart) {
+        if (activeChatSpeech && activeChatSpeech !== state) {
+            pauseChatSpeech(activeChatSpeech);
+        }
+        if (fromStart) {
+            state.cursor = 0;
+            state.fetchCursor = 0;
+            state.currentIndex = null;
+            state.paused = false;
+        } else if (state.done && state.cursor >= state.segments.length) {
+            return;
+        }
+        if (!chatAudioEl) {
+            chatAudioEl = new Audio();
+            chatAudioEl.preload = 'auto';
+        }
+        state.playing = true;
+        state.fetchCursor = state.cursor;
+        state.seq = ++chatSpeechSeq;
+        activeChatSpeech = state;
+        updateChatSpeechControls(state);
+        chatAudioEl.src = CHAT_SILENT_WAV;
+        const unlock = chatAudioEl.play();
+        if (unlock && unlock.catch) unlock.catch(function() {});
+        pumpChatSpeech(state);
     }
 
     function setChatLoading(loading) {
@@ -1525,7 +1928,7 @@
         let status = document.getElementById('chat-status');
         btn.disabled = loading;
         input.disabled = loading;
-        status.innerText = loading ? '思考中...' : '在线';
+        status.innerText = loading ? '正在回复...' : '在线';
         status.className = 'chat-status' + (loading ? ' loading' : '');
     }
 
@@ -1558,13 +1961,15 @@
         // 保存用户消息到历史
         chatHistory.push({role: 'user', content: message});
 
+        let replyBubble = null;
+        let replySpeech = null;
+        let reply = '';
         try {
-            let res = await fetch('/api/chat', {
+            let res = await fetch('/api/chat/stream', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(payload)
             });
-            let data = await res.json();
             if (res.status === 401) {
                 isLoggedIn = false;
                 setChatLoading(false);
@@ -1572,19 +1977,72 @@
                 showAuthModal('login');
                 return;
             }
-            let reply = data.reply || '抱歉，咖啡师暂时不在线，请稍后再试 ☕';
-            addChatMessage('ai', reply);
-            // 只有真正的 AI 回复才进历史：兜底/报错文案入库会被持久化下来，
-            // 之后每次提问都会把它当成上下文发给模型
-            if (data.reply && !data.error) {
-                chatHistory.push({role: 'assistant', content: reply});
-                // 限制历史长度（最近 10 轮）
-                if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+            if (!res.ok) {
+                let data = await res.json();
+                throw new Error(data.error || '咖啡师暂时不在线，请稍后再试 ☕');
             }
-            // 持久化对话记录，刷新页面后仍可继续上下文
+            if (!res.body) throw new Error('当前浏览器不支持流式回复');
+            replyBubble = addChatMessage('ai', '');
+            replySpeech = createChatSpeechState();
+            replySpeech.prewarm = true;
+            addChatSpeechButton(replyBubble, replySpeech);
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let streamDone = false;
+            while (!streamDone) {
+                const result = await reader.read();
+                buffer += decoder.decode(result.value || new Uint8Array(), {stream: !result.done});
+                const events = buffer.split(/\r?\n\r?\n/);
+                buffer = events.pop() || '';
+                for (const event of events) {
+                    const line = event.split(/\r?\n/).find(function(item) { return item.indexOf('data:') === 0; });
+                    if (!line) continue;
+                    const data = JSON.parse(line.slice(5).trim());
+                    if (data.type === 'delta') {
+                        reply += data.text || '';
+                        replyBubble.querySelector('.chat-message-text').textContent =
+                            cleanChatSpeechText(reply);
+                        document.getElementById('chat-messages').scrollTop =
+                            document.getElementById('chat-messages').scrollHeight;
+                    } else if (data.type === 'speech') {
+                        appendChatSpeechChunk(replySpeech, data.text, data.pause_ms);
+                    } else if (data.type === 'error') {
+                        throw new Error(data.message || '咖啡师暂时不在线，请稍后再试 ☕');
+                    } else if (data.type === 'done') {
+                        replySpeech.done = true;
+                        if (replySpeech.wake) {
+                            const wake = replySpeech.wake;
+                            replySpeech.wake = null;
+                            wake();
+                        }
+                        streamDone = true;
+                    }
+                }
+                if (result.done) streamDone = true;
+            }
+            if (!reply.trim()) throw new Error('咖啡师没有生成回复，请换个说法再试 ☕');
+            reply = cleanChatSpeechText(reply);
+            if (!replySpeech.done) {
+                replySpeech.done = true;
+                appendChatSpeechText(replySpeech, '', true);
+            }
+            chatHistory.push({role: 'assistant', content: reply});
+            if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
             localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
         } catch (e) {
-            addChatMessage('ai', '抱歉，网络连接失败，请稍后再试 😥');
+            if (replyBubble) {
+                const textNode = replyBubble.querySelector('.chat-message-text');
+                if (reply) textNode.textContent =
+                    cleanChatSpeechText(reply) + '\n（回复中断，未完整生成）';
+                else {
+                    textNode.textContent = e.message || '抱歉，网络连接失败，请稍后再试 😥';
+                    replyBubble.querySelector('.chat-speech-controls').remove();
+                }
+                if (replySpeech) appendChatSpeechText(replySpeech, '', true);
+            } else {
+                addChatMessage('ai', e.message || '抱歉，网络连接失败，请稍后再试 😥');
+            }
             // 网络失败时也要持久化用户消息，避免刷新后丢失
             localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
         }
@@ -1600,7 +2058,7 @@
         let msg = '';
         if (type === 'analyze') {
             if (!currentText) {
-                addChatMessage('ai', '请先点击 <b>"开始特调"</b> 获取练习素材，我才能帮你分析哦~ ☕');
+                addChatMessage('ai', '请先点击“开始特调”获取练习素材，我才能帮你分析哦~ ☕');
                 return;
             }
             msg = '请用简体中文为主分析当前练习句：先概括整句意思，再用中文拆解重要词语和语法，说明它们在本句语境中的作用。韩语只用于引用原句、词语和例句，并请紧跟中文释义。';

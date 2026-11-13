@@ -505,6 +505,32 @@ nav a:hover {
     align-self: flex-end;
 }
 
+.chat-speech-controls {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.45rem;
+}
+
+.chat-speak-btn {
+    padding: 0.2rem 0.55rem;
+    border: 1px solid #c8d8d0;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--green-dark);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.chat-speak-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.chat-speak-btn:hover {
+    background: #e6f0eb;
+}
+
 /* ---- Quick Actions ---- */
 .chat-quick-actions {
     display: flex;

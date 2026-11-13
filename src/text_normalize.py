@@ -16,6 +16,8 @@
 
 映射为单趟逐字符替换，且任何替换结果都不会再作为键出现（例如 '…' 替换成
 三位 ASCII 句点，而 '.' 不是键）——保证 clean_content 幂等，可重复执行。
+模块还提供 extract_prosodic_chunks()，供流式 TTS 识别句末与韩语从句连接语尾；
+该函数不修改练习文本。
 """
 
 import re
@@ -75,6 +77,60 @@ SPECIAL_FIXES = {
 }
 
 _WS_RE = re.compile(r'\s+')
+
+# Sentence-final boundaries (IP) and common Korean connective endings (AP).
+_SPEECH_BOUNDARY_RE = re.compile(
+    r'(?P<ip>[.!?。！？…]+)|'
+    r'(?P<ap>(?P<clause>[가-힣]*?(?:지만|아서|어서|해서|가서|와서|돼서|니까|는데|면서|으며|다가|거나|자마자|려고|도록|아도|어도|더라도|고))\s+)'
+)
+
+
+def extract_prosodic_chunks(text, final=False):
+    """Extract completed speech chunks and keep the unfinished tail for streaming TTS.
+
+    Returns ``(chunks, remainder)``. Each chunk has ``text``, ``boundary``, and
+    ``pause_ms`` keys. The pause is intentionally short because TTS voices already
+    express punctuation prosody; it only bridges separately synthesized audio.
+    """
+    chunks = []
+    start = 0
+    for match in _SPEECH_BOUNDARY_RE.finditer(text):
+        if match.group('ip'):
+            end = match.end()
+            boundary = 'ip'
+            pause_ms = 240
+        else:
+            end = match.start('clause') + len(match.group('clause'))
+            boundary = 'ap'
+            pause_ms = 40
+        chunk_text = text[start:end].strip()
+        if chunk_text:
+            chunks.append({
+                'text': chunk_text,
+                'boundary': boundary,
+                'pause_ms': pause_ms,
+            })
+        start = match.end()
+
+    remainder = text[start:]
+    if final:
+        tail = remainder.strip()
+        if tail:
+            chunks.append({'text': tail, 'boundary': 'end', 'pause_ms': 0})
+        remainder = ''
+    elif len(remainder) > 100:
+        split_at = remainder.rfind(' ', 0, 100)
+        if split_at < 20:
+            split_at = 100
+        chunk_text = remainder[:split_at].strip()
+        if chunk_text:
+            chunks.append({
+                'text': chunk_text,
+                'boundary': 'length',
+                'pause_ms': 40,
+            })
+        remainder = remainder[split_at:]
+    return chunks, remainder
 
 
 def clean_content(s):
