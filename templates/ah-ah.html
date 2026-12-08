@@ -9,6 +9,7 @@
         /* 在原样式基础上微调，增加选择器的美观度 */
         .config-area {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 15px;
             background: white;
@@ -29,6 +30,40 @@
         .config-area select:focus {
             border-color: #7a9d8b;
             box-shadow: 0 0 0 3px rgba(122,157,139,0.12);
+        }
+        .custom-topic-form {
+            flex: 1 1 100%;
+            min-width: 0;
+            display: grid;
+            gap: 6px;
+        }
+        .custom-topic-form textarea {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 62px;
+            padding: 8px 10px;
+            border: 1px solid #d4cdc5;
+            border-radius: 8px;
+            outline: none;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #4a3728;
+            background: white;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .custom-topic-form textarea:focus {
+            border-color: #7a9d8b;
+            box-shadow: 0 0 0 3px rgba(122,157,139,0.12);
+        }
+        .custom-topic-foot {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 0.75rem;
+            color: #8b7355;
         }
          .hidden-during-practice {
             display: none !important;
@@ -81,7 +116,8 @@
         .auth-tab:last-child { border-radius:0 8px 8px 0; }
         .auth-tab.active { background:#7a9d8b; color:white; }
         .clear-chat-btn { background:none; border:none; cursor:pointer; font-size:0.9rem; opacity:0.5; padding:0 0.2rem; }
-        .clear-chat-btn:hover { opacity:1; }
+        .clear-chat-btn:hover, .clear-chat-btn[aria-pressed="true"] { opacity:1; }
+        .clear-chat-btn[aria-pressed="true"] { color:#e07a5f; }
         .confirm-pending { animation: pulse 1s infinite; box-shadow: 0 0 0 3px rgba(224, 122, 95, 0.5); }
         .loading-text { animation: pulse 1s infinite; color: var(--text-light); }
         .speak-btn { background:white; border:1px solid #d4cdc5; border-radius:50%; width:2rem; height:2rem; cursor:pointer; font-size:1rem; flex-shrink:0; transition:all 0.2s ease; }
@@ -172,6 +208,7 @@
                 <option value="coffee">咖啡文化</option>
                 <option value="news">新闻时事</option>
                 <option value="topik">TOPIK</option>
+                <option value="custom">自定义句子</option>
             </select>
             <select id="diff-select">
                 <option value="easy">Easy (浅烘)</option>
@@ -182,6 +219,13 @@
                 <option value="short">短句（5-25字）</option>
                 <option value="long">长句（26-50字）</option>
             </select>
+            <div class="custom-topic-form" id="custom-topic-form" style="display:none;">
+                <textarea id="custom-sentence" maxlength="60" rows="2" placeholder="输入想练习的中文句子（2-60字），例如：今天下班后想去咖啡店坐一会儿" aria-label="要翻译成韩语的中文句子"></textarea>
+                <div class="custom-topic-foot">
+                    <span>AI 翻译成自然韩语；需登录；原文不写入历史</span>
+                    <span><span id="custom-count">0</span> / 60</span>
+                </div>
+            </div>
         </div>
 
         <div class="practice-box">
@@ -266,7 +310,13 @@
             <div class="chat-header">
                 <span>🧑‍🍳 AI 咖啡师</span>
                 <span class="chat-status" id="chat-status">在线</span>
-                <button class="clear-chat-btn" onclick="clearChat()" title="清空对话">🗑️</button>
+                <button class="clear-chat-btn" id="chat-select-toggle-btn" onclick="toggleChatSelectionMode()" title="选择要删除的消息" aria-label="选择要删除的消息" aria-pressed="false">🗑️</button>
+            </div>
+            <div class="chat-selection-toolbar" id="chat-selection-toolbar" role="toolbar" aria-label="聊天消息选择工具栏" hidden>
+                <span class="chat-selection-count" id="chat-selection-count" aria-live="polite">已选 0 条</span>
+                <button type="button" id="chat-select-all-btn" onclick="toggleChatSelectAll()">全选</button>
+                <button type="button" id="chat-delete-selected-btn" onclick="deleteSelectedChatMessages()" disabled>删除</button>
+                <button type="button" id="chat-selection-cancel-btn" onclick="exitChatSelectionMode(true)">取消</button>
             </div>
             <div class="chat-messages" id="chat-messages">
                 <div class="chat-bubble ai-bubble">
@@ -625,15 +675,34 @@
 
     // 对接 V3.1 逻辑：获取内容
     async function fetchContent() {
-        practiceSource = null;
+        const startBtn = document.getElementById('start-btn');
+        if (startBtn.disabled) return;
         const topic = document.getElementById('topic-select').value;
+        const isCustom = topic === CUSTOM_TOPIC;
         const difficulty = document.getElementById('diff-select').value;
         const length = document.getElementById('len-select').value;
 
-        // 记住本次选择，退出重进后自动恢复
-        localStorage.setItem('lastOptions', JSON.stringify({ topic, difficulty, length }));
+        // 自定义先用中文输入校验；失败不修改当前练习状态
+        let customText = '';
+        if (isCustom) {
+            const problem = customSentenceProblem(getCustomText());
+            if (problem) {
+                showToast(problem, 'error');
+                document.getElementById('custom-sentence').focus();
+                return;
+            }
+            customText = normalizeCustomText(getCustomText());
+            saveCustomDraft();
+        }
 
-        addChatMessage('ai', '正在为您研磨韩语素材... ☕');
+        practiceSource = null;
+
+        // 记住本次选择，退出重进后自动恢复
+        try {
+            localStorage.setItem('lastOptions', JSON.stringify({ topic, difficulty, length }));
+        } catch (e) {}
+
+        addChatMessage('ai', isCustom ? '正在为你翻译句子... ☕' : '正在为您研磨韩语素材... ☕');
 
         // 停止上一次朗读（含服务端音频），新素材生成期间禁用朗读按钮
         speakSeq++;  // 让所有在途的朗读异步续点作废
@@ -647,32 +716,76 @@
         document.getElementById('stats-box').style.display = 'none';
         document.getElementById('submit-btn').disabled = true;
 
-        // 生成中：目标区显示研磨动画，开始按钮防重复点击
-        let startBtn = document.getElementById('start-btn');
+        // 生成中：目标区显示动画，开始按钮防重复点击
         startBtn.disabled = true;
-        startBtn.innerText = '研磨中…';
+        startBtn.innerText = isCustom ? '翻译中…' : '研磨中…';
         let target = document.getElementById('target');
         target.classList.add('loading-text');
-        target.innerText = '☕ 正在研磨素材…（AI 生成约需 5-10 秒）';
+        target.innerText = isCustom
+            ? '☕ 正在把你的中文句子翻译成韩语…（约需 3-8 秒）'
+            : '☕ 正在研磨素材…（AI 生成约需 5-10 秒）';
         document.getElementById('trans').innerText = '';
         document.getElementById('meta-line').style.display = 'none';
 
-        try {
-            // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
-            const response = await fetch('/api/generate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ topic, difficulty, length })
-            });
-            const data = await response.json();
-            if (response.status === 401 && data.login_required) showAuthModal('login');
-            if (!response.ok || data.error) throw new Error(data.error || '素材获取失败，请稍后重试。');
+        let abortTimer = null;
+        if (isCustom) {
+            // 翻译失败时不能把上一轮的句子按 custom 提交/计杯
+            resetStats();
+            currentText = '';
+            const input = document.getElementById('input');
+            input.value = '';
+            input.disabled = true;
+            document.getElementById('quick-analyze').disabled = true;
+            document.getElementById('speak-btn').disabled = true;
+        }
 
-            // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
-            const item = data.sentences[0];
-            practiceSource = { topic, difficulty, length };
-            // 归一化一次：currentText 是唯一数据源（显示/比对/朗读/保存/AI 分析共用）
-            currentText = normalizeTyping(item.content);
+        let item = null;
+        try {
+            if (isCustom) {
+                const controller = new AbortController();
+                abortTimer = setTimeout(function() { controller.abort(); }, 90000);
+                const response = await fetch('/api/custom-sentence', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: customText }),
+                    signal: controller.signal
+                });
+                const data = await response.json().catch(() => ({}));
+                if (response.status === 401) {
+                    isLoggedIn = false;
+                    updateImageLoginState();
+                    showAuthModal('login');
+                    throw new Error(data.error || '登录后可使用自定义翻译');
+                }
+                if (!response.ok || data.error) throw new Error(data.error || '翻译失败，请稍后重试。');
+                const normalized = normalizeTyping(data.korean || '');
+                if (!normalized) throw new Error('翻译结果无法用于打字练习，请换个说法再试。');
+                const effectiveLength = normalized.replace(/\s/g, '').length;
+                practiceSource = {
+                    topic: CUSTOM_TOPIC,
+                    difficulty: 'medium',
+                    length: effectiveLength > 25 ? 'long' : 'short'
+                };
+                currentText = normalized;
+                item = { content: normalized, translation: data.chinese || customText };
+            } else {
+                // 这里的 /api/generate 是由全栈 A 同学在 Flask 后端定义的接口路径
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic, difficulty, length })
+                });
+                const data = await response.json();
+                if (response.status === 401 && data.login_required) showAuthModal('login');
+                if (!response.ok || data.error) throw new Error(data.error || '素材获取失败，请稍后重试。');
+
+                // 假设接口返回 { "sentences": [ { "content": "...", "translation": "..." } ] }
+                item = data.sentences[0];
+                practiceSource = { topic, difficulty, length };
+                // 归一化一次：currentText 是唯一数据源（显示/比对/朗读/保存/AI 分析共用）
+                currentText = normalizeTyping(item.content);
+            }
+
             updateTypingKeyboard('');
             target.classList.remove('loading-text');
             target.innerText = currentText;
@@ -680,14 +793,19 @@
             document.getElementById('trans').innerText = item.translation || '';
             // 出处 + 日期（新闻/歌词/台词/TOPIK 均有 source；旧条目无则隐藏）
             let metaLine = document.getElementById('meta-line');
-            let metaSrc = item.source || '';
-            let metaDate = item.date || '';
-            if (metaSrc) {
-                let metaIcon = TOPIC_ICONS[topic] || '📰';
-                metaLine.innerText = metaIcon + ' ' + metaSrc + (metaDate ? ' · ' + metaDate : '');
+            if (isCustom) {
+                metaLine.innerText = '✍️ 自定义 · 原文：' + customText;
                 metaLine.style.display = '';
             } else {
-                metaLine.style.display = 'none';
+                let metaSrc = item.source || '';
+                let metaDate = item.date || '';
+                if (metaSrc) {
+                    let metaIcon = TOPIC_ICONS[topic] || '📰';
+                    metaLine.innerText = metaIcon + ' ' + metaSrc + (metaDate ? ' · ' + metaDate : '');
+                    metaLine.style.display = '';
+                } else {
+                    metaLine.style.display = 'none';
+                }
             }
 
             // 激活输入框
@@ -700,15 +818,27 @@
             resetStats();
         } catch (e) {
             target.classList.remove('loading-text');
-            const message = e.message || '连接服务器失败，请检查后端是否运行。';
+            const message = e.name === 'AbortError'
+                ? '翻译超时，请稍后重试。'
+                : (e.message || '连接服务器失败，请检查后端是否运行。');
             target.innerText = message;
             addChatMessage('ai', message);
             showToast(message, 'error');
+            if (isCustom) {
+                currentText = '';
+                const input = document.getElementById('input');
+                input.value = '';
+                input.disabled = true;
+                document.getElementById('submit-btn').disabled = true;
+                document.getElementById('quick-analyze').disabled = true;
+                document.getElementById('speak-btn').disabled = true;
+            }
+        } finally {
+            if (abortTimer) clearTimeout(abortTimer);
+            startBtn.disabled = false;
+            updateStartButtonLabel();
+            document.getElementById('stats-box').style.display = 'none';
         }
-
-        startBtn.disabled = false;
-        startBtn.innerText = '开始特调 (Start)';
-        document.getElementById('stats-box').style.display = 'none';
     }
 
     // ========== 朗读：原生 TTS 优先，不可用时走服务端 TTS ==========
@@ -717,11 +847,14 @@
     // mp3（GET /api/tts?text=...，服务端有磁盘缓存，浏览器还有 HTTP 缓存）。
     //
     // 原生选音有两个维度，缺一不可：
-    //   1) 音质 —— getVoices() 的第一个韩语音色在 Windows 上通常是 Microsoft Heami，
-    //      老式拼接语音，听感机械；同列表里往往还有 SunHi 这类神经语音，自然得多。
-    //   2) 可用性 —— localService=false 的是网络语音，网络不通时 speak() 会静默失败。
-    // 所以本地音色绝对优先，网络音色只在完全没有本地韩语音色时才用。
-    const KO_VOICE_PREFER = [/natural/i, /neural/i, /sunhi/i, /yuna/i];
+    //   1) 音质 —— Natural / Neural / Online 音色通常最自然；Windows 上本地音色
+    //      经常是老式拼接语音（如 Microsoft Heami），听感机械，必须降级。
+    //   2) 可用性 —— localService=false 的是网络音色，断网时 speak() 会静默失败；
+    //      所以网络音色失败后回退本地音色，再回退服务端 TTS。
+    const KO_VOICE_QUALITY = /natural|neural/i;
+    const KO_VOICE_ONLINE = /online|google|premium|enhanced/i;
+    const KO_VOICE_PREFER = /sunhi|yuna|sora|jimin|jiyoon|injoon|hyunsu/i;
+    const KO_VOICE_AVOID = /heami|compact|espeak|sapi|basic|legacy/i;
     // 不能只判断 'speechSynthesis' in window：微信 X5 等环境里属性存在但值是
     // null/undefined（属性在、功能不在），必须把"能用"定义成真的有这两个方法
     const HAS_TTS = !!window.speechSynthesis
@@ -733,17 +866,33 @@
     // 防止状态卡死或两条音轨同时出声。
     let speakSeq = 0;
 
+    function scoreKoreanVoice(voice) {
+        const name = String(voice.name || '');
+        let score = voice.localService ? 5 : 0;  // 同分时略偏向本地，求稳
+        if (KO_VOICE_QUALITY.test(name)) score += 100;
+        if (KO_VOICE_ONLINE.test(name)) score += 40;
+        if (KO_VOICE_PREFER.test(name)) score += 30;
+        if (KO_VOICE_AVOID.test(name)) score -= 100;
+        return score;
+    }
+
     function pickKoreanVoice(localOnly) {
         let ko = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
         if (localOnly) ko = ko.filter(v => v.localService);
         if (!ko.length) return null;
-        let local = ko.filter(v => v.localService);
-        let pool = local.length ? local : ko;  // 有本地音色就绝不碰网络音色
-        for (let re of KO_VOICE_PREFER) {
-            let hit = pool.find(v => re.test(v.name));
-            if (hit) return hit;
+        let best = null;
+        let bestScore = -Infinity;
+        for (const voice of ko) {
+            const score = scoreKoreanVoice(voice);
+            if (score > bestScore) {
+                best = voice;
+                bestScore = score;
+            }
         }
-        return pool[0];
+        // 只剩 Heami 这类明显机械的本地音色时，优先走服务端 TTS；
+        // localOnly 是网络音色失败后的重试，保留它作为离线兜底。
+        if (!localOnly && bestScore < 0) return null;
+        return best;
     }
 
     // getVoices() 是异步填充的，首次调用常返回空数组，预热一下。
@@ -869,13 +1018,14 @@
         }
         // 看门狗：既不 playing 也不 error 的静默挂起（网络卡死）兜底
         clearTimeout(serverWatchdog);
+        const watchdogMs = text.length > 120 ? 20000 : 12000;
         serverWatchdog = setTimeout(function() {
             if (mySeq !== speakSeq) return;
             if (!finished && el.readyState < 3 && el.paused) {
                 finish();
                 showToast('朗读暂不可用，请稍后再试', 'error');
             }
-        }, 12000);
+        }, watchdogMs);
     }
 
     // ---- 朗读主流程 ----
@@ -883,37 +1033,36 @@
         const raw = String(text || '').replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
         if (!raw) return [];
 
-        const chunks = [];
+        // 服务端单次合成上限是 300 字，留一点余量。短句/整段一次读完，
+        // 让 TTS 自己处理逗号停顿；按逗号切段会让每段重新起调，听起来一顿一顿。
+        const MAX_SEGMENT = 260;
+        if (raw.length <= MAX_SEGMENT) return [raw];
+
+        // 只有超长文本才按句末标点切；逗号不再作为切分点。
+        const sentences = [];
         let buf = '';
         for (let i = 0; i < raw.length; i++) {
             const ch = raw[i];
             buf += ch;
-            const isSentenceEnd = /[.!?。！？…]/.test(ch);
-            const isPause = /[,，、;；:：]/.test(ch);
-            const next = raw[i + 1] || '';
-            if (isSentenceEnd || (isPause && (next === ' ' || next === '' || /[가-힣A-Za-z0-9]/.test(next)))) {
-                const chunk = buf.trim();
-                if (chunk) chunks.push(chunk);
+            if (/[.!?。！？…]/.test(ch)) {
+                const sentence = buf.trim();
+                if (sentence) sentences.push(sentence);
                 buf = '';
             }
         }
-        if (buf.trim()) chunks.push(buf.trim());
+        if (buf.trim()) sentences.push(buf.trim());
 
         const finalChunks = [];
-        for (const chunk of chunks) {
-            const trimmed = chunk.trim();
-            if (!trimmed) continue;
-            if (trimmed.length <= 80) {
-                finalChunks.push(trimmed);
+        for (const sentence of sentences) {
+            if (sentence.length <= MAX_SEGMENT) {
+                finalChunks.push(sentence);
                 continue;
             }
             let current = '';
-            const parts = trimmed.split(/(\s+)/);
-            for (const part of parts) {
+            for (const part of sentence.split(/(\s+)/)) {
                 if (!part) continue;
-                const next = current + part;
-                if (next.length <= 80) {
-                    current = next;
+                if ((current + part).length <= MAX_SEGMENT) {
+                    current += part;
                 } else {
                     if (current.trim()) finalChunks.push(current.trim());
                     current = part;
@@ -971,7 +1120,7 @@
         speechSynthesis.cancel();  // 连点不叠加，取消上一次
         let u = new SpeechSynthesisUtterance(text);
         u.lang = 'ko-KR';
-        u.rate = 0.85;  // 稍慢语速，便于跟读
+        u.rate = 0.95;  // 略慢于常速便于跟读；0.85 会放大机械感
         if (voice) u.voice = voice;
 
         let done = false, timer = null;
@@ -1306,6 +1455,68 @@
             }
         } catch (e) {}
     }
+
+    // ========== 自定义题材：中文句子 → AI 韩语翻译 ==========
+    const CUSTOM_TOPIC = 'custom';
+    const CUSTOM_MIN_CHARS = 2;
+    const CUSTOM_MAX_CHARS = 60;
+    // 与 src/text_normalize.py 的 CJK_RE 保持一致（中文扩展 A + 基本区 + 兼容区）
+    const CJK_RE = /[㐀-䶿一-鿿豈-﫿]/;
+
+    function getCustomText() {
+        return document.getElementById('custom-sentence').value;
+    }
+
+    function normalizeCustomText(text) {
+        return String(text || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function isCustomTopic() {
+        return document.getElementById('topic-select').value === CUSTOM_TOPIC;
+    }
+
+    function customSentenceProblem(raw) {
+        const text = normalizeCustomText(raw);
+        const length = Array.from(text).length;
+        if (!text) return '请输入想练习的中文句子';
+        if (!CJK_RE.test(text)) return '请输入包含中文的句子';
+        if (length < CUSTOM_MIN_CHARS || length > CUSTOM_MAX_CHARS) {
+            return '中文句子需在 2-60 个字符之间';
+        }
+        return '';
+    }
+
+    function updateCustomCounter() {
+        document.getElementById('custom-count').textContent = Array.from(getCustomText()).length;
+    }
+
+    function saveCustomDraft() {
+        try {
+            localStorage.setItem('lastCustomSentence', normalizeCustomText(getCustomText()));
+        } catch (e) {}
+    }
+
+    function loadCustomDraft() {
+        try {
+            const saved = localStorage.getItem('lastCustomSentence');
+            if (saved) document.getElementById('custom-sentence').value = saved;
+        } catch (e) {}
+    }
+
+    function updateStartButtonLabel() {
+        const btn = document.getElementById('start-btn');
+        if (!btn || btn.disabled) return;
+        btn.innerText = isCustomTopic() ? '✍️ 翻译并开始' : '开始特调 (Start)';
+    }
+
+    function updateTopicMode() {
+        const custom = isCustomTopic();
+        document.getElementById('custom-topic-form').style.display = custom ? 'grid' : 'none';
+        document.getElementById('diff-select').style.display = custom ? 'none' : '';
+        document.getElementById('len-select').style.display = custom ? 'none' : '';
+        updateStartButtonLabel();
+    }
+
     // 新闻题材的长短叫法不同：短=新闻标题、长=正文段落；其余题材仍是「短句/长句」
     const LEN_OPTIONS = {
         news: [['short', '短标题（≤50字）'], ['long', '长段（80-120字）']],
@@ -1337,10 +1548,20 @@
         sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
         sel.value = opts.some(([v]) => v === prev) ? prev : 'short';
     }
-    document.getElementById('topic-select').addEventListener('change', updateLenOptions);
+    document.getElementById('topic-select').addEventListener('change', function() {
+        updateTopicMode();
+        updateLenOptions();
+    });
     document.getElementById('diff-select').addEventListener('change', updateLenOptions);
+    document.getElementById('custom-sentence').addEventListener('input', function() {
+        updateCustomCounter();
+        saveCustomDraft();
+    });
     loadLastOptions();
+    loadCustomDraft();
     updateLenOptions();   // 必须在 loadLastOptions 之后：先恢复上次题材，再按题材决定文案
+    updateTopicMode();
+    updateCustomCounter();
 
     // ========== 照片拉花：图片只在浏览器内预览、请求内存中处理 ==========
     function updateImageLoginState() {
@@ -1536,7 +1757,7 @@
         const input = document.getElementById('input'); input.disabled = false; input.value = '';
         document.getElementById('submit-btn').disabled = true; document.getElementById('speak-btn').disabled = false;
         document.getElementById('quick-analyze').disabled = false; document.getElementById('stats-box').style.display = 'none';
-        document.getElementById('start-btn').disabled = false; document.getElementById('start-btn').textContent = '开始特调 (Start)';
+        document.getElementById('start-btn').disabled = false; updateStartButtonLabel();
         updateTypingKeyboard(''); resetStats(); input.focus();
     }
     document.getElementById('image-input').addEventListener('change', handleImagePick);
@@ -1557,6 +1778,10 @@
     // ========== AI 咖啡师对话 ==========
     let chatHistory = [];  // 对话历史 [{role, content}]
     let chatLoading = false;
+    let chatSelecting = false;  // 是否处于多选删除模式
+    // 气泡 -> 对应的 chatHistory 条目（对象身份）；null 表示未持久化的回复（失败/中断）
+    const chatEntryByBubble = new WeakMap();
+    const chatSelectedBubbles = new Set();
 
     // 兜底/报错文案曾被当成 AI 正式回复存进历史，会作为上下文回传给模型干扰回答，
     // 加载时统一剔除（也顺带清理掉旧版本残留的脏数据）
@@ -1583,22 +1808,150 @@
             }
             chatHistory = cleaned.slice(-20);
             chatHistory.forEach(function(msg) {
-                addChatMessage(msg.role, msg.content, msg.role === 'assistant');
+                let bubble = addChatMessage(msg.role, msg.content, msg.role === 'assistant');
+                registerChatSelectableBubble(bubble, msg);
             });
         } catch (e) {}
     }
     loadChatHistory();
 
-    function clearChat() {
-        if (!confirm('确定要清空与咖啡师的对话记录吗？')) return;
-        chatHistory = [];
-        localStorage.removeItem('chatHistory');
-        document.getElementById('chat-messages').innerHTML =
-            '<div class="chat-bubble ai-bubble">欢迎光临！我是你的韩语导师 바리스타 ☕<br>' +
-            '练习中遇到不懂的句子，点 <b>"📝 分析当前句子"</b>；<br>' +
-            '想学语法知识，点 <b>"📖 随机语法小课堂"</b>；<br>' +
-            '也可以直接在下面自由提问~</div>';
+    // ---- 多选删除对话 ----
+    function getSelectableChatBubbles() {
+        return Array.from(document.querySelectorAll('#chat-messages .chat-bubble.chat-selectable'));
     }
+
+    function registerChatSelectableBubble(bubble, entry) {
+        chatEntryByBubble.set(bubble, entry);
+        bubble.classList.add('chat-selectable');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'chat-select-checkbox';
+        checkbox.setAttribute('aria-label', '选择这条消息');
+        checkbox.addEventListener('click', function(event) { event.stopPropagation(); });
+        checkbox.addEventListener('change', function() {
+            setChatBubbleSelected(bubble, checkbox.checked);
+        });
+        bubble.prepend(checkbox);
+        bubble.addEventListener('click', function(event) {
+            if (!chatSelecting) return;
+            if (event.target === checkbox || event.target.closest('.chat-speech-controls')) return;
+            setChatBubbleSelected(bubble, !chatSelectedBubbles.has(bubble));
+        });
+    }
+
+    function setChatBubbleSelected(bubble, selected) {
+        if (!chatEntryByBubble.has(bubble)) return;
+        if (selected) chatSelectedBubbles.add(bubble);
+        else chatSelectedBubbles.delete(bubble);
+        bubble.classList.toggle('chat-selected', selected);
+        const checkbox = bubble.querySelector('.chat-select-checkbox');
+        if (checkbox) checkbox.checked = selected;
+        updateChatSelectionUI();
+    }
+
+    function updateChatSelectionUI() {
+        const bubbles = getSelectableChatBubbles();
+        const count = chatSelectedBubbles.size;
+        document.getElementById('chat-selection-count').textContent = '已选 ' + count + ' 条';
+        document.getElementById('chat-delete-selected-btn').disabled = count === 0;
+        document.getElementById('chat-select-all-btn').textContent =
+            bubbles.length > 0 && count === bubbles.length ? '取消全选' : '全选';
+    }
+
+    function enterChatSelectionMode() {
+        if (chatLoading) {
+            showToast('咖啡师正在回复，请稍后再管理对话', 'error');
+            return;
+        }
+        if (!getSelectableChatBubbles().length) {
+            showToast('还没有可删除的对话消息', 'error');
+            return;
+        }
+        chatSelecting = true;
+        if (activeChatSpeech) pauseChatSpeech(activeChatSpeech);
+        document.querySelector('.chat-container').classList.add('chat-selecting');
+        document.getElementById('chat-selection-toolbar').hidden = false;
+        chatSelectedBubbles.clear();
+        getSelectableChatBubbles().forEach(function(bubble) {
+            bubble.classList.remove('chat-selected');
+            const checkbox = bubble.querySelector('.chat-select-checkbox');
+            if (checkbox) checkbox.checked = false;
+        });
+        const toggle = document.getElementById('chat-select-toggle-btn');
+        toggle.setAttribute('aria-pressed', 'true');
+        toggle.title = '退出选择';
+        toggle.setAttribute('aria-label', '退出选择');
+        updateChatSelectionUI();
+        const firstCheckbox = document.querySelector('#chat-messages .chat-select-checkbox');
+        if (firstCheckbox) firstCheckbox.focus();
+    }
+
+    function exitChatSelectionMode(restoreFocus) {
+        if (!chatSelecting) return;
+        chatSelecting = false;
+        document.querySelector('.chat-container').classList.remove('chat-selecting');
+        document.getElementById('chat-selection-toolbar').hidden = true;
+        chatSelectedBubbles.forEach(function(bubble) {
+            bubble.classList.remove('chat-selected');
+            const checkbox = bubble.querySelector('.chat-select-checkbox');
+            if (checkbox) checkbox.checked = false;
+        });
+        chatSelectedBubbles.clear();
+        const toggle = document.getElementById('chat-select-toggle-btn');
+        toggle.setAttribute('aria-pressed', 'false');
+        toggle.title = '选择要删除的消息';
+        toggle.setAttribute('aria-label', '选择要删除的消息');
+        updateChatSelectionUI();
+        if (restoreFocus) toggle.focus();
+    }
+
+    function toggleChatSelectionMode() {
+        if (chatSelecting) exitChatSelectionMode(true);
+        else enterChatSelectionMode();
+    }
+
+    function toggleChatSelectAll() {
+        if (!chatSelecting) return;
+        const bubbles = getSelectableChatBubbles();
+        const allSelected = bubbles.length > 0 && bubbles.every(function(bubble) {
+            return chatSelectedBubbles.has(bubble);
+        });
+        bubbles.forEach(function(bubble) { setChatBubbleSelected(bubble, !allSelected); });
+    }
+
+    function deleteSelectedChatMessages() {
+        if (!chatSelecting || !chatSelectedBubbles.size) return;
+        const count = chatSelectedBubbles.size;
+        if (!confirm('确定删除选中的 ' + count + ' 条消息吗？')) return;
+        if (activeChatSpeech) pauseChatSpeech(activeChatSpeech);
+        const selected = Array.from(chatSelectedBubbles);
+        const entries = new Set();
+        selected.forEach(function(bubble) {
+            const entry = chatEntryByBubble.get(bubble);
+            if (entry) entries.add(entry);
+        });
+        if (entries.size) {
+            chatHistory = chatHistory.filter(function(entry) { return !entries.has(entry); });
+        }
+        selected.forEach(function(bubble) {
+            chatEntryByBubble.delete(bubble);
+            bubble.remove();
+        });
+        if (chatHistory.length) {
+            localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+        } else {
+            localStorage.removeItem('chatHistory');
+        }
+        exitChatSelectionMode(true);
+        showToast('已删除 ' + count + ' 条消息', 'success');
+    }
+
+    document.querySelector('.chat-container').addEventListener('keydown', function(event) {
+        if (chatSelecting && event.key === 'Escape') {
+            event.preventDefault();
+            exitChatSelectionMode(true);
+        }
+    });
 
     function addChatMessage(role, text, withSpeech) {
         let container = document.getElementById('chat-messages');
@@ -1942,9 +2295,12 @@
         let input = document.getElementById('chat-input');
         let message = input.value.trim();
         if (!message) return;
+        if (chatSelecting) exitChatSelectionMode(false);
 
         // 显示用户消息
-        addChatMessage('user', message);
+        let userBubble = addChatMessage('user', message);
+        const userEntry = {role: 'user', content: message};
+        registerChatSelectableBubble(userBubble, userEntry);
         input.value = '';
         setChatLoading(true);
 
@@ -1959,7 +2315,7 @@
         };
 
         // 保存用户消息到历史
-        chatHistory.push({role: 'user', content: message});
+        chatHistory.push(userEntry);
 
         let replyBubble = null;
         let replySpeech = null;
@@ -1983,6 +2339,7 @@
             }
             if (!res.body) throw new Error('当前浏览器不支持流式回复');
             replyBubble = addChatMessage('ai', '');
+            registerChatSelectableBubble(replyBubble, null);
             replySpeech = createChatSpeechState();
             replySpeech.prewarm = true;
             addChatSpeechButton(replyBubble, replySpeech);
@@ -2028,6 +2385,7 @@
                 appendChatSpeechText(replySpeech, '', true);
             }
             chatHistory.push({role: 'assistant', content: reply});
+            chatEntryByBubble.set(replyBubble, chatHistory[chatHistory.length - 1]);
             if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
             localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
         } catch (e) {
@@ -2421,9 +2779,9 @@
         updateProgress(val, true);
         // 深烘杯：记录今日练习（任意正确率都计入）
         markPracticeDay();
-        // 浅烘杯：统计“今日特调”六个题材的完成句子，照片参考句不计入
+        // 浅烘杯：统计“今日特调”内置题材与自定义句子的完成次数，照片参考句不计入
         const completedTopic = (practiceSource || {}).topic || document.getElementById('topic-select').value;
-        if (['daily', 'coffee', 'lyrics', 'drama', 'news', 'topik'].includes(completedTopic)) markPracticeCount();
+        if (['daily', 'coffee', 'lyrics', 'drama', 'news', 'topik', 'custom'].includes(completedTopic)) markPracticeCount();
         // 显示数据
         document.getElementById('stats-box').style.display = '';
         document.getElementById('speed-display').style.display = '';
@@ -2502,6 +2860,7 @@
 
     // 标签页切换
     function switchTab(tab) {
+        if (tab !== 'coach' && chatSelecting) exitChatSelectionMode(false);
         // 离开练习页时停掉正在播的朗读（含服务端音频）
         if (tab !== 'practice') {
             speakSeq++;
@@ -2564,8 +2923,8 @@
     }
 
     // 题材图标映射
-    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰', topik: '📝', image: '📷' };
-    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻', topik: 'TOPIK', image: '照片拉花' };
+    const TOPIC_ICONS = { daily: '💬', coffee: '☕', lyrics: '🎵', drama: '🎭', news: '📰', topik: '📝', image: '📷', custom: '✍️' };
+    const TOPIC_NAMES = { daily: '日常', coffee: '咖啡', lyrics: '歌词', drama: '韩剧', news: '新闻', topik: 'TOPIK', image: '照片拉花', custom: '自定义' };
     const DIFF_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
     const LEN_NAMES = { short: '短句', long: '长句' };
     const LEN_NAMES_NEWS = { short: '短标题', long: '长段' };
@@ -2655,8 +3014,8 @@
         pageRecords.forEach(r => {
             let topicIcon = TOPIC_ICONS[r.topic] || '';
             let topicName = TOPIC_NAMES[r.topic] || r.topic || '-';
-            let diffName = DIFF_NAMES[r.difficulty] || r.difficulty || '-';
-            let lenName = (r.topic === 'news' ? LEN_NAMES_NEWS : LEN_NAMES)[r.length] || r.length || '-';
+            let diffName = r.topic === 'custom' ? '—' : (DIFF_NAMES[r.difficulty] || r.difficulty || '-');
+            let lenName = r.topic === 'custom' ? '—' : ((r.topic === 'news' ? LEN_NAMES_NEWS : LEN_NAMES)[r.length] || r.length || '-');
             let hasContent = r.content ? ' clickable-row' : '';
             let rowMeta = `${topicIcon} ${topicName} · ${diffName} · ${lenName} · ${r.created_at || ''}`;
             let rowClick = r.content ? ` onclick="showContentModal(event, '${escapeAttrJs(r.content)}', '${escapeAttrJs(rowMeta)}')"` : '';

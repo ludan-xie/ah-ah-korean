@@ -57,6 +57,7 @@ tests/test_app.py            — 测试
 | `/api/logout` | POST | 登出 |
 | `/api/me` | GET | 查询当前登录状态 |
 | `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
+| `/api/custom-sentence` | POST | 🔒 自定义题材：中文句子 → 自然韩语 + 中文回译 |
 | `/api/describe` | POST | 🔒 照片拉花：图片场景分析 + 韩语描述评分（图片不落盘） |
 | `/api/tts` | GET/POST | 朗读音频（服务端 TTS 兜底；GET 给前端 `<audio>`，POST 给运维 curl） |
 | `/api/chat` | POST | 🔒 AI 咖啡师非流式对话（带练习句上下文 + 历史消息） |
@@ -70,7 +71,7 @@ tests/test_app.py            — 测试
 
 ### 照片拉花 (`src/image_scoring.py` + `/api/describe`)
 
-视觉模型通过 `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` 配置，默认百炼 `qwen3.7-plus`；文本评分继续使用 `ai_handler` 的 DeepSeek 客户端。视觉模型只收到图片，评分模型只收到场景卡和用户韩文。图片在内存中校验、转正、缩放、重编码，不落盘、不入库、不写日志；`image_usage` 只记图片评分额度，`practice_cup_days` 只记已登录用户练满咖啡杯的日期。基础每日额度 4 张，“今日特调”六个题材完成句子均计入每日 10 句；照片参考句不计入。连续练满 7/10/15/21/30 天永久升级到 6/8/12/18/24 张，断练不回收已解锁额度。此功能不得修改 `ai_handler.py` 现有函数，所有模型输出必须通过 DOM API / `textContent` 渲染，不得拼进 `innerHTML`，日志不得包含图片、Base64 或用户原文。
+视觉模型通过 `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` 配置，默认百炼 `qwen3.7-plus`；文本评分继续使用 `ai_handler` 的 DeepSeek 客户端。视觉模型只收到图片，评分模型只收到场景卡和用户韩文。图片在内存中校验、转正、缩放、重编码，不落盘、不入库、不写日志；`image_usage` 只记图片评分额度，`practice_cup_days` 只记已登录用户练满咖啡杯的日期。基础每日额度 4 张，“今日特调”六个内置题材及自定义句子完成练习均计入每日 10 句；照片参考句不计入。连续练满 7/10/15/21/30 天永久升级到 6/8/12/18/24 张，断练不回收已解锁额度。此功能不得修改 `ai_handler.py` 现有函数，所有模型输出必须通过 DOM API / `textContent` 渲染，不得拼进 `innerHTML`，日志不得包含图片、Base64 或用户原文。
 
 ### AI 模块 (`src/ai_handler.py`)
 
@@ -86,10 +87,11 @@ tests/test_app.py            — 测试
 - `chat_with_barista(user_message, context_text, chat_history)` — 兼容的非流式 AI 咖啡师接口，带练习句上下文和最近 10 轮历史。**开思考**，`max_tokens=3000`，预算耗尽自动关思考重试一次。
 - `stream_chat_with_barista(...)` — `/api/chat/stream` 使用的流式接口，共用相同 prompt，关闭思考模式以尽快返回正文；前端以 `textContent` 增量渲染。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**；纯标点差异由 `_strip_punct()` 确定性判定（只去标点、不去空格，띄어쓰기 错误照旧判错）。
+- `translate_custom_sentence(chinese_text)` — 自定义题材：把中文翻译成自然韩语（默认해요체），返回 `{korean, chinese}`。JSON 输出、**关思考**、最多 2 次尝试；输出必须是纯韩语（无英文/汉字/emoji、键盘可输入、2-120 有效字符）。用户文本只作为 user message 中的资料，日志不记录原文。
 
-无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，生成/纠错/非流式对话各自降级，流式对话接口返回 503；进程照常启动。
+无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，生成/纠错/非流式对话各自降级，流式对话与自定义翻译接口返回 503；进程照常启动。
 
-素材长度标准与前端标签一致：短句 5-25 字，长句 25-50 字。
+素材长度标准与前端标签一致：短句 5-25 字，长句 25-50 字；自定义翻译的韩语输出限制为 2-120 有效字符。
 
 ### 朗读（`src/tts.py` + 前端 `ah-ah.html` 朗读区块）
 
@@ -99,11 +101,11 @@ tests/test_app.py            — 测试
 合成结果缓存在 `instance/tts_cache/`，换供应商只改 `src/tts.py` 的
 `_synthesize_to_file()` 和 `PROVIDER_TAG`（缓存键带供应商标签，不会串音色）。
 `/api/tts` 支持 `lang=ko|zh`，分别使用韩语和简体中文音色；对话回复的“朗读”按钮按韩文/中文字符分段并选择音色。
+练习句朗读优先选择 Natural / Neural / Online / Google / Yuna / SunHi 等高质量音色，老式本地音色（如 Microsoft Heami）降级；网络音色失败后回退本地音色，再回退服务端。练习句整句/整段一次朗读（≤260 字），不按逗号切段，原生语速 0.95，避免逐段重新起调。
 咖啡师回复的朗读按钮只在用户点击后启动；点击时按已生成的句子请求 TTS，后续句子会与模型生成并行合成/播放。不要改成默认自动播放。
 服务端 TTS 使用常速 `RATE=+0%`；咖啡师回复提供“从头朗读”“继续朗读”和“暂停”控件。
-咖啡师流式回复由 `src/text_normalize.py:extract_prosodic_chunks()` 按韩语连接语尾（AP）和句末（IP）发出语音块；当前 edge-tts 会转义输入中的 `<`/`>`，不要直接传自定义 `<break>` SSML。前端按块间短暂停顿连续播放，避免整段等完才开始合成。
+咖啡师流式回复由 `src/text_normalize.py:extract_prosodic_chunks()` 按韩语连接语尾（AP）和句末（IP）发出语音块；过短的 AP 块会先压到约 24 个有效字符，与后续分句合并后再合成（`app.py:CHAT_SPEECH_MIN_CHARS`），避免半句被读成句末语调。当前 edge-tts 会转义输入中的 `<`/`>`，不要直接传自定义 `<break>` SSML。前端按块间短暂停顿连续播放，避免整段等完才开始合成。
 流式回复到达前端后会按序预热 TTS 音频（单个在途请求），用户点击时优先复用内存中的音频 Blob；此举会为未点击朗读的回复也生成音频，若要降低 TTS 请求量，应调整 `prewarmChatSpeech()` 的预热范围。
-咖啡师流式回复由 `src/text_normalize.py:extract_prosodic_chunks()` 按韩语连接语尾（AP）和句末（IP）发出语音块；当前 edge-tts 会转义输入中的 `<`/`>`，不要直接传自定义 `<break>` SSML。前端按块间短暂停顿连续播放，避免整段等完才开始合成。
 
 前端两个不能碰的约束：① `primeAudio()` 必须在点击处理器的**同步段**调用（iOS/微信
 要求手势内解锁音频元素）；② 所有朗读异步续点都有 `speakSeq` 代际守卫，重构时别丢。

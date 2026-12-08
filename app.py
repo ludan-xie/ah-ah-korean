@@ -16,7 +16,7 @@ from flask import Flask, Response, request, jsonify, send_from_directory, send_f
 from flask_cors import CORS
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
-from src.text_normalize import extract_prosodic_chunks
+from src.text_normalize import extract_prosodic_chunks, has_cjk
 
 load_dotenv()
 
@@ -430,6 +430,9 @@ def generate_text():
     topic = data.get('topic', 'daily')
     difficulty = data.get('difficulty', 'medium')
     length = data.get('length', 'short')
+    # 自定义题材必须走中文→韩语翻译接口，不能落到通用素材生成
+    if topic == 'custom':
+        return jsonify({"error": "自定义句子请使用翻译接口"}), 400
     logged_in = 'user_id' in session
     local_topics = {'lyrics', 'drama', 'topik', 'news'}
 
@@ -469,6 +472,38 @@ def generate_text():
         print(f"生成文本时出错: {e}")
         return jsonify({"error": "AI生成失败"}), 500
 
+# ---- 自定义题材：中文句子 → 韩语翻译 ----
+CUSTOM_SENTENCE_MIN_INPUT = 2
+CUSTOM_SENTENCE_MAX_INPUT = 60
+
+
+@app.route('/api/custom-sentence', methods=['POST'])
+@login_required
+def custom_sentence():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "请求格式不正确"}), 400
+    raw = data.get('text')
+    if not isinstance(raw, str):
+        return jsonify({"error": "请输入要练习的中文句子"}), 400
+    text = re.sub(r'\s+', ' ', raw).strip()
+    if not (CUSTOM_SENTENCE_MIN_INPUT <= len(text) <= CUSTOM_SENTENCE_MAX_INPUT):
+        return jsonify({"error": "句子长度需在 2-60 个字符之间"}), 400
+    if not has_cjk(text):
+        return jsonify({"error": "请输入包含中文的句子"}), 400
+    if ai_handler.client is None:
+        return jsonify({"error": "自定义翻译暂时不可用，请稍后再试"}), 503
+    try:
+        result = ai_handler.translate_custom_sentence(text)
+    except Exception as exc:
+        # 不记录用户原文，也不把异常细节返回给前端
+        print(f"自定义翻译接口失败: {type(exc).__name__}")
+        return jsonify({"error": "翻译失败，请稍后重试"}), 502
+    if not result or not result.get('korean'):
+        return jsonify({"error": "翻译失败，请稍后重试"}), 502
+    return jsonify({"korean": result['korean'],
+                    "chinese": result.get('chinese') or text})
+
 # ---- 照片拉花：用户上传照片并练习韩语描述 ----
 IMAGE_DAILY_LIMIT = 4
 IMAGE_PER_MINUTE_LIMIT = int(os.getenv('IMAGE_PER_MINUTE_LIMIT', '3'))
@@ -488,7 +523,7 @@ def _update_practice_cup(user_id):
     try:
         daily_count = conn.execute(
             "SELECT COUNT(*) FROM records WHERE user_id=? "
-            "AND COALESCE(topic, 'daily') IN ('daily', 'coffee', 'lyrics', 'drama', 'news', 'topik') "
+            "AND COALESCE(topic, 'daily') IN ('daily', 'coffee', 'lyrics', 'drama', 'news', 'topik', 'custom') "
             "AND date(created_at, '+8 hours')=?", (user_id, today)
         ).fetchone()[0]
         if daily_count >= 10:
@@ -648,6 +683,9 @@ def tts_audio():
     return resp
 
 # ---- AI 对话 ----
+CHAT_SPEECH_MIN_CHARS = 24  # 咖啡师语音块至少约 24 个有效字符再合成，避免半句读成句末语调
+
+
 @app.route('/api/chat', methods=['POST'])
 @login_required
 def chat():
@@ -705,14 +743,16 @@ def chat_stream():
                 speech_buffer += text
                 yield 'data: ' + json.dumps(
                     {"type": "delta", "text": text}, ensure_ascii=False) + '\n\n'
-                speech_chunks, speech_buffer = extract_prosodic_chunks(speech_buffer)
+                speech_chunks, speech_buffer = extract_prosodic_chunks(
+                    speech_buffer, min_chars=CHAT_SPEECH_MIN_CHARS)
                 for chunk in speech_chunks:
                     yield 'data: ' + json.dumps({
                         "type": "speech",
                         **chunk,
                     }, ensure_ascii=False) + '\n\n'
             if has_content:
-                speech_chunks, speech_buffer = extract_prosodic_chunks(speech_buffer, final=True)
+                speech_chunks, speech_buffer = extract_prosodic_chunks(
+                    speech_buffer, final=True, min_chars=CHAT_SPEECH_MIN_CHARS)
                 for chunk in speech_chunks:
                     yield 'data: ' + json.dumps({
                         "type": "speech",

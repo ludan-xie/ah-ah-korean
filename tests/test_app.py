@@ -150,6 +150,22 @@ class TestStreamingChatAPI:
         })
         assert response.status_code == 400
 
+    def test_stream_merges_short_connective_speech_chunks(self, auth_client, monkeypatch):
+        """流式语音输出应把短连接语尾块合并，而不是每块单独合成"""
+        import app as app_module
+        monkeypatch.setattr(app_module.ai_handler, 'client', object())
+        monkeypatch.setattr(
+            app_module.ai_handler, 'stream_chat_with_barista',
+            lambda *args, **kwargs: iter(['비가 와서 ', '우산이 없어요.']))
+        response = auth_client.post('/api/chat/stream', json={
+            'message': '안녕하세요', 'history': []
+        })
+        assert response.status_code == 200
+        body = response.get_data(as_text=True)
+        speech_lines = [line for line in body.splitlines() if '"type": "speech"' in line]
+        assert len(speech_lines) == 1
+        assert '비가 와서 우산이 없어요.' in speech_lines[0]
+
 
 class TestGenerateAPI:
     def test_generate_lyrics(self, client):
@@ -265,6 +281,25 @@ class TestMaterialPurity:
         chunks, remainder = extract_prosodic_chunks('비가 와서 우산')
         assert chunks == [{'text': '비가 와서', 'boundary': 'ap', 'pause_ms': 40}]
         assert remainder == '우산'
+
+    def test_min_chars_merges_short_connective_chunks(self):
+        """流式语音块：过短的连接语尾块与后续分句合并，避免半句读成句末语调"""
+        from src.text_normalize import extract_prosodic_chunks
+        chunks, remainder = extract_prosodic_chunks(
+            '비가 와서 우산이 없어요. 비가 오지만 친구를 만났어요.',
+            final=True, min_chars=24)
+        assert [chunk['text'] for chunk in chunks] == [
+            '비가 와서 우산이 없어요.', '비가 오지만 친구를 만났어요.'
+        ]
+        assert [chunk['boundary'] for chunk in chunks] == ['ip', 'ip']
+        assert [chunk['pause_ms'] for chunk in chunks] == [240, 240]
+        assert remainder == ''
+
+    def test_min_chars_keeps_short_ap_in_remainder(self):
+        from src.text_normalize import extract_prosodic_chunks
+        chunks, remainder = extract_prosodic_chunks('비가 와서 우산', min_chars=24)
+        assert chunks == []
+        assert remainder == '비가 와서 우산'
 
 
 class TestTtsAPI:
@@ -612,6 +647,15 @@ class TestSpeakFrontendContract:
         assert 'primeAudio()' in html
         assert "typeof window.speechSynthesis.speak === 'function'" in html
 
+    def test_voice_quality_and_whole_sentence_reading(self):
+        """音色按质量排序；练习句整句朗读，不再按逗号切段"""
+        html = self._html()
+        assert 'function scoreKoreanVoice(voice)' in html
+        assert 'KO_VOICE_AVOID' in html
+        assert 'u.rate = 0.95;' in html
+        assert 'const MAX_SEGMENT = 260;' in html
+        assert 'if (raw.length <= MAX_SEGMENT) return [raw];' in html
+
     def test_chat_tts_strips_markdown_asterisks(self):
         html = self._html()
         assert 'function cleanChatSpeechText(text)' in html
@@ -852,3 +896,196 @@ class TestTranslationNeverLost:
         assert item['translation'] == repair
         assert '(自动生成)' not in item['translation']
         assert calls[-1]['temperature'] == 0.2, '最后那次应当是纯翻译请求'
+
+
+class TestCustomSentenceAPI:
+    """自定义题材：中文句子 → 韩语翻译接口"""
+
+    def test_requires_login(self, client):
+        r = client.post('/api/custom-sentence', json={'text': '今天天气很好'})
+        assert r.status_code == 401
+
+    @pytest.mark.parametrize('payload', [
+        [],
+        'text',
+        {},
+        {'text': 123},
+        {'text': ['你好']},
+        {'text': '   '},
+        {'text': '好'},
+        {'text': '今天' * 31},
+        {'text': 'hello world'},
+    ])
+    def test_rejects_invalid_input(self, auth_client, payload):
+        r = auth_client.post('/api/custom-sentence', json=payload)
+        assert r.status_code == 400
+
+    def test_success_collapses_whitespace(self, auth_client, monkeypatch):
+        import app as app_module
+        captured = {}
+
+        def fake_translate(text):
+            captured['text'] = text
+            return {'korean': '오늘 날씨가 좋아요.', 'chinese': '今天天气很好。'}
+
+        monkeypatch.setattr(app_module.ai_handler, 'client', object())
+        monkeypatch.setattr(app_module.ai_handler, 'translate_custom_sentence', fake_translate)
+        r = auth_client.post('/api/custom-sentence', json={'text': '  今天   天气  很好  '})
+        assert r.status_code == 200
+        assert captured['text'] == '今天 天气 很好'
+        assert r.get_json() == {'korean': '오늘 날씨가 좋아요.', 'chinese': '今天天气很好。'}
+
+    def test_503_when_client_missing(self, auth_client, monkeypatch):
+        import app as app_module
+        called = []
+        monkeypatch.setattr(app_module.ai_handler, 'client', None)
+        monkeypatch.setattr(app_module.ai_handler, 'translate_custom_sentence',
+                            lambda text: called.append(text))
+        r = auth_client.post('/api/custom-sentence', json={'text': '今天天气很好'})
+        assert r.status_code == 503
+        assert called == []
+
+    def test_502_when_translation_returns_none(self, auth_client, monkeypatch):
+        import app as app_module
+        monkeypatch.setattr(app_module.ai_handler, 'client', object())
+        monkeypatch.setattr(app_module.ai_handler, 'translate_custom_sentence', lambda text: None)
+        r = auth_client.post('/api/custom-sentence', json={'text': '今天天气很好'})
+        assert r.status_code == 502
+
+    def test_502_does_not_leak_exception(self, auth_client, monkeypatch):
+        import app as app_module
+
+        def boom(text):
+            raise RuntimeError('secret-boom')
+
+        monkeypatch.setattr(app_module.ai_handler, 'client', object())
+        monkeypatch.setattr(app_module.ai_handler, 'translate_custom_sentence', boom)
+        r = auth_client.post('/api/custom-sentence', json={'text': '今天天气很好'})
+        assert r.status_code == 502
+        assert 'secret-boom' not in r.get_data(as_text=True)
+
+    def test_generate_rejects_custom_topic(self, auth_client):
+        r = auth_client.post('/api/generate', json={
+            'topic': 'custom', 'difficulty': 'medium', 'length': 'short'
+        })
+        assert r.status_code == 400
+
+
+class TestCustomSentenceTranslation:
+    """translate_custom_sentence 的模型配置与输出校验"""
+
+    def _stub(self, monkeypatch, payloads):
+        import types
+        from src import ai_handler
+
+        calls = []
+
+        class _Completions:
+            def create(self, **kwargs):
+                calls.append(kwargs)
+                payload = payloads[min(len(calls) - 1, len(payloads) - 1)]
+                choice = types.SimpleNamespace(
+                    message=types.SimpleNamespace(content=payload), finish_reason='stop')
+                return types.SimpleNamespace(choices=[choice])
+
+        monkeypatch.setattr(ai_handler, 'client', types.SimpleNamespace(
+            chat=types.SimpleNamespace(completions=_Completions())))
+        return ai_handler, calls
+
+    def test_cleans_korean_and_uses_model_config(self, monkeypatch):
+        payload = json.dumps({
+            'korean': '오늘은 靑·與 … 좋아요',
+            'chinese': '今天青与…很好',
+        })
+        h, calls = self._stub(monkeypatch, [payload])
+        result = h.translate_custom_sentence('今天很好')
+        assert result['korean'] == '오늘은 청, 여 ... 좋아요'
+        assert result['chinese'] == '今天青与…很好'
+        assert calls[0]['model'] == h.MODEL
+        assert calls[0]['extra_body'] == h.NO_THINKING
+        assert calls[0]['response_format'] == {'type': 'json_object'}
+        assert calls[0]['max_tokens'] == 500
+        assert calls[0]['timeout'] == 20
+        assert calls[0]['temperature'] == 0.4
+
+    def test_retries_invalid_then_succeeds(self, monkeypatch):
+        bad = json.dumps({'korean': '오늘 weather 좋아요', 'chinese': '今天天气好'})
+        good = json.dumps({'korean': '오늘 날씨가 좋아요.', 'chinese': '今天天气很好。'})
+        h, calls = self._stub(monkeypatch, [bad, good])
+        result = h.translate_custom_sentence('今天天气很好')
+        assert result['korean'] == '오늘 날씨가 좋아요.'
+        assert len(calls) == 2
+        assert calls[1]['temperature'] == 0.2
+        assert '上次输出不合格' in calls[1]['messages'][1]['content']
+
+    @pytest.mark.parametrize('payload', [
+        'not json',
+        json.dumps({'korean': 123, 'chinese': '中文'}),
+        json.dumps({'korean': 'short', 'chinese': '中文'}),
+        json.dumps({'korean': '안녕하세요 hello', 'chinese': '中文'}),
+        json.dumps({'korean': '안녕하세요 世界', 'chinese': '中文'}),
+        json.dumps({'korean': '가', 'chinese': '中文'}),
+        json.dumps({'korean': '가' * 121, 'chinese': '中文'}),
+        json.dumps({'korean': ['안녕'], 'chinese': '中文'}),
+    ])
+    def test_gives_up_after_two_invalid_attempts(self, monkeypatch, payload):
+        h, calls = self._stub(monkeypatch, [payload])
+        assert h.translate_custom_sentence('今天天气很好') is None
+        assert len(calls) == 2
+
+    def test_missing_chinese_falls_back_to_original(self, monkeypatch):
+        payload = json.dumps({'korean': '오늘 날씨가 좋아요.'})
+        h, _ = self._stub(monkeypatch, [payload])
+        result = h.translate_custom_sentence('今天天气很好')
+        assert result['chinese'] == '今天天气很好'
+
+    def test_missing_client_returns_none(self, monkeypatch):
+        from src import ai_handler
+        monkeypatch.setattr(ai_handler, 'client', None)
+        assert ai_handler.translate_custom_sentence('今天天气很好') is None
+
+    def test_does_not_log_user_text(self, monkeypatch, capsys):
+        payload = json.dumps({'korean': '오늘 날씨가 좋아요.', 'chinese': '今天天气很好。'})
+        h, _ = self._stub(monkeypatch, [payload])
+        h.translate_custom_sentence('秘密句子ABC')
+        captured = capsys.readouterr()
+        assert '秘密句子ABC' not in captured.out + captured.err
+
+
+class TestCustomPracticeCup:
+    """自定义练习计入每日 10 句咖啡杯，照片参考句仍不计入"""
+
+    def _save_many(self, auth_client, topic):
+        last = None
+        for _ in range(10):
+            last = auth_client.post('/api/save', json={
+                'wpm': 100, 'accuracy': 100, 'time_spent': '00:20',
+                'topic': topic, 'difficulty': 'medium', 'length': 'short',
+                'content': '오늘 날씨가 좋아요.',
+            })
+        return last
+
+    def test_custom_counts_toward_daily_cup(self, auth_client):
+        last = self._save_many(auth_client, 'custom')
+        assert last.status_code == 200
+        assert last.get_json()['cup']['daily_count'] == 10
+
+    def test_image_topic_does_not_count(self, auth_client):
+        last = self._save_many(auth_client, 'image')
+        assert last.status_code == 200
+        assert last.get_json()['cup']['daily_count'] == 0
+
+
+class TestCustomFrontendContract:
+    def _html(self):
+        path = os.path.join(os.path.dirname(__file__), '..', 'templates', 'ah-ah.html')
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+
+    def test_custom_topic_wired(self):
+        html = self._html()
+        assert '<option value="custom">' in html
+        assert '/api/custom-sentence' in html
+        assert 'topic === CUSTOM_TOPIC' in html
+        assert "custom: '自定义'" in html
+        assert html.count('const m = {') == 1

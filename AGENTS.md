@@ -57,6 +57,7 @@ tests/test_app.py            — 测试
 | `/api/logout` | POST | 登出 |
 | `/api/me` | GET | 查询当前登录状态 |
 | `/api/generate` | POST | 生成韩语打字素材（优先本地库，无匹配时调用 AI） |
+| `/api/custom-sentence` | POST | 🔒 自定义题材：中文句子 → 自然韩语 + 中文回译 |
 | `/api/describe` | POST | 🔒 照片拉花图片描述评分（图片不保存） |
 | `/api/tts` | GET/POST | 朗读音频（服务端 TTS 兜底；GET 给前端 `<audio>`，POST 给运维 curl） |
 | `/api/chat` | POST | 🔒 AI 咖啡师非流式对话（带练习句上下文 + 最近 10 轮历史） |
@@ -85,24 +86,25 @@ tests/test_app.py            — 测试
 - `chat_with_barista(user_message, context_text, chat_history)` — 兼容的非流式 AI 咖啡师接口，带练习句上下文和最近 10 轮历史。**开思考**，`max_tokens=3000`，预算耗尽自动关思考重试一次。
 - `stream_chat_with_barista(...)` — `/api/chat/stream` 使用的流式接口，共用相同 prompt，关闭思考模式以尽快返回正文；前端以 `textContent` 增量渲染。
 - `analyze_typing_error(target_text, user_input)` — 韩语教授角色 prompt，重点检查助词、语尾敬语、连音化拼写错误。**关思考**。纯标点差异（全角/半角、引号弯直）由 `_strip_punct()` 做确定性判定，不进模型；只去标点不去空格，띄어쓰기 错误仍会被判错。
+- `translate_custom_sentence(chinese_text)` — 自定义题材：把中文翻译成自然韩语（默认해요체），返回 `{korean, chinese}`。JSON 输出、**关思考**、最多 2 次尝试；输出必须是纯韩语（无英文/汉字/emoji、键盘可输入、2-120 有效字符）。用户文本只作为 user message 中的资料，日志不记录原文。
 
-无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，生成/纠错/非流式对话各自降级（本地库 → 硬编码素材 / 兜底文案），流式对话接口返回 503；进程照常启动。
+无 `DEEPSEEK_API_KEY` 时 `client` 为 `None`，生成/纠错/非流式对话各自降级（本地库 → 硬编码素材 / 兜底文案），流式对话与自定义翻译接口返回 503；进程照常启动。
 
-素材长度标准：TOPIK 按真题文档分界（短 ≤45 / 长 >45 字）；`news` 按素材形态分（short=新闻标题 ≤50 有效字符 / long=正文段落 80-120 有效字符，见 `scripts/fetch_news.py`）；其余题材与前端标签一致（短 5-25 / 长 26-50 字）。
+素材长度标准：TOPIK 按真题文档分界（短 ≤45 / 长 >45 字）；`news` 按素材形态分（short=新闻标题 ≤50 有效字符 / long=正文段落 80-120 有效字符，见 `scripts/fetch_news.py`）；其余题材与前端标签一致（短 5-25 / 长 26-50 字）；自定义翻译的韩语输出限制为 2-120 有效字符。
 
 **`news` 的长短不是字数分档，是两种素材形态**：`short` 是韩联社 RSS 标题，`long` 是从文章页正文摘出来的 80-120 字段落。前端选中「新闻时事」时，`len-select` 的文案会切成「短标题 / 长段」（`ah-ah.html` 的 `LEN_OPTIONS` + `updateLenOptions()`），历史记录里的长短列按 `r.topic` 选 `LEN_NAMES_NEWS`。后端 `match_local` 只按 `length` 字段匹配，不校验字数，所以这两种形态对 `ai_handler` 是透明的。
 
 ### 朗读（`src/tts.py` + `ah-ah.html` 朗读区块）
 
-原生 Web Speech API 优先；微信内置浏览器不实现该 API、部分设备没有韩语音色、语音引擎假死时，前端自动改播服务端合成音频（`GET /api/tts?text=...`）。后端用 edge-tts（`ko-KR-SunHiNeural`，rate +0%），结果缓存在 `instance/tts_cache/`。`/api/tts` 也支持 `lang=ko|zh`，供咖啡师回复按韩文/中文字符分段选择对应音色。咖啡师回复只在用户点击朗读后播放；已生成句子与模型后续生成并行处理，不要改成默认自动播放。对话语音提供从头朗读、继续朗读和暂停控件。
-咖啡师流式回复由 `src/text_normalize.py:extract_prosodic_chunks()` 按韩语连接语尾（AP）和句末（IP）发出语音块；当前 edge-tts 会转义输入中的 `<`/`>`，不要直接传自定义 `<break>` SSML。前端按块间短暂停顿连续播放，避免整段等完才开始合成。
+原生 Web Speech API 优先；微信内置浏览器不实现该 API、部分设备没有韩语音色、语音引擎假死时，前端自动改播服务端合成音频（`GET /api/tts?text=...`）。后端用 edge-tts（`ko-KR-SunHiNeural`，rate +0%），结果缓存在 `instance/tts_cache/`。`/api/tts` 也支持 `lang=ko|zh`，供咖啡师回复按韩文/中文字符分段选择对应音色。练习句朗读优先选择 Natural / Neural / Online / Google / Yuna / SunHi 等高质量音色，老式本地音色（如 Microsoft Heami）降级；网络音色失败后回退本地音色，再回退服务端。练习句整句/整段一次朗读（≤260 字），不按逗号切段，原生语速 0.95。咖啡师回复只在用户点击朗读后播放；已生成句子与模型后续生成并行处理，不要改成默认自动播放。对话语音提供从头朗读、继续朗读和暂停控件。
+咖啡师流式回复由 `src/text_normalize.py:extract_prosodic_chunks()` 按韩语连接语尾（AP）和句末（IP）发出语音块；过短的 AP 块会先压到约 24 个有效字符，与后续分句合并后再合成（`app.py:CHAT_SPEECH_MIN_CHARS`），避免半句被读成句末语调。当前 edge-tts 会转义输入中的 `<`/`>`，不要直接传自定义 `<break>` SSML。前端按块间短暂停顿连续播放，避免整段等完才开始合成。
 流式回复到达前端后会按序预热 TTS 音频（单个在途请求），用户点击时优先复用内存中的音频 Blob；此举会为未点击朗读的回复也生成音频，若要降低 TTS 请求量，应调整 `prewarmChatSpeech()` 的预热范围。
 
 前端两个不能碰的约束：① `primeAudio()` 必须在点击处理器的同步段调用（iOS/微信要求手势内解锁音频元素）；② 所有朗读异步续点都有 `speakSeq` 代际守卫，重构时别丢。
 
 ### 照片拉花
 
-视觉模型通过 `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` 配置，默认百炼 `qwen3.7-plus`；韩语评分继续使用 DeepSeek `ai_handler`。不要修改 `ai_handler.py` 现有函数。图片仅在请求内存处理，不落盘、不入库、不写日志；不记录用户原文或 Base64。模型输出必须通过 DOM API / `textContent` 渲染，禁止拼进 `innerHTML`。照片额度从每日 4 张开始，登录用户连续练满“今日特调”第一杯 7/10/15/21/30 天时永久升至 6/8/12/18/24 张；“今日特调”六个题材完成的句子都计入（每日 10 句），照片参考句不计入；断练只重置连续天数，已解锁额度保留。
+视觉模型通过 `VISION_API_KEY` / `VISION_BASE_URL` / `VISION_MODEL` 配置，默认百炼 `qwen3.7-plus`；韩语评分继续使用 DeepSeek `ai_handler`。不要修改 `ai_handler.py` 现有函数。图片仅在请求内存处理，不落盘、不入库、不写日志；不记录用户原文或 Base64。模型输出必须通过 DOM API / `textContent` 渲染，禁止拼进 `innerHTML`。照片额度从每日 4 张开始，登录用户连续练满“今日特调”第一杯 7/10/15/21/30 天时永久升至 6/8/12/18/24 张；“今日特调”六个内置题材及自定义句子完成练习都计入（每日 10 句），照片参考句不计入；断练只重置连续天数，已解锁额度保留。
 
 ## 已知问题
 

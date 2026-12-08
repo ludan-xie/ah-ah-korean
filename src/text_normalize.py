@@ -31,6 +31,14 @@ def count_content_chars(text):
         if not char.isspace() and not unicodedata.category(char).startswith('P')
     )
 
+# 中文（含扩展 A 与兼容区）。用转义写范围，避免编辑器/转换工具归一化字面量。
+CJK_RE = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]')
+
+
+def has_cjk(text):
+    """是否包含至少一个中文字符（自定义题材的输入校验用）。"""
+    return bool(CJK_RE.search(text or ''))
+
 # 单字符 → 等价可输入形式
 MAP = {
     '…': '...',
@@ -85,12 +93,16 @@ _SPEECH_BOUNDARY_RE = re.compile(
 )
 
 
-def extract_prosodic_chunks(text, final=False):
+def extract_prosodic_chunks(text, final=False, min_chars=0):
     """Extract completed speech chunks and keep the unfinished tail for streaming TTS.
 
     Returns ``(chunks, remainder)``. Each chunk has ``text``, ``boundary``, and
     ``pause_ms`` keys. The pause is intentionally short because TTS voices already
     express punctuation prosody; it only bridges separately synthesized audio.
+
+    ``min_chars`` 会先压住过短的连接语尾（AP）块，让它们和后续分句一起合成；
+    否则半句话单独送 TTS 会被读成句末语调，听起来一顿一顿的。句末（IP）块
+    不受限制；``final=True`` 时剩余未发出的文本会作为 ``end`` 块一并返回。
     """
     chunks = []
     start = 0
@@ -105,6 +117,9 @@ def extract_prosodic_chunks(text, final=False):
             pause_ms = 40
         chunk_text = text[start:end].strip()
         if chunk_text:
+            # 短 AP 块先留在 remainder 里，和后面的分句合并；不要推进 start
+            if boundary == 'ap' and min_chars and count_content_chars(chunk_text) < min_chars:
+                continue
             chunks.append({
                 'text': chunk_text,
                 'boundary': boundary,
