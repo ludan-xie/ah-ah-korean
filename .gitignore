@@ -20,8 +20,11 @@ instance/
 .DS_Store
 Thumbs.db
 
-# DOCX 文件
+# 本地 Word / PowerPoint 文档
+*.doc
 *.docx
+*.ppt
+*.pptx
 
 # 调试残留（本地跑服务/调接口产生，不进版本库）
 _flask_test.log
