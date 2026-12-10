@@ -160,8 +160,8 @@ sudo systemctl restart ahah
 
 ## 🔊 朗读服务（服务端 TTS）
 
-微信内置浏览器不实现 Web Speech API，前端检测到朗读不可用时会改播服务端合成的音频
-（`GET /api/tts?text=...`，代码在 `src/tts.py`，供应商是微软 Edge 免 key 接口）。
+打字素材在电脑、手机和微信中统一播放服务端 SunHi 韩语音频，不再选择设备音色。
+接口为 `GET /api/tts?text=...`，代码在 `src/tts.py`，供应商是微软 Edge 免 key 接口。
 
 ### 缓存
 
@@ -173,6 +173,9 @@ sudo systemctl restart ahah
 ```bash
 cd ~/ah-ah-korean && venv/bin/python scripts/prewarm_tts.py
 ```
+
+预热会先归一化素材文本，与实际朗读请求使用相同缓存键；已缓存的素材会自动跳过。
+缓存只存在运行脚本的机器上，不随 Git 上传，因此部署到服务器后需要在服务器执行此命令。
 
 ### 冒烟测试
 

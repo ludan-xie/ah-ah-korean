@@ -9,12 +9,14 @@
 """
 import json
 import os
+import re
 import sys
 import time
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 from src import tts  # noqa: E402
+from src.text_normalize import clean_content  # noqa: E402
 
 DATA_DIR = os.path.join(BASE, 'data')
 FILES = ('lyrics.json', 'drama.json', 'topik.json', 'news.json')
@@ -29,7 +31,8 @@ def collect_texts():
             continue
         with open(path, encoding='utf-8') as f:
             for it in json.load(f):
-                c = (it.get('content') or '').strip()
+                # 与素材生成及前端朗读的归一化一致，确保预热键能被实际请求命中。
+                c = re.sub(r'\s+', ' ', clean_content(it.get('content') or '')).strip()
                 if c and c not in seen and len(c) <= tts.MAX_TEXT_LEN:
                     seen.add(c)
                     texts.append(c)

@@ -841,10 +841,9 @@
         }
     }
 
-    // ========== 朗读：原生 TTS 优先，不可用时走服务端 TTS ==========
-    // 为什么要服务端兜底：微信内置浏览器（X5/XWeb 内核）不实现 Web Speech API，
-    // 另外部分设备没有韩语音色、或语音引擎假死。这三种情况统一改播服务端合成的
-    // mp3（GET /api/tts?text=...，服务端有磁盘缓存，浏览器还有 HTTP 缓存）。
+    // ========== 朗读：练习素材统一使用服务端 SunHi ==========
+    // mp3 来自 GET /api/tts?text=...，服务端有磁盘缓存，浏览器还有 HTTP 缓存。
+    // 下方原生语音辅助函数保留，但练习素材 speakText 不再调用它们。
     //
     // 原生选音有两个维度，缺一不可：
     //   1) 音质 —— Natural / Neural / Online 音色通常最自然；Windows 上本地音色
@@ -1089,26 +1088,9 @@
                 return;
             }
 
-            // ① 浏览器没有 Web Speech API（微信）：按句子逐段服务端朗读
-            if (!HAS_TTS) {
-                serverPlay(segment, function() {
-                    playNextSegment(index + 1);
-                });
-                return;
-            }
-
-            waitForVoices(function() {
-                if (mySeq !== speakSeq) return;
-                let voice = pickKoreanVoice(false);
-                if (!voice) {
-                    serverPlay(segment, function() {
-                        playNextSegment(index + 1);
-                    });
-                    return;
-                }
-                speakWith(segment, voice, voice.localService, function() {
-                    playNextSegment(index + 1);
-                });
+            // 练习素材统一使用服务端 SunHi，所有设备保持相同音色。
+            serverPlay(segment, function() {
+                playNextSegment(index + 1);
             });
         }
 

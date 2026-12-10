@@ -656,6 +656,14 @@ class TestSpeakFrontendContract:
         assert 'const MAX_SEGMENT = 260;' in html
         assert 'if (raw.length <= MAX_SEGMENT) return [raw];' in html
 
+    def test_typing_speech_uses_server_on_all_devices(self):
+        html = self._html()
+        flow = html.split('function speakText(text) {', 1)[1].split('function speakWith(', 1)[0]
+        assert 'serverPlay(segment' in flow
+        assert 'speakWith(' not in flow
+        assert 'waitForVoices(' not in flow
+        assert 'if (mySeq !== speakSeq) return;' in flow
+
     def test_chat_tts_strips_markdown_asterisks(self):
         html = self._html()
         assert 'function cleanChatSpeechText(text)' in html
