@@ -1997,7 +1997,7 @@
             }
             current = '';
         };
-        for (const ch of String(text || '')) {
+        for (const ch of stripChatSpeechEmoji(text)) {
             const nextLang = /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ch) ? 'ko' : 'zh';
             if (current && nextLang !== lang && !/[.!?。！？…，,、;；:：\s]/.test(ch)) flush();
             if (!current) lang = nextLang;
@@ -2011,6 +2011,13 @@
     function cleanChatSpeechText(text) {
         // AI 回复中的 Markdown 粗体/斜体符号只用于显示，不应送进 TTS。
         return String(text || '').replace(/\*+/g, '');
+    }
+
+    function stripChatSpeechEmoji(text) {
+        // 只在语音分段时去除表情，保留气泡原文；普通数字不能按 Emoji 属性删除。
+        return String(text || '')
+            .replace(/[0-9#*]\uFE0F?\u20E3/gu, '')
+            .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200D\uFE0E\uFE0F\u20E3\u{E0020}-\u{E007F}]/gu, '');
     }
 
     function appendChatSpeechText(state, text, done) {
